@@ -3455,3 +3455,8 @@ body{color:var(--dq-font-color,#263b5c)}
  .bazar-plan-row{grid-template-columns:minmax(0,1fr) 66px 58px 30px}
  .bazar-plan-row label{font-size:10px}
 }
+
+/* Bazar purchased history */
+.bazar-purchased-section{margin:0 0 14px;padding:11px;border:1px solid var(--line,#dce2ea);border-radius:12px;background:var(--card,#fff)}
+.bazar-purchased-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:7px;font-size:12px}.bazar-purchased-head span{color:var(--muted,#718096);font-size:11px}
+.bazar-purchased-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line,#e7ebf0);font-size:12px}.bazar-purchased-row>span{display:grid;gap:4px;min-width:0}.bazar-purchased-row small{color:var(--muted,#718096);font-size:10px;line-height:1.4}.bazar-purchased-row>strong{white-space:nowrap}
