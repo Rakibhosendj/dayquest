@@ -96,7 +96,7 @@ test("Budget create, delete, and add-product buttons have click handlers", () =>
 
 test("Budget action buttons use compact font and spacing", () => {
   assert.match(css, /#budget button[\s\S]*?font-size:\s*11\.5px/);
-  assert.match(css, /#budget \.budget-toolbar button[\s\S]*?font-size:\s*11px/);
+  assert.match(css, /#otherBudget \.budget-toolbar button[\s\S]*?font-size:\s*11px/);
 });
 
 test("Share Budget panel stays hidden until its own navigation tab is active", () => {
@@ -109,7 +109,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261126-budget-page-v57'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261207-budget-hub-v1'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -200,11 +200,11 @@ test("Budget deletion uses the branded confirmation dialog", () => {
   assert.match(app,/window\.dayQuestConfirm\('Delete Budget/);
   assert.doesNotMatch(app,/if\(!confirm\('Delete/);
 });
-test("Budget editor uses app title and Back navigation", () => {
-  assert.ok(app.includes("budgetCreatePage:'Budget'"));
-  assert.ok(app.includes("budgetSharePage:'Budget'"));
+test("Product Budget editor uses its Budget Hub title and Back navigation", () => {
+  assert.ok(app.includes("budgetCreatePage:'Product Budget'"));
+  assert.ok(app.includes("budgetSharePage:'Product Budget'"));
   assert.ok(app.includes("icons/budget.svg?v=20261126-budget-icon"));
-  assert.ok(app.includes("['budgetViewPage','budgetCreatePage'].includes(t)?'budget':t"));
+  assert.ok(app.includes("const activeMenuTab=budgetChildPages.includes(t)?'budget':t"));
 });
 
 test("New Budget purchase filters remain blank until save, then default to the prior dates in the budget month", () => {
@@ -267,7 +267,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261126-budget-page-v57'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261207-budget-hub-v1'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -402,7 +402,7 @@ test("Recent Budgets has separate Delete actions and hides them for recipient co
   assert.match(app,/deleteBudgetByKey\(button\.dataset\.budgetDelete\)/);
   assert.match(app,/async function deleteBudgetByKey\(key\)/);
   assert.match(app,/dayquest_remove_budget_access/);
-  assert.match(css,/#budget \.budget-recent-item/);
+  assert.match(css,/#otherBudget \.budget-recent-item/);
 });
 test("Adding and editing Budget rows uses the active key and saves without a full app rerender", () => {
   assert.match(app,/function budgetPlanForEditor\(key=activeBudgetKey\)/);
@@ -430,9 +430,10 @@ test("Shared Budget Edit permission survives reload and keeps row editing enable
   assert.match(app,/permission!=='edit'/);
 });
 
-test("Budget pages always show the Budget title and a dedicated Budget icon", () => {
-  assert.match(app,/const budgetPages=new Set\(\['budget','budgetCreatePage','budgetViewPage','budgetSharePage'\]\)/);
+test("Budget Hub and all child pages show the Budget icon with the correct page title", () => {
+  assert.match(app,/const budgetPages=new Set\(\['budget','otherBudget','budgetCreatePage','budgetViewPage','budgetSharePage','otherBudgetHub','generalBudgetPage','bazar','bazarCreatePage','bazarShoppingPage','bazarCheckoutPage'\]\)/);
   assert.match(app,/pageIcon\.src=isBudgetPage\?'icons\/budget\.svg\?v=20261126-budget-icon'/);
+  assert.match(app,/const budgetTitles=\{budget:'Budget',otherBudget:'Product Budget'/);
   assert.match(app,/updatePageBalanceTitle\(document\.querySelector\('\.panel\.active'\)\?\.id\|\|t\)/);
   assert.match(html,/id="pageContextIcon"/);
 });
@@ -456,4 +457,49 @@ test("Planned Products render as a responsive accessible grid with editable cont
   assert.match(css,/#budgetCreatePage \.budget-entry-head/);
   assert.match(css,/#budgetCreatePage \.budget-edit-row/);
   assert.match(css,/@media\(max-width:560px\)[\s\S]*?\.budget-number-cell small/);
+});
+
+
+test("Budget Hub routes to Bazar List and both Other Budget planning tools", () => {
+  assert.match(html, /id="budget" class="panel budget-hub-page"/);
+  assert.match(html, /data-go="bazar"/);
+  assert.match(html, /data-go="otherBudgetHub"/);
+  assert.match(html, /data-go="otherBudget"/);
+  assert.match(html, /data-go="generalBudgetPage"/);
+  assert.match(app, /const budgetChildPages=\[[^;]*'otherBudgetHub'[^;]*'bazarCheckoutPage'/);
+});
+test("Bazar List uses saved purchase bills and preserves partially purchased history", () => {
+  assert.match(app, /function confirmBazarCheckout\(\)/);
+  assert.match(app, /db\.purchaseBills\.unshift\(bill\)/);
+  assert.match(app, /bazarListId:list\.id/);
+  assert.match(app, /preservedPurchased/);
+  assert.match(app, /function renderBazarShopping\(\)[\s\S]*?bazarPurchasedSummary/);
+  assert.match(html, /id="bazarPurchasedSummary"/);
+});
+test("Bazar checkout groups bills by shop and keeps Cash, Bank and Due within each bill", () => {
+  assert.match(app, /function bazarCheckoutGroups\(list\)/);
+  assert.match(app, /function allocateBazarLinePayments\(items,cashTarget,bankTarget\)/);
+  assert.match(app, /cashPaid:group\.cash,bankPaid:group\.bank,credit:due/);
+  assert.match(app, /const cashError=paymentBalanceError\('Cash',cashTotal\),bankError=paymentBalanceError\('Bank',bankTotal\)/);
+});
+test("Bazar lists and General Budgets normalize after cloud restore", () => {
+  assert.match(app, /function normalizeBudgetPlanningCollections\(\)/);
+  assert.match(app, /normalizeBudgetPlanningCollections\(\);[\s\S]*?db\.suppliers=/);
+  assert.match(app, /db\.bazarLists=\(Array\.isArray\(db\.bazarLists\)/);
+});
+test("General Budgets can link regular expenses, purchase bills and Bazar checkouts", () => {
+  assert.match(html, /id="expenseGeneralBudget"/);
+  assert.match(html, /id="purchaseGeneralBudget"/);
+  assert.match(html, /id="bazarGeneralBudget"/);
+  assert.match(app, /generalBudgetId:\$\('expenseGeneralBudget'\)\?\.value/);
+  assert.match(app, /generalBudgetId:\$\('purchaseGeneralBudget'\)\?\.value/);
+  assert.match(app, /generalBudgetId:list\.generalBudgetId\|\|''/);
+  assert.match(app, /function generalBudgetActual\(plan\)/);
+});
+test("Budget Hub assets and service worker cache versions match", () => {
+  const cssAsset=html.match(/style\.css\?v=([^"']+)/)?.[1];
+  const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
+  assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
+  assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261207-budget-hub-v1'\)/);
 });
