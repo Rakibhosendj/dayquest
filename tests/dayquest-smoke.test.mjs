@@ -109,7 +109,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261207-budget-hub-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261207-bazar-rates-v1'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -267,7 +267,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261207-budget-hub-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261207-bazar-rates-v1'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -516,5 +516,5 @@ test("Budget Hub assets and service worker cache versions match", () => {
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261207-budget-hub-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261207-bazar-rates-v1'\)/);
 });
