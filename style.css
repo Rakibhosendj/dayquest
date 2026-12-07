@@ -3460,3 +3460,11 @@ body{color:var(--dq-font-color,#263b5c)}
 .bazar-purchased-section{margin:0 0 14px;padding:11px;border:1px solid var(--line,#dce2ea);border-radius:12px;background:var(--card,#fff)}
 .bazar-purchased-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:7px;font-size:12px}.bazar-purchased-head span{color:var(--muted,#718096);font-size:11px}
 .bazar-purchased-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line,#e7ebf0);font-size:12px}.bazar-purchased-row>span{display:grid;gap:4px;min-width:0}.bazar-purchased-row small{color:var(--muted,#718096);font-size:10px;line-height:1.4}.bazar-purchased-row>strong{white-space:nowrap}
+
+/* Bazar previous purchase rate reference */
+.bazar-plan-product-field{align-content:start;gap:4px}
+.bazar-previous-rate{display:block;color:var(--muted,#718096);font-size:10px;font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+.bazar-shopping-product>div{display:grid;gap:3px;min-width:0}
+.bazar-shopping-product [data-bazar-extra-product]{width:100%}
+.bazar-shopping-product label{display:grid;gap:4px;min-width:0;font-size:11px;font-weight:700}
+.bazar-shopping-product [data-bazar-extra-last-rate]{font-weight:500}
