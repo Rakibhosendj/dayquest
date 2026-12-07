@@ -1989,7 +1989,7 @@ $('generalBudgetForm').addEventListener('submit',event=>{
  if(plan)Object.assign(plan,values);else db.generalBudgets.unshift({id:crypto.randomUUID(),...values,createdAt:now});
  resetGeneralBudgetForm();save();renderGeneralBudgets();
 });
-$('generalBudgetList').addEventListener('click',event=>{
+$('generalBudgetList').addEventListener('click',async event=>{
  const edit=event.target.closest('[data-general-budget-edit]'),del=event.target.closest('[data-general-budget-delete]');
  if(edit){
   const plan=db.generalBudgets.find(item=>item.id===edit.dataset.generalBudgetEdit);if(!plan)return;
@@ -4596,7 +4596,7 @@ function render(){
  $('questSummary').textContent=`${done}/${qToday.length} completed`;$('incomeCount').textContent=`${db.incomes.filter(x=>!x.salesMemo).length} entries`;if($('salesPageCount'))$('salesPageCount').textContent=`${db.incomes.filter(x=>x.salesMemo).length} memos`;
  const incomeFilter=$('incomeDateFilter').value,incomeHead=$('incomeHeadFilter').value,incomePerson=$('incomePersonFilter').value;const incomes=[...db.incomes].filter(x=>!x.salesMemo&&(!incomeFilter||x.date===incomeFilter)&&(incomeHead==='all'||(x.source||'Other')===incomeHead)&&(incomePerson==='all'||(x.incomeBy||'Unassigned')===incomePerson)).sort((a,b)=>b.date.localeCompare(a.date));$('incomeList').innerHTML=incomeHTML(incomes,true);renderSalesMemoList();
 }
-async async function bazarDeleteList(id){
+async function bazarDeleteList(id){
  const list=db.bazarLists.find(item=>item.id===id);if(!list)return;
  if(db.purchaseBills.some(bill=>bill.bazarListId===id)){alert('This Bazar List already has confirmed purchase bills. Keep the list for its shopping history.');return}
  if(!await window.dayQuestConfirm('Delete this Bazar List?'))return;
