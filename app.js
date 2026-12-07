@@ -908,6 +908,7 @@ function setTab(t,options={}){
  if(t==='bazarCheckoutPage')renderBazarCheckout();
  if(t==='generalBudgetPage')renderGeneralBudgets();
  if(t==='budgetCreatePage')renderBudgetCreatePage();
+ if(t==='budgetSharePage')renderBudgetSharePage();
  if(t==='production'){fillProductionOptions();renderProductionList();renderProductionInputs()}
  if(t==='supplierAccounts')renderSupplierAccounts();
   if(t==='creditors')renderCreditorsPage();
@@ -2013,6 +2014,7 @@ $('bazarShoppingItems').addEventListener('change',event=>{
  if(event.target.matches('[data-bazar-extra-product]'))item.product=String(event.target.value||'').trim();
  if(event.target.matches('[data-bazar-extra-planned]'))item.plannedQty=Math.max(0,Number(event.target.value||0));
  if(event.target.matches('[data-bazar-extra-unit]'))item.unit=String(event.target.value||'kg').trim()||'kg';
+ collectBazarShoppingValues();localSaveOnly();
 });
 $('budgetShareBtn').addEventListener('click',async()=>{
   if(!currentBudgetPlan()){alert('Create or select a Budget first.');return}
@@ -4522,7 +4524,7 @@ function allocateBazarLinePayments(items,cashTarget,bankTarget){
   return remaining===0;
  };
  const cashRemaining=allocate('cashPaid',cashTarget,'bankPaid');
- const bankRemaining=allocate('bankTarget',bankTarget,'cashPaid');
+ const bankRemaining=allocate('bankPaid',bankTarget,'cashPaid');
  return cashRemaining===0&&bankRemaining===0;
 }
 async function confirmBazarCheckout(){
