@@ -161,6 +161,8 @@ if(Array.isArray(db.budgetPlans)){
  });
  db.budgetPlans=convertedBudgetPlans;
 }else db.budgetPlans=db.budgetPlans&&typeof db.budgetPlans==='object'?db.budgetPlans:{ };
+db.generalBudgets=Array.isArray(db.generalBudgets)?db.generalBudgets:[];
+db.bazarLists=Array.isArray(db.bazarLists)?db.bazarLists:[];
 // Purchase bill numbers use MM-YYYY-N and remain unique across the entire bill register.
 function purchaseBillPrefix(date){
  const match=/^(\d{4})-(\d{2})-\d{2}$/.exec(String(date||''));
@@ -505,11 +507,12 @@ let activeReportSectionKey='members';
 let latestCreditorOutstandingTotal=0;
 function updatePageBalanceTitle(tab){
  const activePage=document.querySelector('.panel.active')?.id||'';
- const budgetPages=new Set(['budget','budgetCreatePage','budgetViewPage','budgetSharePage']);
+ const budgetPages=new Set(['budget','otherBudget','budgetCreatePage','budgetViewPage','budgetSharePage','otherBudgetHub','generalBudgetPage','bazar','bazarCreatePage','bazarShoppingPage','bazarCheckoutPage']);
  const isBudgetPage=budgetPages.has(String(tab||''))||budgetPages.has(activePage);
- const resolvedTab=isBudgetPage?'budget':(activePage||tab);
+ const budgetTitles={budget:'Budget',otherBudget:'Product Budget',budgetCreatePage:'Product Budget',budgetViewPage:'Product Budget',budgetSharePage:'Product Budget',otherBudgetHub:'Other Budget',generalBudgetPage:'General Budget',bazar:'Bazar List',bazarCreatePage:'Bazar List',bazarShoppingPage:'Shopping',bazarCheckoutPage:'Checkout'};
+ const resolvedTab=isBudgetPage?(budgetTitles[activePage]?'__budget_child__':'budget'):(activePage||tab);
  const titles={home:'Overview',purchaseBills:'Purchase',inventory:'Inventory',budget:'Budget',budgetCreatePage:'Budget',budgetViewPage:'Budget',budgetSharePage:'Budget',production:'Production',supplierAccounts:'Supplier Accounts',supplierEntry:'Supplier Entry',creditors:'Creditors',debitors:'Debtors',payExpenseDue:'Outstanding',loans:'Loans',income:'Income',meals:'Meals',quests:'Daily Quest',questSetup:'Daily Quest',profile:'Profile',memberProfilePage:selectedMemberProfileName||'Member Profile',settings:'Settings',costChartPage:'Cost Chart',quickExpenses:'Quick Expenses',expenseEntries:'Expenses'};
- let title=titles[resolvedTab]||String(resolvedTab||'DayQuest').replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase());
+ let title=budgetTitles[activePage]||budgetTitles[String(tab||'')]||titles[resolvedTab]||String(resolvedTab||'DayQuest').replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase());
  if(resolvedTab==='reports'){
   const selected=activeReportSectionKey||document.querySelector('[data-report-go].active')?.dataset.reportGo||document.querySelector('[data-report-pane]:not([hidden])')?.dataset.reportPane||'members';
   title=selected==='all'?'All Reports':(REPORT_TITLES[selected]||'Reports');
@@ -869,7 +872,8 @@ function setTab(t,options={}){
  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===t));
  // Refresh recent records and page lists whenever a page is opened, including after cloud/profile/settings changes.
  render();
- const activeTab=tabs.find(b=>b.dataset.tab===(['budgetViewPage','budgetCreatePage'].includes(t)?'budget':t));
+ const budgetChildPages=['budgetViewPage','budgetCreatePage','budgetSharePage','otherBudget','otherBudgetHub','generalBudgetPage','bazar','bazarCreatePage','bazarShoppingPage','bazarCheckoutPage'];
+ const activeTab=tabs.find(b=>b.dataset.tab===(budgetChildPages.includes(t)?'budget':t));
  const requestedReportSection=options.reportSection;
  const activeReportSection=t==='reports'
   ? (['creditors','debitors','members','production','cost','income','sales','assets','purchase','all'].includes(requestedReportSection)
@@ -898,7 +902,11 @@ function setTab(t,options={}){
  if(t==='quickExpenses'){renderQuickMemberOptions(quickSelectedMembers());fillQuickActionOptions($('quickActionIncomeType')?.value||'', $('quickActionIncomeBy')?.value||'');renderQuickActions();}
  if(t==='questSetup'){if($('questSetupList'))$('questSetupList').innerHTML=questHTML(dayQuests(questLocalDate()),true);}
  if(t==='inventory')renderInventory();
- if(t==='budget'){primeBudgetShareContext();renderBudget();renderSharedBudgetList()}
+ if(t==='budget'||t==='otherBudget'){primeBudgetShareContext();renderBudget();renderSharedBudgetList()}
+ if(t==='bazar')renderBazarList();
+ if(t==='bazarShoppingPage')renderBazarShopping();
+ if(t==='bazarCheckoutPage')renderBazarCheckout();
+ if(t==='generalBudgetPage')renderGeneralBudgets();
  if(t==='budgetCreatePage')renderBudgetCreatePage();
  if(t==='production'){fillProductionOptions();renderProductionList();renderProductionInputs()}
  if(t==='supplierAccounts')renderSupplierAccounts();
@@ -1369,7 +1377,7 @@ function renderBudget(){
  ensureLegacyBudgetPlans();
  const select=$('budgetPlanSelect'),entries=budgetPlanEntries().sort((a,b)=>String(b[1].updatedAt||b[1].createdAt||'').localeCompare(String(a[1].updatedAt||a[1].createdAt||'')));
  const candidates=[activeBudgetKey,select?.value].filter(Boolean),prior=candidates.find(key=>entries.some(([entryKey])=>entryKey===key))||budgetPlanMatchingCurrentHeader(entries)?.[0]||'';
- if(select){select.innerHTML='<option value="">Select Budget</option>'+entries.map(([key,plan])=>'<option value="'+esc(key)+'">'+esc(plan.name||'Budget')+'</option>').join('');const landingActive=document.querySelector('.panel.active')?.id==='budget';activeBudgetKey=prior||(landingActive?(entries[0]?.[0]||''):'');select.value=activeBudgetKey}
+ if(select){select.innerHTML='<option value="">Select Budget</option>'+entries.map(([key,plan])=>'<option value="'+esc(key)+'">'+esc(plan.name||'Budget')+'</option>').join('');const landingActive=['budget','otherBudget'].includes(document.querySelector('.panel.active')?.id);activeBudgetKey=prior||(landingActive?(entries[0]?.[0]||''):'');select.value=activeBudgetKey}
  const list=$('recentBudgetList');
  if(list){
   const recent=showAllBudgetEntries?entries:entries.slice(0,8);
@@ -1958,7 +1966,7 @@ $('budgetShareBtn').addEventListener('click',async()=>{
 $('newBudgetBtn').addEventListener('click',createBudget);
 $('budgetShowAllBtn').addEventListener('click',()=>{showAllBudgetEntries=!showAllBudgetEntries;renderBudget()});
 $('budgetHeaderSaveBtn').addEventListener('click',saveBudgetHeader);
-$('budgetBackRecentBtn').addEventListener('click',()=>{renderBudget();setTab('budget',{skipHistory:true})});
+$('budgetBackRecentBtn').addEventListener('click',()=>{renderBudget();setTab('otherBudget',{skipHistory:true})});
 $('budgetLoadShowBtn').addEventListener('click',showPurchasedProductsInBudget);
 $('budgetLoadDeleteBtn').addEventListener('click',deleteCurrentBudget);
 $('budgetHeaderFrom').addEventListener('change',updateBudgetPurchaseRangeFromStartDate);
