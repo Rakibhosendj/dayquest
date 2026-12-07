@@ -476,6 +476,21 @@ test("Bazar List uses saved purchase bills and preserves partially purchased his
   assert.match(app, /function renderBazarShopping\(\)[\s\S]*?bazarPurchasedSummary/);
   assert.match(html, /id="bazarPurchasedSummary"/);
 });
+test("Bazar List offers saved products and displays latest purchase rate, date and supplier", () => {
+  assert.match(app, /function renderProductNameSuggestions\\(\\)[\\s\\S]*?db\\.productNames\\.forEach/);
+  assert.match(app, /function latestPurchaseRateForProduct\\(value,unit\\)[\\s\\S]*?supplier:String\\(bill\\.supplier\\|\\|''\\)/);
+  assert.match(app, /function bazarPreviousPurchaseRateLabel\\(product,unit\\)/);
+  assert.match(app, /data-bazar-plan-last-rate/);
+  assert.match(app, /data-bazar-last-rate/);
+  assert.match(app, /data-bazar-extra-last-rate/);
+  assert.match(css, /\\.bazar-previous-rate/);
+});
+test("Bazar Shopping pre-fills a compatible previous rate but keeps the field editable", () => {
+  assert.match(app, /suggestedRate=!savedRate&&previous\\?\\.converted\\?Number\\(previous\\.rate\\):0/);
+  assert.match(app, /item\\.rateSource=rateInput\\?\\.dataset\\.userEdited==='true'\\?'manual':rateInput\\?\\.dataset\\.previousRate==='true'\\?'previous'/);
+  assert.match(app, /function updateBazarExtraProductReference\\(row\\)/);
+  assert.match(app, /event\\.target\\.dataset\\.userEdited='true'/);
+});
 test("Bazar checkout groups bills by shop and keeps Cash, Bank and Due within each bill", () => {
   assert.match(app, /function bazarCheckoutGroups\(list\)/);
   assert.match(app, /function allocateBazarLinePayments\(items,cashTarget,bankTarget\)/);
