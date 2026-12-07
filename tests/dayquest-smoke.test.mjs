@@ -200,11 +200,11 @@ test("Budget deletion uses the branded confirmation dialog", () => {
   assert.match(app,/window\.dayQuestConfirm\('Delete Budget/);
   assert.doesNotMatch(app,/if\(!confirm\('Delete/);
 });
-test("Budget editor uses app title and Back navigation", () => {
-  assert.ok(app.includes("budgetCreatePage:'Budget'"));
-  assert.ok(app.includes("budgetSharePage:'Budget'"));
+test("Product Budget editor uses its Budget Hub title and Back navigation", () => {
+  assert.ok(app.includes("budgetCreatePage:'Product Budget'"));
+  assert.ok(app.includes("budgetSharePage:'Product Budget'"));
   assert.ok(app.includes("icons/budget.svg?v=20261126-budget-icon"));
-  assert.ok(app.includes("['budgetViewPage','budgetCreatePage'].includes(t)?'budget':t"));
+  assert.ok(app.includes("const activeMenuTab=budgetChildPages.includes(t)?'budget':t"));
 });
 
 test("New Budget purchase filters remain blank until save, then default to the prior dates in the budget month", () => {
@@ -430,9 +430,10 @@ test("Shared Budget Edit permission survives reload and keeps row editing enable
   assert.match(app,/permission!=='edit'/);
 });
 
-test("Budget pages always show the Budget title and a dedicated Budget icon", () => {
-  assert.match(app,/const budgetPages=new Set\(\['budget','budgetCreatePage','budgetViewPage','budgetSharePage'\]\)/);
+test("Budget Hub and all child pages show the Budget icon with the correct page title", () => {
+  assert.match(app,/const budgetPages=new Set\(\['budget','otherBudget','budgetCreatePage','budgetViewPage','budgetSharePage','otherBudgetHub','generalBudgetPage','bazar','bazarCreatePage','bazarShoppingPage','bazarCheckoutPage'\]\)/);
   assert.match(app,/pageIcon\.src=isBudgetPage\?'icons\/budget\.svg\?v=20261126-budget-icon'/);
+  assert.match(app,/const budgetTitles=\{budget:'Budget',otherBudget:'Product Budget'/);
   assert.match(app,/updatePageBalanceTitle\(document\.querySelector\('\.panel\.active'\)\?\.id\|\|t\)/);
   assert.match(html,/id="pageContextIcon"/);
 });
