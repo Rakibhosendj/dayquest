@@ -1959,7 +1959,7 @@ $('bazarRecentList').addEventListener('click',event=>{
  if(open){openBazarList(open.dataset.bazarOpen,true);return}
  if(shop){openBazarList(shop.dataset.bazarShop,false);return}
 });
-$('bazarShoppingBack').addEventListener('click',()=>{const result=collectBazarShoppingValues();if(!result.ok&&result.message!=='Open a Bazar List first.')alert(result.message);else save();setTab('bazar')});
+$('bazarShoppingBack').addEventListener('click',()=>{collectBazarShoppingValues();save();setTab('bazar')});
 $('bazarAddExtraRow').addEventListener('click',()=>{
  const list=db.bazarLists.find(item=>item.id===activeBazarListId);if(!list)return;
  list.items.push({id:crypto.randomUUID(),product:'',plannedQty:0,purchasedQty:0,actualQty:0,unit:'kg',rate:0,shop:'',cashPaid:0,bankPaid:0,status:'pending',isExtra:true});
@@ -4342,8 +4342,9 @@ function refreshGeneralBudgetSelectors(){
 }
 function generalBudgetActual(plan){
  const id=String(plan?.id||'');
- const expenses=db.expenses.filter(item=>item.generalBudgetId===id).reduce((sum,item)=>sum+Math.max(0,Number(item.amount)||0),0);
- const purchases=db.purchaseBills.filter(item=>item.generalBudgetId===id).reduce((sum,item)=>sum+billTotal(item),0);
+ const insideRange=date=>String(date||'')>=String(plan.from||'')&&String(date||'')<=String(plan.to||'');
+ const expenses=db.expenses.filter(item=>item.generalBudgetId===id&&insideRange(item.date)).reduce((sum,item)=>sum+Math.max(0,Number(item.amount)||0),0);
+ const purchases=db.purchaseBills.filter(item=>item.generalBudgetId===id&&insideRange(item.date)).reduce((sum,item)=>sum+billTotal(item),0);
  return {expenses,purchases,total:expenses+purchases};
 }
 function resetGeneralBudgetForm(){
@@ -4507,6 +4508,23 @@ function renderBazarCheckout(){
  $('bazarCheckoutShops').innerHTML=groups.map(group=>'<article class="bazar-checkout-shop"><h3>'+esc(group.shop)+'</h3>'+group.items.map(item=>'<div class="bazar-checkout-line"><span>'+esc(item.product)+' · '+numberText(item.actualQty)+' '+esc(item.unit||'kg')+'</span><strong>'+money(item.actualQty*item.rate)+'</strong><small>Cash '+money(item.cashPaid)+' · Bank '+money(item.bankPaid)+' · Due '+money(item.actualQty*item.rate-item.cashPaid-item.bankPaid)+'</small></div>').join('')+'</article>').join('');
  $('bazarCashAdjustment').value='0';$('bazarBankAdjustment').value='0';updateBazarCheckoutTotals();
 }
+function allocateBazarLinePayments(items,cashTarget,bankTarget){
+ const cents=value=>Math.max(0,Math.round(Number(value||0)*100));
+ const allocate=(field,target,otherField)=>{
+  let remaining=cents(target);
+  items.forEach(item=>{
+   const lineTotal=cents(Number(item.actualQty||0)*Number(item.rate||0));
+   const other=cents(item[otherField]);
+   const capacity=Math.max(0,lineTotal-other);
+   const amount=Math.min(capacity,remaining);
+   item[field]=amount/100;remaining-=amount;
+  });
+  return remaining===0;
+ };
+ const cashRemaining=allocate('cashPaid',cashTarget,'bankPaid');
+ const bankRemaining=allocate('bankTarget',bankTarget,'cashPaid');
+ return cashRemaining===0&&bankRemaining===0;
+}
 async function confirmBazarCheckout(){
  const {list,groups,valid}=bazarAdjustedGroups();if(!list||!groups.length)return;
  if(!valid){alert('The overall adjustment exceeds the unpaid or paid amount available. Reduce the adjustment and try again.');return}
@@ -4514,8 +4532,9 @@ async function confirmBazarCheckout(){
  if(cashTotal+bankTotal>total+0.000001){alert('Total Cash and Bank cannot exceed the purchase total.');return}
  const cashError=paymentBalanceError('Cash',cashTotal),bankError=paymentBalanceError('Bank',bankTotal);
  if(cashError){alert(cashError);return}if(bankError){alert(bankError);return}
- const billDate=String(list.date||today()),reserved=new Set(),newBills=[];
+ const billDate=today(),reserved=new Set(),newBills=[];
  for(const group of groups){
+  if(!allocateBazarLinePayments(group.items,group.cash,group.bank)){alert('Could not allocate the final Cash and Bank totals to product lines. Review the adjustment and try again.');return}
   const due=Number((group.total-group.cash-group.bank).toFixed(2));
   const billNo=nextPurchaseBillNo(billDate,null,reserved);reserved.add(billNo);
   const lines=group.items.map(item=>{
@@ -4525,13 +4544,22 @@ async function confirmBazarCheckout(){
   const subtotal=Number(group.total.toFixed(2));
   newBills.push({id:crypto.randomUUID(),supplier:group.shop,category:'Staples',billNo,date:billDate,lines,subtotal,transitCost:0,transitPaidFrom:'Cash',discount:0,total:subtotal,cashPaid:group.cash,bankPaid:group.bank,credit:due,note:'Bazar List: '+String(list.name||''),generalBudgetId:list.generalBudgetId||'',bazarListId:list.id});
  }
- newBills.forEach(bill=>db.purchaseBills.unshift(bill));
+ newBills.forEach(bill=>{
+  db.purchaseBills.unshift(bill);
+  bill.lines.forEach(line=>{
+   if(!db.productNames.some(name=>productMasterKey(name)===productMasterKey(line.product)))db.productNames.push(line.product);
+   if(!db.purchaseCategories.includes(line.category))db.purchaseCategories.push(line.category);
+   if(!db.productTypes.some(type=>type.toLocaleLowerCase()===line.productType.toLocaleLowerCase()))db.productTypes.push(line.productType);
+   if(!db.units.includes(line.unit))db.units.push(line.unit);
+  });
+  rememberPurchaseProductDefaults(bill.lines);
+ });
  groups.forEach(group=>{if(group.shop&&!db.suppliers.includes(group.shop))db.suppliers.push(group.shop)});
  groups.forEach(group=>group.items.forEach(item=>{
   item.purchasedQty=Number((Number(item.purchasedQty||0)+Number(item.actualQty||0)).toFixed(4));
   item.plannedQty=Math.max(Number(item.plannedQty||0),item.purchasedQty);
   item.status=item.purchasedQty+0.000001>=Number(item.plannedQty||0)?'purchased':'pending';
-  item.actualQty=0;item.rate=0;item.shop='';item.cashPaid=0;item.bankPaid=0;
+  item.actualQty=0;item.rate=0;item.shop='';item.cashPaid=0;item.bankPaid=0;delete item.checkoutBaseCash;delete item.checkoutBaseBank;
  }));
  list.checkoutHistory=Array.isArray(list.checkoutHistory)?list.checkoutHistory:[];
  list.checkoutHistory.push({id:crypto.randomUUID(),date:billDate,billIds:newBills.map(bill=>bill.id),total,cash:cashTotal,bank:bankTotal,due:Number((total-cashTotal-bankTotal).toFixed(2))});
