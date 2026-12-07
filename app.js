@@ -868,12 +868,13 @@ function setTab(t,options={}){
  }
  if(t!=='settings'&&adminCloudUnlocked)lockAdminCloudSettings();
  const tabs=[...document.querySelectorAll('.tab')];
- tabs.forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
+ const budgetChildPages=['budgetViewPage','budgetCreatePage','budgetSharePage','otherBudget','otherBudgetHub','generalBudgetPage','bazar','bazarCreatePage','bazarShoppingPage','bazarCheckoutPage'];
+ const activeMenuTab=budgetChildPages.includes(t)?'budget':t;
+ tabs.forEach(b=>b.classList.toggle('active',b.dataset.tab===activeMenuTab));
  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===t));
  // Refresh recent records and page lists whenever a page is opened, including after cloud/profile/settings changes.
  render();
- const budgetChildPages=['budgetViewPage','budgetCreatePage','budgetSharePage','otherBudget','otherBudgetHub','generalBudgetPage','bazar','bazarCreatePage','bazarShoppingPage','bazarCheckoutPage'];
- const activeTab=tabs.find(b=>b.dataset.tab===(budgetChildPages.includes(t)?'budget':t));
+ const activeTab=tabs.find(b=>b.dataset.tab===activeMenuTab);
  const requestedReportSection=options.reportSection;
  const activeReportSection=t==='reports'
   ? (['creditors','debitors','members','production','cost','income','sales','assets','purchase','all'].includes(requestedReportSection)
@@ -4550,11 +4551,11 @@ async function confirmBazarCheckout(){
   const due=Number((group.total-group.cash-group.bank).toFixed(2));
   const billNo=nextPurchaseBillNo(billDate,null,reserved);reserved.add(billNo);
   const lines=group.items.map(item=>{
-   const lineTotal=Number((item.actualQty*item.rate).toFixed(2));
-   return {id:crypto.randomUUID(),product:resolvePurchaseProductName(item.product),category:'Staples',productType:'Food & Grocery',spec:'',quantity:Number(item.actualQty),unit:String(item.unit||'kg'),rate:Number(item.rate),amount:lineTotal,costType:'unassigned',costMember:'',costMembers:[],bazarListId:list.id,bazarItemId:item.id,bazarPaymentSplit:{cash:Number(item.cashPaid||0),bank:Number(item.bankPaid||0),due:Number((lineTotal-Number(item.cashPaid||0)-Number(item.bankPaid||0)).toFixed(2))}};
+   const lineTotal=Number((item.actualQty*item.rate).toFixed(2)),defaults=productMasterDefaults(item.product)||{};
+   return {id:crypto.randomUUID(),product:resolvePurchaseProductName(item.product),category:String(defaults.category||db.purchaseCategories[0]||'Staples'),productType:String(defaults.productType||'Other'),spec:'',quantity:Number(item.actualQty),unit:String(item.unit||'kg'),rate:Number(item.rate),amount:lineTotal,costType:'unassigned',costMember:'',costMembers:[],bazarListId:list.id,bazarItemId:item.id,bazarPaymentSplit:{cash:Number(item.cashPaid||0),bank:Number(item.bankPaid||0),due:Number((lineTotal-Number(item.cashPaid||0)-Number(item.bankPaid||0)).toFixed(2))}};
   });
-  const subtotal=Number(group.total.toFixed(2));
-  newBills.push({id:crypto.randomUUID(),supplier:group.shop,category:'Staples',billNo,date:billDate,lines,subtotal,transitCost:0,transitPaidFrom:'Cash',discount:0,total:subtotal,cashPaid:group.cash,bankPaid:group.bank,credit:due,note:'Bazar List: '+String(list.name||''),generalBudgetId:list.generalBudgetId||'',bazarListId:list.id});
+  const subtotal=Number(group.total.toFixed(2)),categories=uniquePeople(lines.map(line=>line.category));
+  newBills.push({id:crypto.randomUUID(),supplier:group.shop,category:categories.length===1?categories[0]:'Multiple categories',billNo,date:billDate,lines,subtotal,transitCost:0,transitPaidFrom:'Cash',discount:0,total:subtotal,cashPaid:group.cash,bankPaid:group.bank,credit:due,note:'Bazar List: '+String(list.name||''),generalBudgetId:list.generalBudgetId||'',bazarListId:list.id});
  }
  newBills.forEach(bill=>{
   db.purchaseBills.unshift(bill);
@@ -4595,7 +4596,7 @@ function render(){
  $('questSummary').textContent=`${done}/${qToday.length} completed`;$('incomeCount').textContent=`${db.incomes.filter(x=>!x.salesMemo).length} entries`;if($('salesPageCount'))$('salesPageCount').textContent=`${db.incomes.filter(x=>x.salesMemo).length} memos`;
  const incomeFilter=$('incomeDateFilter').value,incomeHead=$('incomeHeadFilter').value,incomePerson=$('incomePersonFilter').value;const incomes=[...db.incomes].filter(x=>!x.salesMemo&&(!incomeFilter||x.date===incomeFilter)&&(incomeHead==='all'||(x.source||'Other')===incomeHead)&&(incomePerson==='all'||(x.incomeBy||'Unassigned')===incomePerson)).sort((a,b)=>b.date.localeCompare(a.date));$('incomeList').innerHTML=incomeHTML(incomes,true);renderSalesMemoList();
 }
-async function bazarDeleteList(id){
+async async function bazarDeleteList(id){
  const list=db.bazarLists.find(item=>item.id===id);if(!list)return;
  if(db.purchaseBills.some(bill=>bill.bazarListId===id)){alert('This Bazar List already has confirmed purchase bills. Keep the list for its shopping history.');return}
  if(!await window.dayQuestConfirm('Delete this Bazar List?'))return;
