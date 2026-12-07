@@ -109,7 +109,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261207-budget-hub-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261207-bazar-rates-v1'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -267,7 +267,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261207-budget-hub-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261207-bazar-rates-v1'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -476,6 +476,22 @@ test("Bazar List uses saved purchase bills and preserves partially purchased his
   assert.match(app, /function renderBazarShopping\(\)[\s\S]*?bazarPurchasedSummary/);
   assert.match(html, /id="bazarPurchasedSummary"/);
 });
+test("Bazar List offers saved products and displays latest purchase rate, date and supplier", () => {
+  assert.ok(app.includes("function renderProductNameSuggestions(){"));
+  assert.ok(app.includes("db.productNames.forEach(name=>"));
+  assert.ok(app.includes("supplier:String(bill.supplier||'')"));
+  assert.ok(app.includes("function bazarPreviousPurchaseRateLabel(product,unit)"));
+  assert.ok(app.includes("data-bazar-plan-last-rate"));
+  assert.ok(app.includes("data-bazar-last-rate"));
+  assert.ok(app.includes("data-bazar-extra-last-rate"));
+  assert.ok(css.includes(".bazar-previous-rate"));
+});
+test("Bazar Shopping pre-fills a compatible previous rate but keeps the field editable", () => {
+  assert.ok(app.includes("suggestedRate=!savedRate&&previous?.converted?Number(previous.rate):0"));
+  assert.ok(app.includes("item.rateSource=rateInput?.dataset.userEdited==='true'?'manual':rateInput?.dataset.previousRate==='true'?'previous'"));
+  assert.ok(app.includes("function updateBazarExtraProductReference(row)"));
+  assert.ok(app.includes("event.target.dataset.userEdited='true'"));
+});
 test("Bazar checkout groups bills by shop and keeps Cash, Bank and Due within each bill", () => {
   assert.match(app, /function bazarCheckoutGroups\(list\)/);
   assert.match(app, /function allocateBazarLinePayments\(items,cashTarget,bankTarget\)/);
@@ -501,5 +517,5 @@ test("Budget Hub assets and service worker cache versions match", () => {
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261207-budget-hub-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261207-bazar-rates-v1'\)/);
 });
