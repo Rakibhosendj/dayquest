@@ -1998,7 +1998,7 @@ $('generalBudgetList').addEventListener('click',event=>{
   const plan=db.generalBudgets.find(item=>item.id===del.dataset.generalBudgetDelete);if(!plan)return;
   const linked=db.expenses.some(item=>item.generalBudgetId===plan.id)||db.purchaseBills.some(item=>item.generalBudgetId===plan.id)||db.bazarLists.some(item=>item.generalBudgetId===plan.id);
   if(linked){alert('This General Budget has linked expenses, purchases or Bazar Lists. Keep it so the actual spending history is not disconnected.');return}
-  if(!confirm('Delete this General Budget?'))return;
+  if(!await window.dayQuestConfirm('Delete this General Budget?'))return;
   db.generalBudgets=db.generalBudgets.filter(item=>item.id!==plan.id);save();renderGeneralBudgets();
  }
 });
@@ -2684,7 +2684,7 @@ function editPurchaseBill(id){
  setTab('purchaseBills');
  editingPurchaseBillId=id;purchaseBillOriginalDate=String(b.date||'');ensureOption($('purchaseSupplier'),b.supplier);$('purchaseSupplier').value=b.supplier;
  fillChoices();
- $('purchaseBillNo').value=b.billNo||'';$('purchaseAmountMode').value='rate';$('purchaseDate').value=b.date||today();$('purchaseCashPaid').value=Number(b.cashPaid||0);$('purchaseBankPaid').value=Number(b.bankPaid||0);$('purchaseTransitCost').value=Number(b.transitCost||0);$('purchaseTransitPaidFrom').value=b.transitPaidFrom==='Bank'?'Bank':'Cash';$('purchaseDiscount').value=Number(b.discount||0);$('purchaseNote').value=b.note||'';
+ $('purchaseBillNo').value=b.billNo||'';$('purchaseAmountMode').value='rate';$('purchaseDate').value=b.date||today();if($('purchaseGeneralBudget'))$('purchaseGeneralBudget').value=b.generalBudgetId||'';$('purchaseCashPaid').value=Number(b.cashPaid||0);$('purchaseBankPaid').value=Number(b.bankPaid||0);$('purchaseTransitCost').value=Number(b.transitCost||0);$('purchaseTransitPaidFrom').value=b.transitPaidFrom==='Bank'?'Bank':'Cash';$('purchaseDiscount').value=Number(b.discount||0);$('purchaseNote').value=b.note||'';
  purchaseLines=(b.lines||[]).map(l=>({lineId:l.id||null,product:l.product||'',category:l.category||b.category||db.purchaseCategories[0]||'Staples',productType:l.productType||'Other',spec:l.spec||'',quantity:Number(l.quantity||0),unit:l.unit||'pcs',rate:Number(l.rate||0),amount:Number(l.amount??(Number(l.quantity||0)*Number(l.rate||0))),amountMode:'rate',calcError:'',amountPending:false,costType:l.costType||'unassigned',costMember:l.costMember||'',costMembers:assignedMembers(l)}));
  purchaseLines.forEach(l=>{if(!db.units.includes(l.unit))db.units.push(l.unit)});if($('purchaseEditHint')){$('purchaseEditHint').hidden=false;const hasUsedLines=db.consumptions.some(c=>c.billId===id);$('purchaseEditHint').textContent=hasUsedLines?'You are updating a bill already linked to inventory use, production or sales. Keep the used line in place; quantity changes proportionally update linked stock movements, unit/price corrections recalculate downstream production costs, supplier balances and reports.':'You are updating a saved bill. Inventory, supplier balances, production costs and all reports recalculate when you save.';}renderPurchaseLines();$('purchaseBillSubmit').textContent='Update recent bill';$('cancelPurchaseEdit').hidden=false;$('purchaseBillForm').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -2711,7 +2711,7 @@ function editExpense(id){
  fillChoices();
  renderExpenseMemberOptions(assignedMembers(x));
  ensureOption($('category'),x.category||'Other');
- $('expenseName').value=x.name||db.expenseNames[0];$('paymentType').value=x.paymentType||'Cash';
+ $('expenseName').value=x.name||db.expenseNames[0];$('paymentType').value=x.paymentType||'Cash';if($('expenseGeneralBudget'))$('expenseGeneralBudget').value=x.generalBudgetId||'';
  $('dueDirection').value=x.dueDirection||'i_owe';$('duePerson').value=x.duePerson||'';$('expenseDueDate').value=x.dueDate||'';$('duePaidFrom').value=x.duePaidFrom||'Cash';
  updateExpenseDueFields();
  const quantity=Number(x.quantity)>0?Number(x.quantity):1;
@@ -4512,20 +4512,30 @@ function renderBazarCheckout(){
 }
 function allocateBazarLinePayments(items,cashTarget,bankTarget){
  const cents=value=>Math.max(0,Math.round(Number(value||0)*100));
- const allocate=(field,target,otherField)=>{
-  let remaining=cents(target);
-  items.forEach(item=>{
-   const lineTotal=cents(Number(item.actualQty||0)*Number(item.rate||0));
-   const other=cents(item[otherField]);
-   const capacity=Math.max(0,lineTotal-other);
-   const amount=Math.min(capacity,remaining);
-   item[field]=amount/100;remaining-=amount;
-  });
-  return remaining===0;
+ const adjust=(field,target,otherField)=>{
+  let delta=cents(target)-items.reduce((sum,item)=>sum+cents(item[field]),0);
+  if(delta<0){
+   for(let index=items.length-1;index>=0&&delta<0;index--){
+    const current=cents(items[index][field]),take=Math.min(current,-delta);
+    items[index][field]=(current-take)/100;delta+=take;
+   }
+  }else if(delta>0){
+   for(const item of items){
+    const lineTotal=cents(Number(item.actualQty||0)*Number(item.rate||0));
+    const room=Math.max(0,lineTotal-cents(item[otherField])-cents(item[field]));
+    const add=Math.min(room,delta);
+    item[field]=(cents(item[field])+add)/100;delta-=add;
+    if(delta===0)break;
+   }
+  }
+  return delta===0;
  };
- const cashRemaining=allocate('cashPaid',cashTarget,'bankPaid');
- const bankRemaining=allocate('bankPaid',bankTarget,'cashPaid');
- return cashRemaining===0&&bankRemaining===0;
+ // Reduce both sides first so a Cash increase can use capacity freed by a Bank decrease.
+ const cashTargetCents=cents(cashTarget),bankTargetCents=cents(bankTarget);
+ const reduceCash=adjust('cashPaid',Math.min(cashTargetCents,items.reduce((sum,item)=>sum+cents(item.cashPaid),0))/100,'bankPaid');
+ const reduceBank=adjust('bankPaid',Math.min(bankTargetCents,items.reduce((sum,item)=>sum+cents(item.bankPaid),0))/100,'cashPaid');
+ if(!reduceCash||!reduceBank)return false;
+ return adjust('cashPaid',cashTargetCents/100,'bankPaid')&&adjust('bankPaid',bankTargetCents/100,'cashPaid');
 }
 async function confirmBazarCheckout(){
  const {list,groups,valid}=bazarAdjustedGroups();if(!list||!groups.length)return;
@@ -4585,10 +4595,10 @@ function render(){
  $('questSummary').textContent=`${done}/${qToday.length} completed`;$('incomeCount').textContent=`${db.incomes.filter(x=>!x.salesMemo).length} entries`;if($('salesPageCount'))$('salesPageCount').textContent=`${db.incomes.filter(x=>x.salesMemo).length} memos`;
  const incomeFilter=$('incomeDateFilter').value,incomeHead=$('incomeHeadFilter').value,incomePerson=$('incomePersonFilter').value;const incomes=[...db.incomes].filter(x=>!x.salesMemo&&(!incomeFilter||x.date===incomeFilter)&&(incomeHead==='all'||(x.source||'Other')===incomeHead)&&(incomePerson==='all'||(x.incomeBy||'Unassigned')===incomePerson)).sort((a,b)=>b.date.localeCompare(a.date));$('incomeList').innerHTML=incomeHTML(incomes,true);renderSalesMemoList();
 }
-function bazarDeleteList(id){
+async function bazarDeleteList(id){
  const list=db.bazarLists.find(item=>item.id===id);if(!list)return;
  if(db.purchaseBills.some(bill=>bill.bazarListId===id)){alert('This Bazar List already has confirmed purchase bills. Keep the list for its shopping history.');return}
- if(!confirm('Delete this Bazar List?'))return;
+ if(!await window.dayQuestConfirm('Delete this Bazar List?'))return;
  db.bazarLists=db.bazarLists.filter(item=>item.id!==id);if(activeBazarListId===id)activeBazarListId=null;save();renderBazarList();
 }
 function renderRecentExpenses(){
