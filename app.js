@@ -163,6 +163,20 @@ if(Array.isArray(db.budgetPlans)){
 }else db.budgetPlans=db.budgetPlans&&typeof db.budgetPlans==='object'?db.budgetPlans:{ };
 db.generalBudgets=Array.isArray(db.generalBudgets)?db.generalBudgets:[];
 db.bazarLists=Array.isArray(db.bazarLists)?db.bazarLists:[];
+normalizeBudgetPlanningCollections();
+// Normalize the new planning data before it is rendered or synchronized.
+function normalizeBudgetPlanningCollections(){
+ const nonNegative=value=>{const number=Number(value);return Number.isFinite(number)?Math.max(0,number):0};
+ db.generalBudgets=(Array.isArray(db.generalBudgets)?db.generalBudgets:[])
+  .filter(plan=>plan&&typeof plan==='object'&&!Array.isArray(plan))
+  .map(plan=>({...plan,id:String(plan.id||crypto.randomUUID()),name:String(plan.name||'').trim(),from:String(plan.from||''),to:String(plan.to||''),category:String(plan.category||''),plannedAmount:nonNegative(plan.plannedAmount),note:String(plan.note||'')}));
+ db.bazarLists=(Array.isArray(db.bazarLists)?db.bazarLists:[])
+  .filter(list=>list&&typeof list==='object'&&!Array.isArray(list))
+  .map(list=>({...list,id:String(list.id||crypto.randomUUID()),name:String(list.name||'').trim(),date:String(list.date||''),generalBudgetId:String(list.generalBudgetId||''),items:(Array.isArray(list.items)?list.items:[])
+   .filter(item=>item&&typeof item==='object'&&!Array.isArray(item))
+   .map(item=>({...item,id:String(item.id||crypto.randomUUID()),product:String(item.product||'').trim(),plannedQty:nonNegative(item.plannedQty),purchasedQty:nonNegative(item.purchasedQty),actualQty:nonNegative(item.actualQty),unit:String(item.unit||'kg').trim()||'kg',rate:nonNegative(item.rate),shop:String(item.shop||'').trim(),cashPaid:nonNegative(item.cashPaid),bankPaid:nonNegative(item.bankPaid),status:item.status==='purchased'?'purchased':'pending'})),
+   checkoutHistory:Array.isArray(list.checkoutHistory)?list.checkoutHistory:[]}));
+}
 // Purchase bill numbers use MM-YYYY-N and remain unique across the entire bill register.
 function purchaseBillPrefix(date){
  const match=/^(\d{4})-(\d{2})-\d{2}$/.exec(String(date||''));
@@ -1997,9 +2011,10 @@ $('generalBudgetList').addEventListener('click',async event=>{
  }
  if(del){
   const plan=db.generalBudgets.find(item=>item.id===del.dataset.generalBudgetDelete);if(!plan)return;
-  const linked=db.expenses.some(item=>item.generalBudgetId===plan.id)||db.purchaseBills.some(item=>item.generalBudgetId===plan.id)||db.bazarLists.some(item=>item.generalBudgetId===plan.id);
-  if(linked){alert('This General Budget has linked expenses, purchases or Bazar Lists. Keep it so the actual spending history is not disconnected.');return}
+  const linked=db.expenses.some(item=>item.generalBudgetId===plan.id)||db.purchaseBills.some(item=>item.generalBudgetId===plan.id);
+  if(linked){alert('This General Budget has linked expenses or purchases. Keep it so the actual spending history is not disconnected.');return}
   if(!await window.dayQuestConfirm('Delete this General Budget?'))return;
+  db.bazarLists.forEach(list=>{if(list.generalBudgetId===plan.id)list.generalBudgetId=''});
   db.generalBudgets=db.generalBudgets.filter(item=>item.id!==plan.id);save();renderGeneralBudgets();
  }
 });
@@ -4418,9 +4433,14 @@ function saveBazarList(event){
  const now=new Date().toISOString();
  let list=db.bazarLists.find(item=>item.id===activeBazarListId);
  if(list){
-  const completed=(list.items||[]).filter(item=>Math.max(0,Number(item.plannedQty||0)-Number(item.purchasedQty||0))<=0);
-  list.items=completed.concat(rows.map(row=>{
-   const existing=list.items.find(item=>item.id===row.id);
+  const existingItems=Array.isArray(list.items)?list.items:[];
+  const submittedIds=new Set(rows.map(row=>row.id));
+  const completed=existingItems.filter(item=>Math.max(0,Number(item.plannedQty||0)-Number(item.purchasedQty||0))<=0);
+  // Removing a partly purchased product cancels only its remaining quantity; keep its purchase history.
+  const preservedPurchased=existingItems.filter(item=>Math.max(0,Number(item.plannedQty||0)-Number(item.purchasedQty||0))>0&&Number(item.purchasedQty||0)>0&&!submittedIds.has(item.id))
+   .map(item=>({...item,plannedQty:Number(item.purchasedQty)||0,actualQty:0,rate:0,shop:'',cashPaid:0,bankPaid:0,status:'purchased'}));
+  list.items=completed.concat(preservedPurchased,rows.map(row=>{
+   const existing=existingItems.find(item=>item.id===row.id);
    return {...(existing||{}),...row,actualQty:0,rate:0,shop:'',cashPaid:0,bankPaid:0,status:'pending'};
   }));
   Object.assign(list,{name,date,generalBudgetId:$('bazarGeneralBudget').value||'',updatedAt:now});
@@ -4439,7 +4459,20 @@ function bazarShoppingRow(item){
 }
 function renderBazarShopping(){
  const list=db.bazarLists.find(item=>item.id===activeBazarListId);if(!list){setTab('bazar');return}
- const pending=bazarPendingItems(list);
+ const pending=bazarPendingItems(list),historyHost=$('bazarPurchasedSummary');
+ if(historyHost){
+  const purchased=(list.items||[]).filter(item=>Number(item.purchasedQty||0)>0);
+  const linkedLines=db.purchaseBills.filter(bill=>bill.bazarListId===list.id).flatMap(bill=>(bill.lines||[]).filter(line=>line.bazarItemId).map(line=>({bill,line})));
+  historyHost.innerHTML=purchased.length?'<section class="bazar-purchased-section"><div class="bazar-purchased-head"><strong>Already Purchased</strong><span>'+purchased.length+' product(s)</span></div>'+purchased.map(item=>{
+   const matches=linkedLines.filter(entry=>entry.line.bazarItemId===item.id);
+   const amount=matches.reduce((sum,entry)=>sum+Math.max(0,Number(entry.line.amount)||0),0);
+   const shops=[...new Set(matches.map(entry=>String(entry.bill.supplier||'').trim()).filter(Boolean))].join(', ');
+   const bought=Number(item.purchasedQty||0),planned=Number(item.plannedQty||0),remaining=Math.max(0,planned-bought),over=Math.max(0,bought-planned);
+   const progress='Purchased '+numberText(bought)+' / '+numberText(planned)+' '+esc(item.unit||'kg');
+   const status=over>0?' · Over by '+numberText(over):remaining>0?' · Remaining '+numberText(remaining)+' '+esc(item.unit||'kg'):' · Complete';
+   return '<article class="bazar-purchased-row"><span><strong>'+esc(item.product||'Product')+'</strong><small>'+progress+status+(shops?' · '+esc(shops):'')+'</small></span><strong>'+money(amount)+'</strong></article>';
+  }).join('')+'</section>':'';
+ }
  $('bazarShoppingTitle').textContent=list.name||'Shopping';
  $('bazarShoppingStatus').textContent=pending.length+' product(s) still pending';
  $('bazarShoppingItems').innerHTML=pending.map(bazarShoppingRow).join('')||empty('Nothing pending. This Bazar List is completed.');
@@ -4578,7 +4611,6 @@ async function confirmBazarCheckout(){
  groups.forEach(group=>{if(group.shop&&!db.suppliers.includes(group.shop))db.suppliers.push(group.shop)});
  groups.forEach(group=>group.items.forEach(item=>{
   item.purchasedQty=Number((Number(item.purchasedQty||0)+Number(item.actualQty||0)).toFixed(4));
-  item.plannedQty=Math.max(Number(item.plannedQty||0),item.purchasedQty);
   item.status=item.purchasedQty+0.000001>=Number(item.plannedQty||0)?'purchased':'pending';
   item.actualQty=0;item.rate=0;item.shop='';item.cashPaid=0;item.bankPaid=0;delete item.checkoutBaseCash;delete item.checkoutBaseBank;
  }));
@@ -5354,7 +5386,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261126-budget-page-v57').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261207-budget-hub-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
@@ -5523,6 +5555,7 @@ function normalizeCloudDatabase(raw){
  db.loans=Array.isArray(db.loans)?db.loans:[];db.loans.forEach(loan=>{loan.id=String(loan.id||crypto.randomUUID());loan.type=loan.type==='taken'?'taken':'given';loan.amount=Math.max(0,Number(loan.amount)||0);loan.method=loan.method==='Bank'?'Bank':'Cash';loan.date=String(loan.date||'');loan.dueDate=String(loan.dueDate||'');loan.settlements=Array.isArray(loan.settlements)?loan.settlements:[];loan.installmentFrequency=['weekly','fortnightly','monthly'].includes(loan.installmentFrequency)?loan.installmentFrequency:'monthly';loan.installments=Array.isArray(loan.installments)?loan.installments:[];if(!loan.installments.length&&loan.dueDate)loan.installments=[{id:'legacy-'+loan.id,dueDate:loan.dueDate,amount:loan.amount}];loan.installments=loan.installments.map((item,index)=>({id:String(item.id||('installment-'+(index+1)+'-'+loan.id)),dueDate:String(item.dueDate||''),amount:Math.max(0,Number(item.amount)||0)})).filter(item=>item.dueDate&&item.amount>0);if(loan.installments.length)loan.dueDate=loan.installments[loan.installments.length-1].dueDate;loan.installmentCount=Math.max(1,Math.floor(Number(loan.installmentCount)||loan.installments.length||1))});
  db.settings.notificationPreferences={dailyQuest:true,expenseDue:true,incomeDue:true,loanGiven:true,loanTaken:true,enabled:false,...(db.settings.notificationPreferences&&typeof db.settings.notificationPreferences==='object'?db.settings.notificationPreferences:{})};
  db.purchaseBills=Array.isArray(db.purchaseBills)?db.purchaseBills:[];db.supplierPayments=Array.isArray(db.supplierPayments)?db.supplierPayments:[];
+ normalizeBudgetPlanningCollections();
  db.suppliers=Array.isArray(db.suppliers)?[...new Set(db.suppliers)]:[];
 db.supplierDetails=db.supplierDetails&&typeof db.supplierDetails==='object'&&!Array.isArray(db.supplierDetails)?db.supplierDetails:{};
 db.quickSuppliers=Array.isArray(db.quickSuppliers)?[...new Set(db.quickSuppliers.filter(name=>db.suppliers.includes(name)))]:[];db.productNames=Array.isArray(db.productNames)?db.productNames:[];
