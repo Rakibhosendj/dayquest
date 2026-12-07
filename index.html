@@ -312,6 +312,7 @@
    <label>Supplier / store <span class="select-add"><select id="purchaseSupplier"><option value="">Select supplier (optional for fully paid purchases)</option></select><button type="button" class="mini-add" id="addSupplier">＋ Add</button></span></label>
    <label>Auto bill number <input id="purchaseBillNo" maxlength="50" placeholder="Generated automatically" readonly aria-readonly="true"></label>
    <label>Purchase date <input id="purchaseDate" type="date" required></label>
+   <label>General Budget <select id="purchaseGeneralBudget"><option value="">No budget link</option></select></label>
   </div>
   <p class="hint purchase-edit-hint" id="purchaseEditHint" hidden>Edit the saved bill and select Update recent bill. Compatible units convert automatically; custom unit corrections keep the entered quantity. Inventory, linked stock use, production material cost, supplier balances and all date-range reports recalculate after saving.</p>
   <div class="section-head form-section-head purchase-lines-heading"><h3>Products in this bill</h3></div>
@@ -350,7 +351,79 @@
  <div class="section-head inventory-section-head"><div><h2>Inventory & product assignment</h2><span class="muted" id="inventoryCount">0 product lots · 0 assigned</span></div><div class="inventory-tools"><button type="button" class="secondary" id="inventoryExcelBtn">Excel</button><button type="button" class="secondary" id="inventoryPdfBtn">Statement PDF</button></div></div>
  <div id="inventoryList" class="list"></div>
 </section>
-<section id="budget" class="panel">
+<section id="budget" class="panel budget-hub-page">
+ <div class="section-head"><div><h2>Budget</h2><span class="muted">Plan shopping and manage other budgets</span></div></div>
+ <div class="budget-hub-grid">
+  <button type="button" class="budget-hub-card" data-go="bazar"><span class="budget-hub-icon">🛒</span><strong>Bazar List</strong><small>Create a shopping list, record what you buy and check out by shop</small><span class="budget-hub-action">Open Bazar List →</span></button>
+  <button type="button" class="budget-hub-card" data-go="otherBudgetHub"><span class="budget-hub-icon">📊</span><strong>Other Budget</strong><small>Product Budget and General Budget planning</small><span class="budget-hub-action">Open Other Budget →</span></button>
+ </div>
+</section>
+<section id="bazar" class="panel">
+ <div class="section-head"><div><h2>Bazar List</h2><span class="muted" id="bazarListCount">0 lists</span></div><button type="button" class="primary" id="bazarNewBtn">＋ New List</button></div>
+ <div id="bazarRecentList" class="list"><div class="empty">No Bazar Lists yet.</div></div>
+ <button type="button" class="secondary full" data-go="budget">Back to Budget</button>
+</section>
+<section id="bazarCreatePage" class="panel">
+ <div class="section-head"><div><h2 id="bazarCreateTitle">New Bazar List</h2><span class="muted">Plan products before shopping</span></div></div>
+ <form id="bazarCreateForm" class="form">
+  <label>List Name<input id="bazarName" maxlength="100" placeholder="e.g. Weekly Bazar" required></label>
+  <div class="form-grid"><label>Date<input id="bazarDate" type="date" required></label><label>General Budget<select id="bazarGeneralBudget"><option value="">No budget link</option></select></label></div>
+  <div class="section-head form-section-head"><h3>Planned Products</h3><button type="button" class="mini-add" id="bazarAddPlannedRow">＋ Add</button></div>
+  <div id="bazarCreateItems" class="list"></div>
+  <button type="submit" class="primary full" id="bazarSaveBtn">Save List</button>
+  <button type="button" class="secondary full" data-go="bazar">Cancel</button>
+ </form>
+</section>
+<section id="bazarShoppingPage" class="panel">
+ <div class="section-head"><div><h2 id="bazarShoppingTitle">Shopping</h2><span class="muted" id="bazarShoppingStatus">Record actual quantities and shop names</span></div><button type="button" class="secondary" id="bazarShoppingBack">Back</button></div>
+ <div id="bazarShoppingItems" class="list"></div>
+ <div class="bazar-shopping-footer"><button type="button" class="secondary" id="bazarAddExtraRow">＋ Extra Product</button><button type="button" class="primary" id="bazarCheckoutBtn">Checkout</button></div>
+ <p class="hint">Only products with an actual quantity are included at checkout. Unbought quantities remain pending.</p>
+</section>
+<section id="bazarCheckoutPage" class="panel">
+ <div class="section-head"><div><h2>Checkout</h2><span class="muted" id="bazarCheckoutSummary">Shop-wise purchase summary</span></div><button type="button" class="secondary" id="bazarCheckoutBack">Back</button></div>
+ <div id="bazarCheckoutShops" class="list"></div>
+ <div class="form bazar-checkout-adjustments">
+  <h3>Overall Payment Adjustment</h3>
+  <p class="muted">Adjust the combined product-wise Cash and Bank amounts. Adjustment is applied to the first shop bill.</p>
+  <div class="form-grid"><label>Cash ±<input id="bazarCashAdjustment" type="number" step="0.01" value="0"></label><label>Bank ±<input id="bazarBankAdjustment" type="number" step="0.01" value="0"></label></div>
+  <div class="total-preview"><span>Bill Total</span><strong id="bazarCheckoutTotal">৳0.00</strong></div>
+  <div class="total-preview"><span>Cash / Bank / Due</span><strong id="bazarCheckoutPayments">৳0.00 / ৳0.00 / ৳0.00</strong></div>
+  <button type="button" class="primary full" id="bazarConfirmCheckout">Confirm Purchases</button>
+ </div>
+</section>
+<section id="otherBudgetHub" class="panel">
+ <div class="section-head"><div><h2>Other Budget</h2><span class="muted">Choose a planning method</span></div></div>
+ <div class="budget-hub-grid">
+  <button type="button" class="budget-hub-card" data-go="otherBudget"><span class="budget-hub-icon">🧾</span><strong>Product Budget</strong><small>Plan product quantities using previous purchase rates and share with family members</small><span class="budget-hub-action">Open Product Budget →</span></button>
+  <button type="button" class="budget-hub-card" data-go="generalBudgetPage"><span class="budget-hub-icon">📅</span><strong>General Budget</strong><small>Set an overall amount for travel, education, repairs and other expenses</small><span class="budget-hub-action">Open General Budget →</span></button>
+ </div>
+ <button type="button" class="secondary full" data-go="budget">Back to Budget</button>
+</section>
+<section id="generalBudgetPage" class="panel">
+ <div class="section-head"><div><h2>General Budget</h2><span class="muted">Track planned amount against linked expenses and purchases</span></div></div>
+ <form id="generalBudgetForm" class="form">
+  <label>Budget Name<input id="generalBudgetName" maxlength="100" placeholder="e.g. Home Repair" required></label>
+  <div class="form-grid"><label>From<input id="generalBudgetFrom" type="date" required></label><label>To<input id="generalBudgetTo" type="date" required></label></div>
+  <div class="form-grid"><label>Category<input id="generalBudgetCategory" maxlength="60" placeholder="Travel, Education, Repair"></label><label>Planned Amount<input id="generalBudgetAmount" type="number" min="0.01" step="0.01" required></label></div>
+  <label>Note<input id="generalBudgetNote" maxlength="120" placeholder="Optional"></label>
+  <button type="submit" class="primary full" id="generalBudgetSaveBtn">Save General Budget</button>
+ </form>
+ <div class="section-head"><h3>Saved General Budgets</h3><span class="muted" id="generalBudgetCount">0 budgets</span></div>
+ <div id="generalBudgetList" class="list"></div>
+ <button type="button" class="secondary full" data-go="otherBudgetHub">Back to Other Budget</button>
+</section>
+<section id="otherBudget" class="panel">
+ <div class="section-head budget-main-head"><div><h2 id="budgetListHeading">Recent Product Budgets</h2><span class="muted" id="recentBudgetCount">0 budgets</span></div><div class="budget-list-actions"><button type="button" class="secondary" id="budgetShowAllBtn" hidden>View all</button><button type="button" class="primary budget-create-open" id="newBudgetBtn">＋ Create</button></div></div>
+ <div id="recentBudgetList" class="list budget-recent-list"><div class="empty">No budgets yet. Create your first Product Budget.</div></div>
+ <div class="budget-legacy-controls" hidden aria-hidden="true">
+  <label>Budget <select id="budgetPlanSelect"><option value="">Select Budget</option></select></label>
+  <button type="button" id="budgetDeleteBtn" disabled>Delete</button><button type="button" id="saveBudgetBtn">Save Budget</button>
+  <strong id="budgetRangeLabel"></strong><span id="budgetProductCount"></span><strong id="budgetGrandTotal">৳0.00</strong><strong id="budgetActualTotal">৳0.00</strong><strong id="budgetRemainingTotal">৳0.00</strong><strong id="budgetProgress">—</strong><div id="budgetComparison"></div>
+ </div>
+ <button type="button" class="secondary full" data-go="otherBudgetHub">Back to Other Budget</button>
+</section>
+
  <div class="section-head budget-main-head"><div><h2 id="budgetListHeading">Recent Budgets</h2><span class="muted" id="recentBudgetCount">0 budgets</span></div><div class="budget-list-actions"><button type="button" class="secondary" id="budgetShowAllBtn" hidden>View all</button><button type="button" class="primary budget-create-open" id="newBudgetBtn">＋ Create</button></div></div>
  <div id="recentBudgetList" class="list budget-recent-list"><div class="empty">No budgets yet. Create your first Budget.</div></div>
  <div class="budget-legacy-controls" hidden aria-hidden="true">
@@ -530,6 +603,7 @@
   </div>
   <label>Rate per unit <input id="rate" type="number" min="0" step="0.01" placeholder="0.00" required></label>
   <div class="total-preview"><span>Total amount</span><strong id="calculatedTotal">৳0.00</strong></div>
+  <label>General Budget <select id="expenseGeneralBudget"><option value="">No budget link</option></select></label>
   <label>Category <select id="category"><option>Food</option><option>Transport</option><option>Shopping</option><option>Bills</option><option>Health</option><option>Education</option><option>Entertainment</option><option>Other</option></select></label>
   <label>Date <input id="expenseDate" type="date" required></label>
   <label>Note <input id="note" maxlength="80" placeholder="Optional details"></label>
