@@ -4494,21 +4494,29 @@ function applyBazarAdjustment(groups,field,amount){
 function bazarAdjustedGroups(){
  const list=db.bazarLists.find(item=>item.id===activeBazarListId),groups=bazarCheckoutGroups(list);
  const cashAdjustment=Number($('bazarCashAdjustment')?.value||0),bankAdjustment=Number($('bazarBankAdjustment')?.value||0);
- const cashOk=applyBazarAdjustment(groups,'cash',cashAdjustment),bankOk=applyBazarAdjustment(groups,'bank',bankAdjustment);
- return {list,groups,cashAdjustment,bankAdjustment,valid:cashOk&&bankOk};
+ const changes=[['cash',cashAdjustment],['bank',bankAdjustment]];
+ let valid=true;
+ // Apply reductions first so a transfer from one payment method to the other can free capacity.
+ changes.filter(([,amount])=>amount<0).forEach(([field,amount])=>{if(!applyBazarAdjustment(groups,field,amount))valid=false});
+ changes.filter(([,amount])=>amount>=0).forEach(([field,amount])=>{if(!applyBazarAdjustment(groups,field,amount))valid=false});
+ return {list,groups,cashAdjustment,bankAdjustment,valid};
 }
 function updateBazarCheckoutTotals(){
  const {groups,valid}=bazarAdjustedGroups();
  const total=groups.reduce((sum,group)=>sum+group.total,0),cash=groups.reduce((sum,group)=>sum+group.cash,0),bank=groups.reduce((sum,group)=>sum+group.bank,0),due=total-cash-bank;
  $('bazarCheckoutTotal').textContent=money(total);
  $('bazarCheckoutPayments').textContent=money(cash)+' / '+money(bank)+' / '+money(due);
+ $('bazarCheckoutShops').querySelectorAll('[data-bazar-checkout-shop]').forEach(node=>{
+  const group=groups[Number(node.dataset.bazarCheckoutShop)];if(!group)return;
+  const label=node.querySelector('[data-bazar-shop-payment]');if(label)label.textContent='Cash '+money(group.cash)+' · Bank '+money(group.bank)+' · Due '+money(group.total-group.cash-group.bank);
+ });
  $('bazarConfirmCheckout').disabled=!groups.length||!valid||cash<0||bank<0||due<-0.005;
 }
 function renderBazarCheckout(){
  const collected=collectBazarShoppingValues();if(!collected.ok){alert(collected.message);setTab('bazarShoppingPage');return}
  const groups=bazarCheckoutGroups(collected.list);
  $('bazarCheckoutSummary').textContent=groups.length+' shop(s) · '+groups.reduce((sum,group)=>sum+group.items.length,0)+' purchased product line(s)';
- $('bazarCheckoutShops').innerHTML=groups.map(group=>'<article class="bazar-checkout-shop"><h3>'+esc(group.shop)+'</h3>'+group.items.map(item=>'<div class="bazar-checkout-line"><span>'+esc(item.product)+' · '+numberText(item.actualQty)+' '+esc(item.unit||'kg')+'</span><strong>'+money(item.actualQty*item.rate)+'</strong><small>Cash '+money(item.cashPaid)+' · Bank '+money(item.bankPaid)+' · Due '+money(item.actualQty*item.rate-item.cashPaid-item.bankPaid)+'</small></div>').join('')+'</article>').join('');
+ $('bazarCheckoutShops').innerHTML=groups.map((group,index)=>'<article class="bazar-checkout-shop" data-bazar-checkout-shop="'+index+'"><h3>'+esc(group.shop)+'</h3>'+group.items.map(item=>'<div class="bazar-checkout-line"><span>'+esc(item.product)+' · '+numberText(item.actualQty)+' '+esc(item.unit||'kg')+'</span><strong>'+money(item.actualQty*item.rate)+'</strong><small>Item split · Cash '+money(item.cashPaid)+' · Bank '+money(item.bankPaid)+' · Due '+money(item.actualQty*item.rate-item.cashPaid-item.bankPaid)+'</small></div>').join('')+'<small data-bazar-shop-payment>Cash '+money(group.cash)+' · Bank '+money(group.bank)+' · Due '+money(group.total-group.cash-group.bank)+'</small></article>').join('');
  $('bazarCashAdjustment').value='0';$('bazarBankAdjustment').value='0';updateBazarCheckoutTotals();
 }
 function allocateBazarLinePayments(items,cashTarget,bankTarget){
