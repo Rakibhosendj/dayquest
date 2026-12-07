@@ -457,3 +457,48 @@ test("Planned Products render as a responsive accessible grid with editable cont
   assert.match(css,/#budgetCreatePage \.budget-edit-row/);
   assert.match(css,/@media\(max-width:560px\)[\s\S]*?\.budget-number-cell small/);
 });
+
+
+test("Budget Hub routes to Bazar List and both Other Budget planning tools", () => {
+  assert.match(html, /id="budget" class="panel budget-hub-page"/);
+  assert.match(html, /data-go="bazar"/);
+  assert.match(html, /data-go="otherBudgetHub"/);
+  assert.match(html, /data-go="otherBudget"/);
+  assert.match(html, /data-go="generalBudgetPage"/);
+  assert.match(app, /const budgetChildPages=\[[^;]*'otherBudgetHub'[^;]*'bazarCheckoutPage'/);
+});
+test("Bazar List uses saved purchase bills and preserves partially purchased history", () => {
+  assert.match(app, /function confirmBazarCheckout\(\)/);
+  assert.match(app, /db\.purchaseBills\.unshift\(bill\)/);
+  assert.match(app, /bazarListId:list\.id/);
+  assert.match(app, /preservedPurchased/);
+  assert.match(app, /function renderBazarShopping\(\)[\s\S]*?bazarPurchasedSummary/);
+  assert.match(html, /id="bazarPurchasedSummary"/);
+});
+test("Bazar checkout groups bills by shop and keeps Cash, Bank and Due within each bill", () => {
+  assert.match(app, /function bazarCheckoutGroups\(list\)/);
+  assert.match(app, /function allocateBazarLinePayments\(items,cashTarget,bankTarget\)/);
+  assert.match(app, /cashPaid:group\.cash,bankPaid:group\.bank,credit:due/);
+  assert.match(app, /const cashError=paymentBalanceError\('Cash',cashTotal\),bankError=paymentBalanceError\('Bank',bankTotal\)/);
+});
+test("Bazar lists and General Budgets normalize after cloud restore", () => {
+  assert.match(app, /function normalizeBudgetPlanningCollections\(\)/);
+  assert.match(app, /normalizeBudgetPlanningCollections\(\);[\s\S]*?db\.suppliers=/);
+  assert.match(app, /db\.bazarLists=\(Array\.isArray\(db\.bazarLists\)/);
+});
+test("General Budgets can link regular expenses, purchase bills and Bazar checkouts", () => {
+  assert.match(html, /id="expenseGeneralBudget"/);
+  assert.match(html, /id="purchaseGeneralBudget"/);
+  assert.match(html, /id="bazarGeneralBudget"/);
+  assert.match(app, /generalBudgetId:\$\('expenseGeneralBudget'\)\?\.value/);
+  assert.match(app, /generalBudgetId:\$\('purchaseGeneralBudget'\)\?\.value/);
+  assert.match(app, /generalBudgetId:list\.generalBudgetId\|\|''/);
+  assert.match(app, /function generalBudgetActual\(plan\)/);
+});
+test("Budget Hub assets and service worker cache versions match", () => {
+  const cssAsset=html.match(/style\.css\?v=([^"']+)/)?.[1];
+  const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
+  assert.ok(cssAsset&&sw.includes("./style.css?v="+cssAsset));
+  assert.ok(appAsset&&sw.includes("./app.js?v="+appAsset));
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261207-budget-hub-v1'\)/);
+});
