@@ -491,6 +491,18 @@ test("Bazar Shopping pre-fills a compatible previous rate but keeps the field ed
   assert.match(app, /function updateBazarExtraProductReference\\(row\\)/);
   assert.match(app, /event\\.target\\.dataset\\.userEdited='true'/);
 });
+test("Bazar List displays previous purchase rate, date and supplier", () => {
+  assert.ok(app.includes("function bazarPreviousPurchaseRateLabel(product,unit)"));
+  assert.ok(app.includes("data-bazar-plan-last-rate"));
+  assert.ok(app.includes("data-bazar-last-rate"));
+  assert.ok(app.includes("data-bazar-extra-last-rate"));
+  assert.ok(css.includes(".bazar-previous-rate"));
+});
+test("Bazar Shopping pre-fills compatible previous rates and keeps manual rates editable", () => {
+  assert.ok(app.includes("suggestedRate=!savedRate&&previous?.converted?Number(previous.rate):0"));
+  assert.ok(app.includes("function updateBazarExtraProductReference(row)"));
+  assert.ok(app.includes("userEdited"));
+});
 test("Bazar checkout groups bills by shop and keeps Cash, Bank and Due within each bill", () => {
   assert.match(app, /function bazarCheckoutGroups\(list\)/);
   assert.match(app, /function allocateBazarLinePayments\(items,cashTarget,bankTarget\)/);
