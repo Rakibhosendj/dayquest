@@ -494,6 +494,7 @@ test("Purchase Form hides Category and Type and reads classification from the Pr
   assert.match(html, /id="newProductCatalogType"/);
   assert.match(app, /function renderProductCatalogSettings\(\)/);
   assert.match(app, /function ensureProductCatalogEntry\(/);
+  assert.match(app, /function defaultPurchaseLine\(product=''\)[\s\S]*?category:'Uncategorised',productType:'Other'/);
   assert.match(app, /line\.category=String\(defaults\?\.category\|\|'Uncategorised'\)/);
   assert.match(app, /productMasterDefaults\(l\.product\)\|\|\{\}/);
 });
