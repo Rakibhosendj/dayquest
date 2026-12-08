@@ -1213,7 +1213,12 @@ function addNewPurchaseProduct(index){
  let mealTouched=false;
  $('newProductEntryMeal').onchange=()=>{mealTouched=true};
  const updateMealDefault=()=>{
-  if(!mealTouched){const defaults=defaultProductClassification($('newProductEntryEnglish').value,$('newProductEntryBangla').value);$('newProductEntryMeal').checked=defaults.meal}
+  if(!mealTouched){
+   const english=$('newProductEntryEnglish').value,bangla=$('newProductEntryBangla').value;
+   const existing=productDictionaryMatch(english)||productDictionaryMatch(bangla);
+   const defaults=existing?{meal:existing.meal!==false}:defaultProductClassification(english,bangla);
+   $('newProductEntryMeal').checked=defaults.meal;
+  }
  };
  $('newProductEntryEnglish').oninput=updateMealDefault;$('newProductEntryBangla').oninput=updateMealDefault;
  form.onsubmit=event=>{
