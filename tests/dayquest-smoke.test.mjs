@@ -471,10 +471,13 @@ test("Budget Hub routes to Bazar List and both Other Budget planning tools", () 
 test("Bazar List products are selected by checkbox before loading into the regular Purchase Form", () => {
   assert.match(html, /id="purchaseBazarList"/);
   assert.match(html, /From Bazar List/);
-  assert.match(html, /id="bazarPurchasePicker"/);
+  assert.match(html, /id="bazarPurchasePicker"[^>]*hidden/);
+  assert.match(html, /id="bazarReopenPicker" hidden>Items/);
   assert.match(html, /id="bazarPurchaseSelectAll"/);
   assert.match(html, /id="bazarAddSelectedProducts"/);
   assert.match(app, /function renderPurchaseBazarPicker\(listId\)/);
+  assert.match(app, /panel\.hidden=true/);
+  assert.match(app, /if\(panel\.hidden\)\{renderPurchaseBazarPicker\(listId\);panel\.hidden=false/);
   assert.match(app, /data-bazar-purchase-item/);
   assert.match(app, /function loadPurchaseLinesFromBazarList\(listId\)/);
   assert.match(app, /selectedBazarItems/);
