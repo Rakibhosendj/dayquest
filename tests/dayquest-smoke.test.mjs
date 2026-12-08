@@ -525,7 +525,13 @@ test("Default product categories and types are assigned automatically", () => {
   assert.match(app, /category:'Assets',productType:'Assets',meal:false/);
   assert.match(app, /const savedCategory=legacyCategory&&\(!firstUnifiedMigration/);
   assert.match(app, /const historyFor=product=>/);
-  assert.match(app, /normalizeUnifiedProductCatalog\(\);\s*\}/);
+  assert.match(app, /normalizePurchaseBillNumbers\(\);[\s\S]*?normalizeUnifiedProductCatalog\(\);/);
+});
+test("Meals defaults follow product classification and preserve saved user choices", () => {
+  assert.match(app, /const updateMealDefault=\(\)=>\{[\s\S]*?productDictionaryMatch\(english\)\|\|productDictionaryMatch\(bangla\)/);
+  assert.match(app, /meal:typeof item\?\.meal==='boolean'\?item\.meal:defaults\.meal/);
+  assert.match(app, /current\.meal=!!row\.querySelector\('\[data-product-catalog-meal\]'\)\?\.checked/);
+  assert.match(app, /db\.settings\.productCatalogueUnifiedV1=true/);
 });
 test("Reports use Product List Category and Type and Bazar List exports include both fields", () => {
   assert.match(app, /productMasterDefaults\(l\.product\)\?\.productType\|\|l\.productType/);
