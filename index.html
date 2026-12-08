@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png?v=20261121-coin-check">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=20261121-coin-check">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=20261207-bazar-rates-v1">
+<link rel="stylesheet" href="style.css?v=20261208-bazar-purchase-form-v1">
 <title>DayQuest</title>
 </head>
 <body>
@@ -309,11 +309,13 @@
  <datalist id="productNameSuggestions"></datalist>
  <form id="purchaseBillForm" class="form purchase-form">
   <div class="purchase-header-grid">
+   <label>From Bazar List <select id="purchaseBazarList"><option value="">Manual purchase</option></select></label>
    <label>Supplier / store <span class="select-add"><select id="purchaseSupplier"><option value="">Select supplier (optional for fully paid purchases)</option></select><button type="button" class="mini-add" id="addSupplier">＋ Add</button></span></label>
    <label>Auto bill number <input id="purchaseBillNo" maxlength="50" placeholder="Generated automatically" readonly aria-readonly="true"></label>
    <label>Purchase date <input id="purchaseDate" type="date" required></label>
    <label>General Budget <select id="purchaseGeneralBudget"><option value="">No budget link</option></select></label>
   </div>
+  <p class="hint" id="purchaseBazarSourceHint" hidden></p>
   <p class="hint purchase-edit-hint" id="purchaseEditHint" hidden>Edit the saved bill and select Update recent bill. Compatible units convert automatically; custom unit corrections keep the entered quantity. Inventory, linked stock use, production material cost, supplier balances and all date-range reports recalculate after saving.</p>
   <div class="section-head form-section-head purchase-lines-heading"><h3>Products in this bill</h3></div>
   <div id="purchaseLines" class="purchase-lines"></div>
@@ -354,14 +356,14 @@
 <section id="budget" class="panel budget-hub-page">
  <div class="section-head"><div><h2>Budget</h2><span class="muted">Plan shopping and manage other budgets</span></div></div>
  <div class="budget-hub-grid">
-  <button type="button" class="budget-hub-card" data-go="bazar"><span class="budget-hub-icon">🛒</span><strong>Bazar List</strong><small>Create a shopping list, record what you buy and check out by shop</small><span class="budget-hub-action">Open Bazar List →</span></button>
+  <button type="button" class="budget-hub-card" data-go="bazar"><span class="budget-hub-icon">🛒</span><strong>Bazar List</strong><small>Choose a list in Purchase, select the supplier and save the bill</small><span class="budget-hub-action">Open Bazar List →</span></button>
   <button type="button" class="budget-hub-card" data-go="otherBudgetHub"><span class="budget-hub-icon">📊</span><strong>Other Budget</strong><small>Product Budget and General Budget planning</small><span class="budget-hub-action">Open Other Budget →</span></button>
  </div>
 </section>
 <section id="bazar" class="panel">
  <div class="section-head"><div><h2>Bazar List</h2><span class="muted" id="bazarListCount">0 lists</span></div><button type="button" class="primary" id="bazarNewBtn">＋ New List</button></div>
  <div id="bazarRecentList" class="list"><div class="empty">No Bazar Lists yet.</div></div>
- <button type="button" class="secondary full" data-go="budget">Back to Budget</button>
+ 
 </section>
 <section id="bazarCreatePage" class="panel">
  <div class="section-head"><div><h2 id="bazarCreateTitle">New Bazar List</h2><span class="muted">Plan products before shopping</span></div></div>
@@ -377,6 +379,11 @@
 <section id="bazarShoppingPage" class="panel">
  <div class="section-head"><div><h2 id="bazarShoppingTitle">Shopping</h2><span class="muted" id="bazarShoppingStatus">Record actual quantities and shop names</span></div><button type="button" class="secondary" id="bazarShoppingBack">Back</button></div>
  <div id="bazarPurchasedSummary"></div>
+ <div class="bazar-current-shop">
+  <label for="bazarCurrentShopName">Current Shop<input id="bazarCurrentShopName" maxlength="80" placeholder="e.g. Rahim Store" autocomplete="organization"></label>
+  <button type="button" class="secondary" id="bazarApplyCurrentShop">Apply to purchased</button>
+  <small>Enter Actual Q first. This fills blank shop fields for purchased products; individual shop names can still be changed.</small>
+ </div>
  <div id="bazarShoppingItems" class="list"></div>
  <div class="bazar-shopping-footer"><button type="button" class="secondary" id="bazarAddExtraRow">＋ Extra Product</button><button type="button" class="primary" id="bazarCheckoutBtn">Checkout</button></div>
  <p class="hint">Only products with an actual quantity are included at checkout. Unbought quantities remain pending.</p>
@@ -386,7 +393,7 @@
  <div id="bazarCheckoutShops" class="list"></div>
  <div class="form bazar-checkout-adjustments">
   <h3>Overall Payment Adjustment</h3>
-  <p class="muted">Adjust the combined product-wise Cash and Bank amounts. Adjustment is applied to the first shop bill.</p>
+  <p class="muted">Adjust the combined Cash and Bank amounts. Changes are distributed across shop bills in list order, starting with the first shop.</p>
   <div class="form-grid"><label>Cash ±<input id="bazarCashAdjustment" type="number" step="0.01" value="0"></label><label>Bank ±<input id="bazarBankAdjustment" type="number" step="0.01" value="0"></label></div>
   <div class="total-preview"><span>Bill Total</span><strong id="bazarCheckoutTotal">৳0.00</strong></div>
   <div class="total-preview"><span>Cash / Bank / Due</span><strong id="bazarCheckoutPayments">৳0.00 / ৳0.00 / ৳0.00</strong></div>
@@ -1298,5 +1305,5 @@
 <dialog id="dqMessageDialog" class="dq-message-dialog" aria-labelledby="dqMessageTitle"><div class="dq-message-card"><div class="dq-message-brand"><img src="icons/icon-192.png?v=20261121-coin-check" alt="DayQuest app icon"><h2 id="dqMessageTitle">DayQuest</h2></div><p id="dqMessageText"></p><input id="dqMessagePromptInput" class="dq-message-prompt-input" type="text" maxlength="200" autocomplete="off" aria-label="Enter a value" hidden><div class="dq-message-actions"><button id="dqMessageCancel" class="secondary" type="button" hidden>Cancel</button><button id="dqMessageOk" class="primary" type="button">OK</button></div></div></dialog>
 <script src="cloud-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" crossorigin="anonymous"></script>
-<script src="app.js?v=20261207-bazar-rates-v1"></script>
+<script src="app.js?v=20261208-bazar-purchase-form-v1"></script>
 </body></html>

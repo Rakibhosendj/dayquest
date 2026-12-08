@@ -172,7 +172,7 @@ function normalizeBudgetPlanningCollections(){
   .map(plan=>({...plan,id:String(plan.id||crypto.randomUUID()),name:String(plan.name||'').trim(),from:String(plan.from||''),to:String(plan.to||''),category:String(plan.category||''),plannedAmount:nonNegative(plan.plannedAmount),note:String(plan.note||'')}));
  db.bazarLists=(Array.isArray(db.bazarLists)?db.bazarLists:[])
   .filter(list=>list&&typeof list==='object'&&!Array.isArray(list))
-  .map(list=>({...list,id:String(list.id||crypto.randomUUID()),name:String(list.name||'').trim(),date:String(list.date||''),generalBudgetId:String(list.generalBudgetId||''),items:(Array.isArray(list.items)?list.items:[])
+  .map(list=>({...list,id:String(list.id||crypto.randomUUID()),name:String(list.name||'').trim(),date:String(list.date||''),generalBudgetId:String(list.generalBudgetId||''),currentShop:String(list.currentShop||'').trim(),items:(Array.isArray(list.items)?list.items:[])
    .filter(item=>item&&typeof item==='object'&&!Array.isArray(item))
    .map(item=>({...item,id:String(item.id||crypto.randomUUID()),product:String(item.product||'').trim(),plannedQty:nonNegative(item.plannedQty),purchasedQty:nonNegative(item.purchasedQty),actualQty:nonNegative(item.actualQty),unit:String(item.unit||'kg').trim()||'kg',rate:nonNegative(item.rate),shop:String(item.shop||'').trim(),cashPaid:nonNegative(item.cashPaid),bankPaid:nonNegative(item.bankPaid),status:item.status==='purchased'?'purchased':'pending'})),
    checkoutHistory:Array.isArray(list.checkoutHistory)?list.checkoutHistory:[]}));
@@ -998,6 +998,7 @@ function fillChoices(){
  renderExpenseMemberOptions(currentCostMembers);
  fillGuestMemberOptions(selectedGuestMembers());
  renderProductNameSuggestions();
+ refreshPurchaseBazarListChoices();
 
 }
 function calcTotal(){let v=(Number($('quantity').value)||0)*(Number($('rate').value)||0);$('calculatedTotal').textContent=money(v)}
@@ -1869,10 +1870,19 @@ function purchaseLineAmount(line){
  return Number.isFinite(amount)?Math.max(0,amount):roundPurchaseAmount(Math.max(0,Number(line.quantity||0))*Math.max(0,Number(line.rate||0)));
 }
 function purchaseLineTemplate(line,index){
+ if(line.bazarAlreadyPurchased){
+  return `<div class="purchase-line purchase-bazar-complete" data-line-index="${index}">
+   <div class="purchase-line-top"><strong>Product ${index+1}</strong><span class="purchase-bazar-complete-tag">Purchased</span></div>
+   <div class="purchase-bazar-complete-name">${esc(line.product||'Product')}</div>
+   <small>Planned ${numberText(line.bazarPlannedQty)} ${esc(line.unit||'')} · Purchased ${numberText(line.bazarPurchasedQty)} ${esc(line.unit||'')}</small>
+  </div>`;
+ }
  const units=db.units.map(u=>`<option value="${esc(u)}" ${line.unit===u?'selected':''}>${esc(u)}</option>`).join('');
+ const bazarProgress=line.bazarListId?`<small class="purchase-bazar-progress">Planned ${numberText(line.bazarPlannedQty)} ${esc(line.unit||'')} · Already bought ${numberText(line.bazarPurchasedQty)} · Remaining ${numberText(line.bazarRemainingQty)}</small>`:'';
  return `<div class="purchase-line" data-line-index="${index}">
-  <div class="purchase-line-top"><strong>Product ${index+1}</strong><button type="button" class="delete remove-purchase-line" data-index="${index}" ${purchaseLines.length===1?'disabled':''}>Remove</button></div>
-  <div class="purchase-product-category-row"><div class="purchase-line-field-row"><label>Product name <span class="pl-product-input-wrap"><input class="pl-product" list="productNameSuggestions" maxlength="80" value="${esc(line.product||'')}" placeholder="e.g. Rice / চাল" required><span class="pl-last-rate-popup" hidden aria-hidden="true"></span></span></label><button type="button" class="mini-add pl-add-product" data-index="${index}" aria-label="Add product">＋ Add</button></div><label>Category <select class="pl-category" required>${[...new Set([...db.purchaseCategories,...(line.category&&!db.purchaseCategories.some(category=>productMasterKey(category)===productMasterKey(line.category))?[line.category]:[])])].map(category=>`<option value="${esc(category)}" ${productMasterKey(line.category||db.purchaseCategories[0]||'Staples')===productMasterKey(category)?'selected':''}>${esc(category)}</option>`).join('')}</select></label></div>
+  <div class="purchase-line-top"><strong>Product ${index+1}</strong><button type="button" class="delete remove-purchase-line" data-index="${index}" ${purchaseLines.length===1&&!line.bazarItemId?'disabled':''}>Remove</button></div>
+  <div class="purchase-product-category-row"><div class="purchase-line-field-row"><label>Product name <span class="pl-product-input-wrap"><input class="pl-product" list="productNameSuggestions" maxlength="80" value="${esc(line.product||'')}" placeholder="e.g. Rice / চাল" ${line.bazarItemId?'readonly title="Linked to Bazar List"':''} required><span class="pl-last-rate-popup" hidden aria-hidden="true"></span></span></label><button type="button" class="mini-add pl-add-product" data-index="${index}" aria-label="Add product">＋ Add</button></div><label>Category <select class="pl-category" required>${[...new Set([...db.purchaseCategories,...(line.category&&!db.purchaseCategories.some(category=>productMasterKey(category)===productMasterKey(line.category))?[line.category]:[])])].map(category=>`<option value="${esc(category)}" ${productMasterKey(line.category||db.purchaseCategories[0]||'Staples')===productMasterKey(category)?'selected':''}>${esc(category)}</option>`).join('')}</select></label></div>
+  ${bazarProgress}
   <div class="purchase-product-type-row"><div class="purchase-line-field-row"><label>Product type <select class="pl-product-type" required>${db.productTypes.map(type=>`<option value="${esc(type)}" ${String(line.productType||'Other').toLocaleLowerCase()===type.toLocaleLowerCase()?'selected':''}>${esc(type)}</option>`).join('')}</select></label><button type="button" class="mini-add pl-add-product-type" data-index="${index}">＋ Add</button></div></div>
   <div class="purchase-numbers-grid"><div class="form-grid"><label>Quantity <input class="pl-quantity" type="number" min="0.001" step="any" value="${Number(line.quantity??1)}" required></label><label>Unit <span class="select-add"><select class="pl-unit">${units}</select><button type="button" class="mini-add pl-add-unit" data-index="${index}">＋ Add</button></span></label></div>
   <div class="form-grid"><label>Rate per unit <input class="pl-rate" type="number" min="0" step="any" value="${Number(line.rate||0)}" required></label><label>Line amount <input class="pl-amount" type="number" min="0" step="any" value="${purchaseLineAmount(line)}" required></label></div></div>
@@ -1934,7 +1944,7 @@ function renderPurchaseLines(){
   input.addEventListener('blur',()=>{applyProductMasterToPurchaseLine(input,index);const popup=input.closest('.purchase-line')?.querySelector('.pl-last-rate-popup');if(popup){popup.hidden=true;popup.textContent='';popup.setAttribute('aria-hidden','true')}});
   update();
  });
- $('purchaseLines').querySelectorAll('.remove-purchase-line').forEach(btn=>btn.onclick=()=>{if(purchaseLines.length>1){purchaseLines.splice(Number(btn.dataset.index),1);renderPurchaseLines();updatePurchaseTotals()}});
+ $('purchaseLines').querySelectorAll('.remove-purchase-line').forEach(btn=>btn.onclick=()=>{if(purchaseLines.length>1||purchaseLines[Number(btn.dataset.index)]?.bazarItemId){purchaseLines.splice(Number(btn.dataset.index),1);if(!purchaseLines.length)purchaseLines=[defaultPurchaseLine()];renderPurchaseLines();updatePurchaseTotals()}});
  $('purchaseLines').querySelectorAll('.pl-add-product').forEach(btn=>btn.onclick=()=>addNewPurchaseProduct(Number(btn.dataset.index)));
  $('purchaseLines').querySelectorAll('.pl-add-product-type').forEach(btn=>btn.onclick=()=>addProductTypeToPurchaseLine(Number(btn.dataset.index)));
  $('purchaseLines').querySelectorAll('.pl-add-unit').forEach(btn=>btn.onclick=()=>{
@@ -1965,10 +1975,52 @@ function updatePurchaseBillNo(){
  if(editingPurchaseBillId&&date===purchaseBillOriginalDate){const original=db.purchaseBills.find(b=>b.id===editingPurchaseBillId);if(original&&original.billNo){field.value=original.billNo;return}}
  field.value=nextPurchaseBillNo(date,editingPurchaseBillId);
 }
-function resetPurchaseForm(){editingPurchaseBillId=null;purchaseBillOriginalDate='';if($('purchaseEditHint'))$('purchaseEditHint').hidden=true;$('purchaseBillForm').reset();$('purchaseAmountMode').value='rate';$('purchaseDate').value=today();$('purchaseBillNo').value='';updatePurchaseBillNo();$('purchaseCashPaid').value=0;$('purchaseBankPaid').value=0;if($('purchaseTransitCost'))$('purchaseTransitCost').value=0;if($('purchaseTransitPaidFrom'))$('purchaseTransitPaidFrom').value='Cash';if($('purchaseDiscount'))$('purchaseDiscount').value=0;$('purchaseBillSubmit').textContent='Save purchase bill';$('cancelPurchaseEdit').hidden=true;purchaseLines=[defaultPurchaseLine()];renderPurchaseLines();fillChoices()}
+function resetPurchaseForm(){editingPurchaseBillId=null;purchaseBillOriginalDate='';if($('purchaseEditHint'))$('purchaseEditHint').hidden=true;if($('purchaseBazarSourceHint'))$('purchaseBazarSourceHint').hidden=true;$('purchaseBillForm').reset();$('purchaseAmountMode').value='rate';$('purchaseDate').value=today();$('purchaseBillNo').value='';updatePurchaseBillNo();$('purchaseCashPaid').value=0;$('purchaseBankPaid').value=0;if($('purchaseTransitCost'))$('purchaseTransitCost').value=0;if($('purchaseTransitPaidFrom'))$('purchaseTransitPaidFrom').value='Cash';if($('purchaseDiscount'))$('purchaseDiscount').value=0;$('purchaseBillSubmit').textContent='Save purchase bill';$('cancelPurchaseEdit').hidden=true;if($('purchaseBazarList')){$('purchaseBazarList').disabled=false;$('purchaseBazarList').dataset.loadedListId='';$('purchaseBazarList').value=''}purchaseLines=[defaultPurchaseLine()];renderPurchaseLines();fillChoices()}
 function purchaseFormNotice(message){
  if(editingPurchaseBillId&&$('purchaseEditHint')){$('purchaseEditHint').textContent=message;$('purchaseEditHint').hidden=false;return}
  alert(message);
+}
+function refreshPurchaseBazarListChoices(preferredId){
+ const select=$('purchaseBazarList');if(!select)return;
+ const selected=preferredId!==undefined?String(preferredId||''):String(select.value||'');
+ const lists=db.bazarLists.filter(list=>bazarPendingItems(list).length||String(list.id)===selected);
+ select.innerHTML='<option value="">Manual purchase</option>'+lists.map(list=>'<option value="'+esc(list.id)+'">'+esc(list.name||'Bazar List')+' · '+bazarPendingItems(list).length+' pending</option>').join('');
+ select.value=lists.some(list=>String(list.id)===selected)?selected:'';
+}
+function purchaseFormHasEntries(){
+ return purchaseLines.some(line=>String(line.product||'').trim()||Number(line.rate||0)>0||Number(line.amount||0)>0||line.bazarItemId);
+}
+function loadPurchaseLinesFromBazarList(listId){
+ const list=db.bazarLists.find(item=>String(item.id)===String(listId));if(!list){alert('The selected Bazar List could not be found.');return false}
+ const allItems=Array.isArray(list.items)?list.items.filter(item=>item&&String(item.product||'').trim()):[];
+ if(!allItems.length){alert('This Bazar List has no products yet. Add products to the list first.');return false}
+ allItems.forEach(item=>{if(item.unit&&!db.units.includes(item.unit))db.units.push(item.unit)});
+ const completedLines=[],pendingLines=[];
+ allItems.forEach(item=>{
+  const planned=Math.max(0,Number(item.plannedQty||0)),purchased=Math.max(0,Number(item.purchasedQty||0)),remaining=Math.max(0,planned-purchased);
+  const defaults=productMasterDefaults(item.product)||{},previous=latestPurchaseRateForProduct(item.product,item.unit);
+  const rate=previous?.converted?Number(previous.rate):0,line=defaultPurchaseLine(resolvePurchaseProductName(item.product));
+  Object.assign(line,{category:String(defaults.category||line.category||db.purchaseCategories[0]||'Staples'),productType:String(defaults.productType||line.productType||'Other'),quantity:remaining,unit:String(item.unit||line.unit||'pcs'),rate,amount:roundPurchaseAmount(remaining*rate),amountMode:'rate',bazarListId:list.id,bazarItemId:item.id,bazarPlannedQty:planned,bazarPurchasedQty:purchased,bazarRemainingQty:remaining});
+  if(remaining>0)pendingLines.push(line);
+  else completedLines.push({...line,bazarAlreadyPurchased:true,quantity:0,rate:0,amount:0});
+ });
+ // Every product remains visible: completed products are reference-only, while pending products
+ // are billable at their remaining quantity. This prevents the same planned quantity being posted twice.
+ purchaseLines=[...completedLines,...pendingLines];
+ if(!pendingLines.length)purchaseLines.push(defaultPurchaseLine());
+ $('purchaseBazarList').value=list.id;$('purchaseBazarList').dataset.loadedListId=list.id;$('purchaseBazarList').disabled=false;
+ if($('purchaseGeneralBudget'))$('purchaseGeneralBudget').value=list.generalBudgetId||'';
+ if($('purchaseNote'))$('purchaseNote').value='Bazar List: '+String(list.name||'');
+ if($('purchaseBazarSourceHint')){
+  $('purchaseBazarSourceHint').textContent='All products from '+String(list.name||'Bazar List')+' are shown. Purchased products are marked and cannot be billed again; remaining quantities are ready to purchase. Remove products not bought from this supplier and adjust actual quantities and rates.';
+  $('purchaseBazarSourceHint').hidden=false;
+ }
+ renderPurchaseLines();updatePurchaseTotals();return true;
+}
+async function startBazarPurchase(listId){
+ setTab('purchaseBills');resetPurchaseForm();refreshPurchaseBazarListChoices(listId);$('purchaseBazarList').value=String(listId);
+ if(!loadPurchaseLinesFromBazarList(listId)){$('purchaseBazarList').value='';$('purchaseBazarList').dataset.loadedListId='';return}
+ $('purchaseSupplier').focus({preventScroll:true});$('purchaseBillForm').scrollIntoView({behavior:'smooth',block:'start'});
 }
 $('bazarNewBtn').addEventListener('click',createBazarList);
 $('bazarCreateForm').addEventListener('submit',saveBazarList);
@@ -1978,12 +2030,30 @@ $('bazarCreateItems').addEventListener('click',event=>{const button=event.target
  if(event.target.matches('[data-bazar-plan-product],[data-bazar-plan-unit]'))updateBazarPlanPreviousRate(event.target.closest('.bazar-plan-row'));
 }));
 $('bazarRecentList').addEventListener('click',event=>{
- const open=event.target.closest('[data-bazar-open]'),shop=event.target.closest('[data-bazar-shop]'),del=event.target.closest('[data-bazar-delete]');
+ const open=event.target.closest('[data-bazar-open]'),purchase=event.target.closest('[data-bazar-purchase]'),del=event.target.closest('[data-bazar-delete]');
  if(del){bazarDeleteList(del.dataset.bazarDelete);return}
  if(open){openBazarList(open.dataset.bazarOpen,true);return}
- if(shop){openBazarList(shop.dataset.bazarShop,false);return}
+ if(purchase){startBazarPurchase(purchase.dataset.bazarPurchase);return}
 });
-$('bazarShoppingBack').addEventListener('click',()=>{collectBazarShoppingValues();save();setTab('bazar')});
+$('bazarApplyCurrentShop').addEventListener('click',()=>{
+ const list=db.bazarLists.find(item=>item.id===activeBazarListId);if(!list)return;
+ const shop=String($('bazarCurrentShopName').value||'').trim();
+ if(!shop){alert('Enter the current shop name first.');return}
+ list.currentShop=shop;
+ let applied=0;
+ $('bazarShoppingItems').querySelectorAll('[data-bazar-shop-row]').forEach(row=>{
+  const quantity=Number(row.querySelector('[data-bazar-actual]')?.value||0);
+  const shopField=row.querySelector('[data-bazar-shop-name]');
+  if(quantity>0&&shopField&&!String(shopField.value||'').trim()){shopField.value=shop;applied++}
+ });
+ collectBazarShoppingValues();save();
+ if(!applied)alert('Enter an Actual Q first, or change the shop field on an individual product.');
+});
+$('bazarShoppingBack').addEventListener('click',()=>{
+ const list=db.bazarLists.find(item=>item.id===activeBazarListId);
+ if(list)list.currentShop=String($('bazarCurrentShopName').value||'').trim();
+ collectBazarShoppingValues();save();setTab('bazar');
+});
 $('bazarAddExtraRow').addEventListener('click',()=>{
  const list=db.bazarLists.find(item=>item.id===activeBazarListId);if(!list)return;
  list.items.push({id:crypto.randomUUID(),product:'',plannedQty:0,purchasedQty:0,actualQty:0,unit:'kg',rate:0,shop:'',cashPaid:0,bankPaid:0,status:'pending',isExtra:true});
@@ -1992,8 +2062,11 @@ $('bazarAddExtraRow').addEventListener('click',()=>{
  const row=$('bazarShoppingItems').querySelector('[data-bazar-shop-row="'+extra.id+'"]');
  row.querySelector('.bazar-shopping-product').innerHTML='<label>Extra Product<input data-bazar-extra-product list="productNameSuggestions" maxlength="80" placeholder="Product name"><small class="bazar-previous-rate" data-bazar-extra-last-rate hidden></small></label><label>Planned Q<input data-bazar-extra-planned type="number" min="0" step="any" value="0"></label><label>Unit<input data-bazar-extra-unit value="kg" maxlength="15"></label>';
  row.querySelector('[data-bazar-actual]').value='';
+ row.querySelector('[data-bazar-shop-name]').value=String($('bazarCurrentShopName')?.value||'').trim();
 });
 $('bazarCheckoutBtn').addEventListener('click',()=>{
+ const list=db.bazarLists.find(item=>item.id===activeBazarListId);
+ if(list)list.currentShop=String($('bazarCurrentShopName').value||'').trim();
  const result=collectBazarShoppingValues();if(!result.ok){alert(result.message);return}
  if(!result.selected.length){alert('Enter an actual quantity for at least one product. Unbought products will remain pending.');return}
  if(result.selected.some(item=>!item.product)){alert('Enter the product name for every purchased line.');return}
@@ -2101,6 +2174,13 @@ $('budgetList').addEventListener('click',async event=>{
  renderBudgetCreatePage(key);
 });
 $('purchaseDate').addEventListener('change',updatePurchaseBillNo);
+$('purchaseBazarList').addEventListener('change',async()=>{
+ const select=$('purchaseBazarList'),selected=String(select.value||''),previous=String(select.dataset.loadedListId||'');
+ if(selected===previous)return;
+ if(purchaseFormHasEntries()&&!await window.dayQuestConfirm('Replace the current purchase lines with products from the selected Bazar List?')){select.value=previous;return}
+ if(!selected){purchaseLines=[defaultPurchaseLine()];select.dataset.loadedListId='';if($('purchaseBazarSourceHint'))$('purchaseBazarSourceHint').hidden=true;if($('purchaseNote'))$('purchaseNote').value='';renderPurchaseLines();updatePurchaseTotals();return}
+ if(!loadPurchaseLinesFromBazarList(selected))select.value=previous;
+});
 $('purchaseAmountMode').addEventListener('change',()=>{
  const mode=$('purchaseAmountMode').value==='quantity'?'quantity':'rate';
  purchaseLines.forEach((line,index)=>{line.amountMode=mode;if(purchaseLineAmount(line)>0)applyPurchaseLineAmount(index);else{line.calcError='';line.amountPending=false}});
@@ -2127,10 +2207,29 @@ purchaseSupplierDialogForm.onsubmit=event=>{
 $('purchaseBillForm').onsubmit=async e=>{
  e.preventDefault();if(editingPurchaseBillId&&db.settings.allowPurchaseBillEdits===false){if($('purchaseEditHint')){$('purchaseEditHint').textContent='Editing is disabled. Enable “Allow editing saved purchase bills” in Settings, then reopen this bill.';$('purchaseEditHint').hidden=false}return}const old=editingPurchaseBillId?db.purchaseBills.find(b=>b.id===editingPurchaseBillId):null;const supplierInput=$('purchaseSupplier').value.trim(),date=$('purchaseDate').value,cashPaid=Number($('purchaseCashPaid').value||0),bankPaid=Number($('purchaseBankPaid').value||0),subtotal=currentPurchaseSubtotal(),transitCost=Math.max(0,Number($('purchaseTransitCost').value||0)),transitPaidFrom=$('purchaseTransitPaidFrom').value==='Bank'?'Bank':'Cash',discount=Math.max(0,Number($('purchaseDiscount').value||0)),total=currentPurchaseTotal(),unpaid=Math.max(0,total-cashPaid-bankPaid);
  const supplier=supplierInput||(unpaid>0?'Unassigned supplier':'');
- const lines=purchaseLines.map(l=>({id:l.lineId||crypto.randomUUID(),product:resolvePurchaseProductName(l.product),category:String(l.category||db.purchaseCategories[0]||'Staples').trim(),productType:String(l.productType||'Other').trim()||'Other',spec:String(l.spec||'').trim(),quantity:Number(l.quantity),unit:String(l.unit||'pcs'),rate:Number(l.rate),amount:purchaseLineAmount(l),costType:['family','member','unassigned','members'].includes(l.costType)?l.costType:'unassigned',costMember:String(l.costMember||'').trim(),costMembers:Array.isArray(l.costMembers)?uniquePeople(l.costMembers):[]}));
+ const selectedBazarListId=String($('purchaseBazarList')?.value||''),sourceBazarList=db.bazarLists.find(list=>String(list.id)===selectedBazarListId)||null,newBazarItems=[];
+ if(selectedBazarListId&&!sourceBazarList){purchaseFormNotice('The selected Bazar List could not be found. Select it again and retry.');return}
+ if(sourceBazarList&&!supplierInput){purchaseFormNotice('Select a supplier / store for purchases from a Bazar List.');return}
+ const lines=purchaseLines.filter(l=>!l.bazarAlreadyPurchased).map(l=>{
+  let bazarItemId=String(l.bazarItemId||'');
+  if(sourceBazarList&&!bazarItemId&&String(l.product||'').trim()){
+   bazarItemId=crypto.randomUUID();
+   newBazarItems.push({id:bazarItemId,product:resolvePurchaseProductName(l.product),plannedQty:Number(l.quantity),purchasedQty:0,actualQty:0,unit:String(l.unit||'pcs'),rate:0,shop:'',cashPaid:0,bankPaid:0,status:'pending',isExtra:true});
+  }
+  return {id:l.lineId||crypto.randomUUID(),product:resolvePurchaseProductName(l.product),category:String(l.category||db.purchaseCategories[0]||'Staples').trim(),productType:String(l.productType||'Other').trim()||'Other',spec:String(l.spec||'').trim(),quantity:Number(l.quantity),unit:String(l.unit||'pcs'),rate:Number(l.rate),amount:purchaseLineAmount(l),costType:['family','member','unassigned','members'].includes(l.costType)?l.costType:'unassigned',costMember:String(l.costMember||'').trim(),costMembers:Array.isArray(l.costMembers)?uniquePeople(l.costMembers):[],bazarListId:sourceBazarList?.id||String(l.bazarListId||''),bazarItemId};
+ });
  if(unpaid>0&&db.settings.requireSupplierForDuePurchase&&!supplierInput){purchaseFormNotice('Select a supplier because this purchase has an unpaid balance. You can change this rule in Settings.');return}
  if(!date){purchaseFormNotice('Select the purchase date.');return}
- if(!lines.length||purchaseLines.some(l=>l.calcError)||lines.some(l=>!l.product||!l.productType||!(l.quantity>0)||!(l.rate>=0)||!(l.amount>=0)||!Number.isFinite(l.quantity)||!Number.isFinite(l.rate)||!Number.isFinite(l.amount))){purchaseFormNotice('Enter a product name, product type, valid quantity, rate and line amount for every bill line. For amount-based calculation, enter the required quantity or rate first.');return}
+ if(!lines.length||purchaseLines.some(l=>!l.bazarAlreadyPurchased&&l.calcError)||lines.some(l=>!l.product||!l.productType||!(l.quantity>0)||!(l.rate>=0)||!(l.amount>=0)||!Number.isFinite(l.quantity)||!Number.isFinite(l.rate)||!Number.isFinite(l.amount))){purchaseFormNotice('Enter a product name, product type, valid quantity, rate and line amount for every bill line. For amount-based calculation, enter the required quantity or rate first.');return}
+ if(sourceBazarList){
+  for(const line of lines){
+   if(!line.bazarItemId)continue;
+   if(!(line.rate>0)){purchaseFormNotice('Enter a rate greater than 0 for '+line.product+' from the Bazar List.');return}
+   const item=sourceBazarList.items.find(value=>String(value.id)===String(line.bazarItemId));
+   if(!item){purchaseFormNotice('A selected Bazar List product could not be matched. Reload the list before saving.');return}
+   if(unitConversionRatio(line.unit,item.unit)===null){purchaseFormNotice('The purchase unit for '+line.product+' is not compatible with its Bazar List unit ('+item.unit+').');return}
+  }
+ }
  if(transitCost<0||discount<0||discount>subtotal+0.000001){purchaseFormNotice('Transit cost must be zero or greater, and discount cannot exceed the product subtotal. Transit cost is recorded separately from the bill.');return}
  if(cashPaid<0||bankPaid<0||cashPaid+bankPaid>total+0.000001){purchaseFormNotice('Cash paid plus bank paid cannot exceed the bill total. Adjust the payment amounts or the corrected bill total before updating.');return}
  const oldCashOutflow=old?Number(old.cashPaid||0)+(old.transitPaidFrom==='Bank'?0:Number(old.transitCost||0)):0;
@@ -2142,7 +2241,8 @@ $('purchaseBillForm').onsubmit=async e=>{
  const billNo=old&&date===purchaseBillOriginalDate?String(old.billNo||'').trim():nextPurchaseBillNo(date,editingPurchaseBillId);
  if(!billNo){purchaseFormNotice('Could not generate a bill number. Check the purchase date and try again.');return}
  if(db.purchaseBills.some(b=>b.id!==editingPurchaseBillId&&String(b.billNo||'').trim().toLocaleLowerCase()===billNo.toLocaleLowerCase())){purchaseFormNotice('This bill number already exists. A new unique number has been generated; review it and update again.');updatePurchaseBillNo();return}
- const categories=uniquePeople(lines.map(line=>line.category));const values={supplier,category:categories.length===1?categories[0]:'Multiple categories',billNo,date,lines,subtotal,transitCost,transitPaidFrom,discount,total,cashPaid,bankPaid,credit:unpaid,note:$('purchaseNote').value.trim(),generalBudgetId:$('purchaseGeneralBudget')?.value||''};
+ const categories=uniquePeople(lines.map(line=>line.category));const values={supplier,category:categories.length===1?categories[0]:'Multiple categories',billNo,date,lines,subtotal,transitCost,transitPaidFrom,discount,total,cashPaid,bankPaid,credit:unpaid,note:$('purchaseNote').value.trim(),generalBudgetId:$('purchaseGeneralBudget')?.value||'',bazarListId:sourceBazarList?.id||old?.bazarListId||''};
+ const previousBazarListId=String(old?.bazarListId||'');
  if(editingPurchaseBillId){
   if(!old){purchaseFormNotice('The original purchase bill could not be found. Refresh the page and reopen the bill.');return}
   const billConsumptions=db.consumptions.filter(c=>c.billId===editingPurchaseBillId);
@@ -2170,6 +2270,9 @@ $('purchaseBillForm').onsubmit=async e=>{
   recalculateProductionCostsFromInventory();
  }
  else db.purchaseBills.unshift({id:crypto.randomUUID(),...values});
+ if(sourceBazarList&&newBazarItems.length)sourceBazarList.items.push(...newBazarItems);
+ if(previousBazarListId&&previousBazarListId!==values.bazarListId)syncBazarListPurchaseProgress(previousBazarListId);
+ if(values.bazarListId)syncBazarListPurchaseProgress(values.bazarListId);
  if(supplier&&!db.suppliers.includes(supplier))db.suppliers.push(supplier);lines.forEach(l=>{if(!db.productNames.some(name=>productMasterKey(name)===productMasterKey(l.product)))db.productNames.push(l.product);if(!db.purchaseCategories.includes(l.category))db.purchaseCategories.push(l.category);if(!db.productTypes.some(type=>type.toLocaleLowerCase()===l.productType.toLocaleLowerCase()))db.productTypes.push(l.productType);if(!db.units.includes(l.unit))db.units.push(l.unit)});rememberPurchaseProductDefaults(lines);
  const wasEditing=!!editingPurchaseBillId;resetPurchaseForm();pendingSaveAction=null;save();await showDayQuestSuccess(wasEditing?'Purchase bill updated successfully.':'Purchase bill saved successfully.');
 };
@@ -2711,12 +2814,15 @@ function editPurchaseBill(id){
  setTab('purchaseBills');
  editingPurchaseBillId=id;purchaseBillOriginalDate=String(b.date||'');ensureOption($('purchaseSupplier'),b.supplier);$('purchaseSupplier').value=b.supplier;
  fillChoices();
+ refreshPurchaseBazarListChoices(b.bazarListId||'');
+ if($('purchaseBazarList')){$('purchaseBazarList').value=b.bazarListId||'';$('purchaseBazarList').dataset.loadedListId=b.bazarListId||'';$('purchaseBazarList').disabled=true}
+ if($('purchaseBazarSourceHint')){$('purchaseBazarSourceHint').hidden=!b.bazarListId;if(b.bazarListId){const source=db.bazarLists.find(list=>String(list.id)===String(b.bazarListId));$('purchaseBazarSourceHint').textContent='This bill is linked to '+(source?.name||'a Bazar List')+'. Its purchased quantity is recalculated when you update the bill.'}}
  $('purchaseBillNo').value=b.billNo||'';$('purchaseAmountMode').value='rate';$('purchaseDate').value=b.date||today();if($('purchaseGeneralBudget'))$('purchaseGeneralBudget').value=b.generalBudgetId||'';$('purchaseCashPaid').value=Number(b.cashPaid||0);$('purchaseBankPaid').value=Number(b.bankPaid||0);$('purchaseTransitCost').value=Number(b.transitCost||0);$('purchaseTransitPaidFrom').value=b.transitPaidFrom==='Bank'?'Bank':'Cash';$('purchaseDiscount').value=Number(b.discount||0);$('purchaseNote').value=b.note||'';
- purchaseLines=(b.lines||[]).map(l=>({lineId:l.id||null,product:l.product||'',category:l.category||b.category||db.purchaseCategories[0]||'Staples',productType:l.productType||'Other',spec:l.spec||'',quantity:Number(l.quantity||0),unit:l.unit||'pcs',rate:Number(l.rate||0),amount:Number(l.amount??(Number(l.quantity||0)*Number(l.rate||0))),amountMode:'rate',calcError:'',amountPending:false,costType:l.costType||'unassigned',costMember:l.costMember||'',costMembers:assignedMembers(l)}));
+ purchaseLines=(b.lines||[]).map(l=>({lineId:l.id||null,product:l.product||'',category:l.category||b.category||db.purchaseCategories[0]||'Staples',productType:l.productType||'Other',spec:l.spec||'',quantity:Number(l.quantity||0),unit:l.unit||'pcs',rate:Number(l.rate||0),amount:Number(l.amount??(Number(l.quantity||0)*Number(l.rate||0))),amountMode:'rate',calcError:'',amountPending:false,costType:l.costType||'unassigned',costMember:l.costMember||'',costMembers:assignedMembers(l),bazarListId:l.bazarListId||b.bazarListId||'',bazarItemId:l.bazarItemId||''}));
  purchaseLines.forEach(l=>{if(!db.units.includes(l.unit))db.units.push(l.unit)});if($('purchaseEditHint')){$('purchaseEditHint').hidden=false;const hasUsedLines=db.consumptions.some(c=>c.billId===id);$('purchaseEditHint').textContent=hasUsedLines?'You are updating a bill already linked to inventory use, production or sales. Keep the used line in place; quantity changes proportionally update linked stock movements, unit/price corrections recalculate downstream production costs, supplier balances and reports.':'You are updating a saved bill. Inventory, supplier balances, production costs and all reports recalculate when you save.';}renderPurchaseLines();$('purchaseBillSubmit').textContent='Update recent bill';$('cancelPurchaseEdit').hidden=false;$('purchaseBillForm').scrollIntoView({behavior:'smooth',block:'start'});
 }
 $('cancelPurchaseEdit').onclick=resetPurchaseForm;
-async function deletePurchaseBill(id){const b=db.purchaseBills.find(x=>x.id===id);if(!b)return;if(db.supplierPayments.some(p=>p.supplier===b.supplier)){alert('This supplier has payment history. Keep the bill to preserve the supplier ledger.');return}if(db.consumptions.some(c=>c.billId===id)){alert('This bill has stock usage records. It cannot be deleted because that would break the inventory history.');return}if(await window.dayQuestConfirm('Delete this purchase bill?')){db.purchaseBills=db.purchaseBills.filter(x=>x.id!==id);save()}}
+async function deletePurchaseBill(id){const b=db.purchaseBills.find(x=>x.id===id);if(!b)return;if(db.supplierPayments.some(p=>p.supplier===b.supplier)){alert('This supplier has payment history. Keep the bill to preserve the supplier ledger.');return}if(db.consumptions.some(c=>c.billId===id)){alert('This bill has stock usage records. It cannot be deleted because that would break the inventory history.');return}if(await window.dayQuestConfirm('Delete this purchase bill?')){db.purchaseBills=db.purchaseBills.filter(x=>x.id!==id);if(b.bazarListId)syncBazarListPurchaseProgress(b.bazarListId);save()}}
 
 function resetExpenseForm(){
  editingExpenseId=null;$('expenseForm').reset();$('expenseDate').value=today();$('expenseDueDate').value='';$('expenseDueDate').disabled=true;$('quantity').value=1;
@@ -4401,7 +4507,7 @@ function renderBazarList(){
   const items=Array.isArray(list.items)?list.items:[],pending=items.filter(item=>Math.max(0,Number(item.plannedQty||0)-Number(item.purchasedQty||0))>0);
   const purchased=items.reduce((sum,item)=>sum+Math.max(0,Number(item.purchasedQty)||0),0);
   const status=pending.length?(purchased?'Partly purchased':'Pending'):'Completed';
-  return '<article class="bazar-list-card"><button type="button" class="bazar-list-open" data-bazar-open="'+esc(list.id)+'"><span><strong>'+esc(list.name||'Bazar List')+'</strong><small>'+esc(fmt(list.date||''))+' · '+pending.length+' pending · '+status+'</small></span><span class="bazar-list-count">'+items.length+' items</span></button><div class="bazar-list-actions"><button type="button" class="primary" data-bazar-shop="'+esc(list.id)+'">'+(pending.length?'Start / Resume Shopping':'View List')+'</button><button type="button" class="secondary" data-bazar-delete="'+esc(list.id)+'">Delete</button></div></article>';
+  return '<article class="bazar-list-card"><button type="button" class="bazar-list-open" data-bazar-open="'+esc(list.id)+'"><span><strong>'+esc(list.name||'Bazar List')+'</strong><small>'+esc(fmt(list.date||''))+' · '+pending.length+' pending · '+status+'</small></span><span class="bazar-list-count">'+items.length+' items</span></button><div class="bazar-list-actions"><button type="button" class="primary" data-bazar-purchase="'+esc(list.id)+'" '+(pending.length?'':'disabled')+'>'+(pending.length?'Purchase':'Completed')+'</button><button type="button" class="secondary" data-bazar-delete="'+esc(list.id)+'">Delete</button></div></article>';
  }).join(''):empty('No Bazar Lists yet. Create a list of products you plan to buy.');
 }
 function bazarPlanRow(item={}){
@@ -4471,6 +4577,24 @@ function saveBazarList(event){
 function bazarPendingItems(list){
  return (list?.items||[]).filter(item=>Math.max(0,Number(item.plannedQty||0)-Number(item.purchasedQty||0))>0);
 }
+function syncBazarListPurchaseProgress(listId){
+ const list=db.bazarLists.find(item=>String(item.id)===String(listId));if(!list)return;
+ (list.items||[]).forEach(item=>{
+  let purchased=0;
+  db.purchaseBills.forEach(bill=>{
+   if(String(bill.bazarListId||'')!==String(list.id))return;
+   (bill.lines||[]).forEach(line=>{
+    if(String(line.bazarItemId||'')!==String(item.id))return;
+    const ratio=unitConversionRatio(line.unit||item.unit,item.unit);
+    if(ratio!==null)purchased+=Math.max(0,Number(line.quantity)||0)*ratio;
+   });
+  });
+  item.purchasedQty=Number(purchased.toFixed(4));
+  item.status=item.purchasedQty+0.000001>=Number(item.plannedQty||0)?'purchased':'pending';
+ });
+ list.status=bazarPendingItems(list).length?'pending':'completed';
+ list.updatedAt=new Date().toISOString();
+}
 function bazarShoppingRow(item){
  const remaining=Math.max(0,Number(item.plannedQty||0)-Number(item.purchasedQty||0)),unit=String(item.unit||'kg');
  const previous=latestPurchaseRateForProduct(item.product,unit),lastRate=bazarPreviousPurchaseRateLabel(item.product,unit);
@@ -4508,6 +4632,7 @@ function renderBazarShopping(){
    return '<article class="bazar-purchased-row"><span><strong>'+esc(item.product||'Product')+'</strong><small>'+progress+status+(shops?' · '+esc(shops):'')+'</small></span><strong>'+money(amount)+'</strong></article>';
   }).join('')+'</section>':'';
  }
+ if($('bazarCurrentShopName'))$('bazarCurrentShopName').value=String(list.currentShop||'');
  $('bazarShoppingTitle').textContent=list.name||'Shopping';
  $('bazarShoppingStatus').textContent=pending.length+' product(s) still pending';
  $('bazarShoppingItems').innerHTML=pending.map(bazarShoppingRow).join('')||empty('Nothing pending. This Bazar List is completed.');
@@ -4530,7 +4655,7 @@ function collectBazarShoppingValues(){
  }
  const selected=list.items.filter(item=>Number(item.actualQty||0)>0);
  for(const item of selected){
-  if(!(item.rate>=0)||!Number.isFinite(item.rate))return {ok:false,message:'Enter a valid rate for '+item.product+'.'};
+  if(!(item.rate>0)||!Number.isFinite(item.rate))return {ok:false,message:'Enter a rate greater than 0 for '+item.product+'.'};
   if(!item.shop)return {ok:false,message:'Enter the shop or supplier for '+item.product+'.'};
   const total=Number((item.actualQty*item.rate).toFixed(2));
   if(item.cashPaid+item.bankPaid>total+0.000001)return {ok:false,message:'Cash plus Bank cannot exceed the item total for '+item.product+'.'};
@@ -4574,19 +4699,29 @@ function bazarAdjustedGroups(){
 function updateBazarCheckoutTotals(){
  const {groups,valid}=bazarAdjustedGroups();
  const total=groups.reduce((sum,group)=>sum+group.total,0),cash=groups.reduce((sum,group)=>sum+group.cash,0),bank=groups.reduce((sum,group)=>sum+group.bank,0),due=total-cash-bank;
+ let allocationValid=true;
  $('bazarCheckoutTotal').textContent=money(total);
  $('bazarCheckoutPayments').textContent=money(cash)+' / '+money(bank)+' / '+money(due);
  $('bazarCheckoutShops').querySelectorAll('[data-bazar-checkout-shop]').forEach(node=>{
   const group=groups[Number(node.dataset.bazarCheckoutShop)];if(!group)return;
   const label=node.querySelector('[data-bazar-shop-payment]');if(label)label.textContent='Cash '+money(group.cash)+' · Bank '+money(group.bank)+' · Due '+money(group.total-group.cash-group.bank);
+  const previewItems=group.items.map(item=>({...item}));
+  if(!allocateBazarLinePayments(previewItems,group.cash,group.bank))allocationValid=false;
+  node.querySelectorAll('[data-bazar-line-payment]').forEach(line=>{
+   const item=previewItems.find(value=>String(value.id)===String(line.dataset.bazarLinePayment));
+   if(!item)return;
+   const lineTotal=Number((Number(item.actualQty)*Number(item.rate)).toFixed(2));
+   const lineDue=Number((lineTotal-Number(item.cashPaid||0)-Number(item.bankPaid||0)).toFixed(2));
+   line.textContent='Item split · Cash '+money(item.cashPaid)+' · Bank '+money(item.bankPaid)+' · Due '+money(lineDue);
+  });
  });
- $('bazarConfirmCheckout').disabled=!groups.length||!valid||cash<0||bank<0||due<-0.005;
+ $('bazarConfirmCheckout').disabled=!groups.length||!valid||!allocationValid||cash<0||bank<0||due<-0.005;
 }
 function renderBazarCheckout(){
  const collected=collectBazarShoppingValues();if(!collected.ok){alert(collected.message);setTab('bazarShoppingPage');return}
  const groups=bazarCheckoutGroups(collected.list);
  $('bazarCheckoutSummary').textContent=groups.length+' shop(s) · '+groups.reduce((sum,group)=>sum+group.items.length,0)+' purchased product line(s)';
- $('bazarCheckoutShops').innerHTML=groups.map((group,index)=>'<article class="bazar-checkout-shop" data-bazar-checkout-shop="'+index+'"><h3>'+esc(group.shop)+'</h3>'+group.items.map(item=>'<div class="bazar-checkout-line"><span>'+esc(item.product)+' · '+numberText(item.actualQty)+' '+esc(item.unit||'kg')+'</span><strong>'+money(item.actualQty*item.rate)+'</strong><small>Item split · Cash '+money(item.cashPaid)+' · Bank '+money(item.bankPaid)+' · Due '+money(item.actualQty*item.rate-item.cashPaid-item.bankPaid)+'</small></div>').join('')+'<small data-bazar-shop-payment>Cash '+money(group.cash)+' · Bank '+money(group.bank)+' · Due '+money(group.total-group.cash-group.bank)+'</small></article>').join('');
+ $('bazarCheckoutShops').innerHTML=groups.map((group,index)=>'<article class="bazar-checkout-shop" data-bazar-checkout-shop="'+index+'"><h3>'+esc(group.shop)+'</h3>'+group.items.map(item=>'<div class="bazar-checkout-line"><span>'+esc(item.product)+' · '+numberText(item.actualQty)+' '+esc(item.unit||'kg')+'</span><strong>'+money(item.actualQty*item.rate)+'</strong><small data-bazar-line-payment="'+esc(item.id)+'">Item split · Cash '+money(item.cashPaid)+' · Bank '+money(item.bankPaid)+' · Due '+money(item.actualQty*item.rate-item.cashPaid-item.bankPaid)+'</small></div>').join('')+'<small data-bazar-shop-payment>Cash '+money(group.cash)+' · Bank '+money(group.bank)+' · Due '+money(group.total-group.cash-group.bank)+'</small></article>').join('');
  $('bazarCashAdjustment').value='0';$('bazarBankAdjustment').value='0';updateBazarCheckoutTotals();
 }
 function allocateBazarLinePayments(items,cashTarget,bankTarget){
@@ -5423,7 +5558,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261207-bazar-rates-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261208-bazar-purchase-form-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
