@@ -2051,6 +2051,9 @@ $('bazarCreateItems').addEventListener('click',event=>{const button=event.target
 }));
 $('bazarRecentList').addEventListener('click',event=>{
  const open=event.target.closest('[data-bazar-open]'),purchase=event.target.closest('[data-bazar-purchase]'),del=event.target.closest('[data-bazar-delete]');
+ const reportExcel=event.target.closest('[data-bazar-report-excel]'),reportPdf=event.target.closest('[data-bazar-report-pdf]');
+ if(reportExcel){exportBazarListReport('excel',reportExcel.dataset.bazarReportExcel);return}
+ if(reportPdf){exportBazarListReport('pdf',reportPdf.dataset.bazarReportPdf);return}
  if(del){bazarDeleteList(del.dataset.bazarDelete);return}
  if(open){openBazarList(open.dataset.bazarOpen,true);return}
  if(purchase){startBazarPurchase(purchase.dataset.bazarPurchase);return}
@@ -4597,7 +4600,7 @@ function renderBazarList(){
   const items=Array.isArray(list.items)?list.items:[],pending=items.filter(item=>Math.max(0,Number(item.plannedQty||0)-Number(item.purchasedQty||0))>0);
   const purchased=items.reduce((sum,item)=>sum+Math.max(0,Number(item.purchasedQty)||0),0);
   const status=pending.length?(purchased?'Partly purchased':'Pending'):'Completed';
-  return '<article class="bazar-list-card"><button type="button" class="bazar-list-open" data-bazar-open="'+esc(list.id)+'"><span><strong>'+esc(list.name||'Bazar List')+'</strong><small>'+esc(fmt(list.date||''))+' · '+pending.length+' pending · '+status+'</small></span><span class="bazar-list-count">'+items.length+' items</span></button><div class="bazar-list-actions"><button type="button" class="primary" data-bazar-purchase="'+esc(list.id)+'" '+(pending.length?'':'disabled')+'>'+(pending.length?'Purchase':'Completed')+'</button><button type="button" class="secondary" data-bazar-delete="'+esc(list.id)+'">Delete</button></div></article>';
+  return '<article class="bazar-list-card"><button type="button" class="bazar-list-open" data-bazar-open="'+esc(list.id)+'"><span><strong>'+esc(list.name||'Bazar List')+'</strong><small>'+esc(fmt(list.date||''))+' · '+pending.length+' pending · '+status+'</small></span><span class="bazar-list-count">'+items.length+' items</span></button><div class="bazar-list-actions"><button type="button" class="primary" data-bazar-purchase="'+esc(list.id)+'" '+(pending.length?'':'disabled')+'>'+(pending.length?'Purchase':'Completed')+'</button><button type="button" class="secondary" data-bazar-report-excel="'+esc(list.id)+'">Excel</button><button type="button" class="secondary" data-bazar-report-pdf="'+esc(list.id)+'">PDF</button><button type="button" class="delete" data-bazar-delete="'+esc(list.id)+'">Delete</button></div></article>';
  }).join(''):empty('No Bazar Lists yet. Create a list of products you plan to buy.');
 }
 function bazarPlanRow(item={}){
@@ -4749,8 +4752,8 @@ function bazarListReportDocumentHtml(list){
  const body=rows.map(row=>`<tr><td>${row.index}</td><td>${esc(row.product)}</td><td>${esc(row.category)}</td><td>${esc(row.type)}</td><td class="num">${numberText(row.planned)}</td><td class="num">${numberText(row.purchased)}</td><td class="num">${numberText(row.remaining)}</td><td>${esc(row.unit)}</td><td class="num">${money(row.referenceRate)}</td><td class="num">${money(row.plannedCost)}</td><td class="num">${money(row.actualCost)}</td></tr>`).join('');
  return `<!doctype html><html><head><meta charset="utf-8"><title>DayQuest · Bazar List Report</title><style>@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#172033;padding:14px}h1{font-size:20px;margin:0 0 6px}.muted{color:#718096;font-size:11px}.summary{display:flex;gap:22px;flex-wrap:wrap;margin:15px 0;font-size:11px}.summary strong{display:block;font-size:15px;margin-top:3px}table{width:100%;border-collapse:collapse;font-size:9px}th,td{border:1px solid #cbd3df;padding:6px;text-align:left}th{background:#edf1f6}.num{text-align:right;white-space:nowrap}tfoot{font-weight:700}tr{break-inside:avoid}@media print{body{padding:0}}</style></head><body><h1>DayQuest · Bazar List Report</h1><p class="muted">${esc(list?.name||'Bazar List')} · Date: ${esc(fmt(list?.date||''))} · Generated: ${esc(fmt(today()))}</p><div class="summary"><div>Products<strong>${rows.length}</strong></div><div>Planned Cost<strong>${money(totalPlanned)}</strong></div><div>Actual Purchased Cost<strong>${money(totalActual)}</strong></div></div><table><thead><tr><th>SL</th><th>Product</th><th>Category</th><th>Type</th><th>Planned Q</th><th>Purchased Q</th><th>Remaining Q</th><th>Unit</th><th>Ref. Rate</th><th>Planned Cost</th><th>Actual Cost</th></tr></thead><tbody>${body||'<tr><td colspan="11">No products in this Bazar List.</td></tr>'}</tbody><tfoot><tr><td colspan="9">Total</td><td class="num">${money(totalPlanned)}</td><td class="num">${money(totalActual)}</td></tr></tfoot></table></body></html>`;
 }
-function exportBazarListReport(format){
- const list=db.bazarLists.find(item=>String(item.id)===String(activeBazarListId));if(!list){alert('Open a Bazar List first.');return}
+function exportBazarListReport(format,listId=activeBazarListId){
+ const list=db.bazarLists.find(item=>String(item.id)===String(listId));if(!list){alert('Open a Bazar List first.');return}
  const html=bazarListReportDocumentHtml(list),safeName=String(list.name||'bazar-list').toLocaleLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'bazar-list';
  if(format==='excel'){
   const blob=new Blob(['\\ufeff',html],{type:'application/vnd.ms-excel;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
