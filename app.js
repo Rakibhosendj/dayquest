@@ -463,6 +463,9 @@ function notifySaveButtonSuccess(){
  });
 }
 function refreshDayQuestAfterSave(){
+ // Update the persistent top bar before any page rendering or cloud work.
+ // A page-specific rendering error must never leave account balances stale.
+ try{showBalances()}catch(error){console.error('DayQuest immediate balance refresh failed:',error)}
  const tasks=[
   ['cloud save queue',()=>queueCloudSave()],
   ['app branding',()=>updateAppBrand()],
@@ -5091,6 +5094,8 @@ async function confirmBazarCheckout(){
  setTab('bazar');renderBazarList();
 }
 function render(){
+ // Balances are global navigation data; refresh them before page-specific rendering.
+ showBalances();
  refreshGeneralBudgetSelectors();
  applySideMenuOrder();applyOverviewSectionOrder();
  let d=today(),questDate=questLocalDate(),exToday=db.expenses.filter(x=>x.date===d),billsToday=db.purchaseBills.filter(x=>x.date===d),qToday=dayQuestsForNow(questDate),done=qToday.filter(q=>completed(q,q._occurrenceDate||questDate)).length;
