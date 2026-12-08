@@ -1142,7 +1142,7 @@ function renderProductNameSuggestions(){
  const count=$('productCatalogCount');if(count)count.textContent=`${db.productNames.length} saved product${db.productNames.length===1?'':'s'}`;
 }
 function defaultPurchaseLine(product=''){
- return {lineId:null,product,category:db.purchaseCategories[0]||'Staples',productType:db.productTypes.includes('Other')?'Other':db.productTypes[0],spec:'',quantity:1,unit:db.units.includes('pcs')?'pcs':db.units[0],rate:0,amount:0,amountMode:'rate',calcError:'',amountPending:false,costType:'unassigned',costMember:''};
+ return {lineId:null,product,category:'Uncategorised',productType:'Other',spec:'',quantity:1,unit:db.units.includes('pcs')?'pcs':db.units[0],rate:0,amount:0,amountMode:'rate',calcError:'',amountPending:false,costType:'unassigned',costMember:''};
 }
 function addNewPurchaseProduct(index){
  const targetIndex=Number(index);if(!Number.isInteger(targetIndex)||targetIndex<0||!purchaseLines[targetIndex])return;
