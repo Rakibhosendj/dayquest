@@ -476,6 +476,8 @@ test("Bazar List purchases use the regular Purchase Form and synchronize remaini
   assert.match(app, /syncBazarListPurchaseProgress\(values\.bazarListId\)/);
   assert.match(app, /syncBazarListPurchaseProgress\(b\.bazarListId\)/);
   assert.match(app, /data-bazar-purchase/);
+  assert.match(app, /Linked to Bazar List/);
+  assert.match(app, /Select a supplier \/ store for purchases from a Bazar List/);
   assert.doesNotMatch(html.match(/<section id="bazar" class="panel">[\s\S]*?<\/section>/)?.[0]||"", /Back to Budget/);
 });
 test("Bazar List uses saved purchase bills and preserves partially purchased history", () => {
