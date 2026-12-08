@@ -172,7 +172,7 @@ function normalizeBudgetPlanningCollections(){
   .map(plan=>({...plan,id:String(plan.id||crypto.randomUUID()),name:String(plan.name||'').trim(),from:String(plan.from||''),to:String(plan.to||''),category:String(plan.category||''),plannedAmount:nonNegative(plan.plannedAmount),note:String(plan.note||'')}));
  db.bazarLists=(Array.isArray(db.bazarLists)?db.bazarLists:[])
   .filter(list=>list&&typeof list==='object'&&!Array.isArray(list))
-  .map(list=>({...list,id:String(list.id||crypto.randomUUID()),name:String(list.name||'').trim(),date:String(list.date||''),generalBudgetId:String(list.generalBudgetId||''),items:(Array.isArray(list.items)?list.items:[])
+  .map(list=>({...list,id:String(list.id||crypto.randomUUID()),name:String(list.name||'').trim(),date:String(list.date||''),generalBudgetId:String(list.generalBudgetId||''),currentShop:String(list.currentShop||'').trim(),items:(Array.isArray(list.items)?list.items:[])
    .filter(item=>item&&typeof item==='object'&&!Array.isArray(item))
    .map(item=>({...item,id:String(item.id||crypto.randomUUID()),product:String(item.product||'').trim(),plannedQty:nonNegative(item.plannedQty),purchasedQty:nonNegative(item.purchasedQty),actualQty:nonNegative(item.actualQty),unit:String(item.unit||'kg').trim()||'kg',rate:nonNegative(item.rate),shop:String(item.shop||'').trim(),cashPaid:nonNegative(item.cashPaid),bankPaid:nonNegative(item.bankPaid),status:item.status==='purchased'?'purchased':'pending'})),
    checkoutHistory:Array.isArray(list.checkoutHistory)?list.checkoutHistory:[]}));
@@ -1983,7 +1983,29 @@ $('bazarRecentList').addEventListener('click',event=>{
  if(open){openBazarList(open.dataset.bazarOpen,true);return}
  if(shop){openBazarList(shop.dataset.bazarShop,false);return}
 });
-$('bazarShoppingBack').addEventListener('click',()=>{collectBazarShoppingValues();save();setTab('bazar')});
+$('bazarCurrentShopName').addEventListener('change',()=>{
+ const list=db.bazarLists.find(item=>item.id===activeBazarListId);if(!list)return;
+ list.currentShop=String($('bazarCurrentShopName').value||'').trim();list.updatedAt=new Date().toISOString();localSaveOnly();
+});
+$('bazarApplyCurrentShop').addEventListener('click',()=>{
+ const list=db.bazarLists.find(item=>item.id===activeBazarListId);if(!list)return;
+ const shop=String($('bazarCurrentShopName').value||'').trim();
+ if(!shop){alert('Enter the current shop name first.');return}
+ list.currentShop=shop;
+ let applied=0;
+ $('bazarShoppingItems').querySelectorAll('[data-bazar-shop-row]').forEach(row=>{
+  const quantity=Number(row.querySelector('[data-bazar-actual]')?.value||0);
+  const shopField=row.querySelector('[data-bazar-shop-name]');
+  if(quantity>0&&shopField&&!String(shopField.value||'').trim()){shopField.value=shop;applied++}
+ });
+ collectBazarShoppingValues();save();
+ if(!applied)alert('Enter an Actual Q first, or change the shop field on an individual product.');
+});
+$('bazarShoppingBack').addEventListener('click',()=>{
+ const list=db.bazarLists.find(item=>item.id===activeBazarListId);
+ if(list)list.currentShop=String($('bazarCurrentShopName').value||'').trim();
+ collectBazarShoppingValues();save();setTab('bazar');
+});
 $('bazarAddExtraRow').addEventListener('click',()=>{
  const list=db.bazarLists.find(item=>item.id===activeBazarListId);if(!list)return;
  list.items.push({id:crypto.randomUUID(),product:'',plannedQty:0,purchasedQty:0,actualQty:0,unit:'kg',rate:0,shop:'',cashPaid:0,bankPaid:0,status:'pending',isExtra:true});
@@ -1992,6 +2014,7 @@ $('bazarAddExtraRow').addEventListener('click',()=>{
  const row=$('bazarShoppingItems').querySelector('[data-bazar-shop-row="'+extra.id+'"]');
  row.querySelector('.bazar-shopping-product').innerHTML='<label>Extra Product<input data-bazar-extra-product list="productNameSuggestions" maxlength="80" placeholder="Product name"><small class="bazar-previous-rate" data-bazar-extra-last-rate hidden></small></label><label>Planned Q<input data-bazar-extra-planned type="number" min="0" step="any" value="0"></label><label>Unit<input data-bazar-extra-unit value="kg" maxlength="15"></label>';
  row.querySelector('[data-bazar-actual]').value='';
+ row.querySelector('[data-bazar-shop-name]').value=String($('bazarCurrentShopName')?.value||'').trim();
 });
 $('bazarCheckoutBtn').addEventListener('click',()=>{
  const result=collectBazarShoppingValues();if(!result.ok){alert(result.message);return}
@@ -4508,6 +4531,7 @@ function renderBazarShopping(){
    return '<article class="bazar-purchased-row"><span><strong>'+esc(item.product||'Product')+'</strong><small>'+progress+status+(shops?' · '+esc(shops):'')+'</small></span><strong>'+money(amount)+'</strong></article>';
   }).join('')+'</section>':'';
  }
+ if($('bazarCurrentShopName'))$('bazarCurrentShopName').value=String(list.currentShop||'');
  $('bazarShoppingTitle').textContent=list.name||'Shopping';
  $('bazarShoppingStatus').textContent=pending.length+' product(s) still pending';
  $('bazarShoppingItems').innerHTML=pending.map(bazarShoppingRow).join('')||empty('Nothing pending. This Bazar List is completed.');
@@ -4530,7 +4554,7 @@ function collectBazarShoppingValues(){
  }
  const selected=list.items.filter(item=>Number(item.actualQty||0)>0);
  for(const item of selected){
-  if(!(item.rate>=0)||!Number.isFinite(item.rate))return {ok:false,message:'Enter a valid rate for '+item.product+'.'};
+  if(!(item.rate>0)||!Number.isFinite(item.rate))return {ok:false,message:'Enter a rate greater than 0 for '+item.product+'.'};
   if(!item.shop)return {ok:false,message:'Enter the shop or supplier for '+item.product+'.'};
   const total=Number((item.actualQty*item.rate).toFixed(2));
   if(item.cashPaid+item.bankPaid>total+0.000001)return {ok:false,message:'Cash plus Bank cannot exceed the item total for '+item.product+'.'};
@@ -4574,19 +4598,29 @@ function bazarAdjustedGroups(){
 function updateBazarCheckoutTotals(){
  const {groups,valid}=bazarAdjustedGroups();
  const total=groups.reduce((sum,group)=>sum+group.total,0),cash=groups.reduce((sum,group)=>sum+group.cash,0),bank=groups.reduce((sum,group)=>sum+group.bank,0),due=total-cash-bank;
+ let allocationValid=true;
  $('bazarCheckoutTotal').textContent=money(total);
  $('bazarCheckoutPayments').textContent=money(cash)+' / '+money(bank)+' / '+money(due);
  $('bazarCheckoutShops').querySelectorAll('[data-bazar-checkout-shop]').forEach(node=>{
   const group=groups[Number(node.dataset.bazarCheckoutShop)];if(!group)return;
   const label=node.querySelector('[data-bazar-shop-payment]');if(label)label.textContent='Cash '+money(group.cash)+' · Bank '+money(group.bank)+' · Due '+money(group.total-group.cash-group.bank);
+  const previewItems=group.items.map(item=>({...item}));
+  if(!allocateBazarLinePayments(previewItems,group.cash,group.bank))allocationValid=false;
+  node.querySelectorAll('[data-bazar-line-payment]').forEach(line=>{
+   const item=previewItems.find(value=>String(value.id)===String(line.dataset.bazarLinePayment));
+   if(!item)return;
+   const lineTotal=Number((Number(item.actualQty)*Number(item.rate)).toFixed(2));
+   const lineDue=Number((lineTotal-Number(item.cashPaid||0)-Number(item.bankPaid||0)).toFixed(2));
+   line.textContent='Item split · Cash '+money(item.cashPaid)+' · Bank '+money(item.bankPaid)+' · Due '+money(lineDue);
+  });
  });
- $('bazarConfirmCheckout').disabled=!groups.length||!valid||cash<0||bank<0||due<-0.005;
+ $('bazarConfirmCheckout').disabled=!groups.length||!valid||!allocationValid||cash<0||bank<0||due<-0.005;
 }
 function renderBazarCheckout(){
  const collected=collectBazarShoppingValues();if(!collected.ok){alert(collected.message);setTab('bazarShoppingPage');return}
  const groups=bazarCheckoutGroups(collected.list);
  $('bazarCheckoutSummary').textContent=groups.length+' shop(s) · '+groups.reduce((sum,group)=>sum+group.items.length,0)+' purchased product line(s)';
- $('bazarCheckoutShops').innerHTML=groups.map((group,index)=>'<article class="bazar-checkout-shop" data-bazar-checkout-shop="'+index+'"><h3>'+esc(group.shop)+'</h3>'+group.items.map(item=>'<div class="bazar-checkout-line"><span>'+esc(item.product)+' · '+numberText(item.actualQty)+' '+esc(item.unit||'kg')+'</span><strong>'+money(item.actualQty*item.rate)+'</strong><small>Item split · Cash '+money(item.cashPaid)+' · Bank '+money(item.bankPaid)+' · Due '+money(item.actualQty*item.rate-item.cashPaid-item.bankPaid)+'</small></div>').join('')+'<small data-bazar-shop-payment>Cash '+money(group.cash)+' · Bank '+money(group.bank)+' · Due '+money(group.total-group.cash-group.bank)+'</small></article>').join('');
+ $('bazarCheckoutShops').innerHTML=groups.map((group,index)=>'<article class="bazar-checkout-shop" data-bazar-checkout-shop="'+index+'"><h3>'+esc(group.shop)+'</h3>'+group.items.map(item=>'<div class="bazar-checkout-line"><span>'+esc(item.product)+' · '+numberText(item.actualQty)+' '+esc(item.unit||'kg')+'</span><strong>'+money(item.actualQty*item.rate)+'</strong><small data-bazar-line-payment="'+esc(item.id)+'">Item split · Cash '+money(item.cashPaid)+' · Bank '+money(item.bankPaid)+' · Due '+money(item.actualQty*item.rate-item.cashPaid-item.bankPaid)+'</small></div>').join('')+'<small data-bazar-shop-payment>Cash '+money(group.cash)+' · Bank '+money(group.bank)+' · Due '+money(group.total-group.cash-group.bank)+'</small></article>').join('');
  $('bazarCashAdjustment').value='0';$('bazarBankAdjustment').value='0';updateBazarCheckoutTotals();
 }
 function allocateBazarLinePayments(items,cashTarget,bankTarget){
@@ -5423,7 +5457,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261207-bazar-rates-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261208-bazar-counter-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
