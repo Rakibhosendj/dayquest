@@ -2112,8 +2112,9 @@ function renderPurchaseBazarPicker(listId){
   const wasAdded=added.has(String(item.id));
   return '<label class="bazar-purchase-option"><input type="checkbox" data-bazar-purchase-item value="'+esc(item.id)+'" '+(wasAdded?'checked disabled':'')+'><span><strong>'+esc(item.product)+'</strong><small>Remaining '+numberText(remaining)+' '+esc(unit)+'</small></span>'+(wasAdded?'<em>Added</em>':'')+'</label>';
  }).join('')||empty('No products in this Bazar List.');
- panel.hidden=false;
- $('bazarReopenPicker').hidden=true;
+ panel.hidden=true;
+ $('bazarReopenPicker').hidden=false;
+ $('bazarReopenPicker').textContent='Items ▾';
  updateBazarPurchasePickerSelection();
  return true;
 }
@@ -2140,7 +2141,7 @@ function loadPurchaseLinesFromBazarList(listId){
  if($('purchaseGeneralBudget'))$('purchaseGeneralBudget').value=list.generalBudgetId||'';
  if($('purchaseNote')&&!String($('purchaseNote').value||'').trim())$('purchaseNote').value='Bazar List: '+String(list.name||'');
  renderPurchaseLines();updatePurchaseTotals();
- $('bazarPurchasePicker').hidden=true;$('bazarReopenPicker').hidden=false;
+ $('bazarPurchasePicker').hidden=true;$('bazarReopenPicker').hidden=false;$('bazarReopenPicker').textContent='Items ▾';
  return true;
 }
 async function startBazarPurchase(listId){
@@ -2180,8 +2181,10 @@ async function addSelectedBazarProductsToPurchase(){
 }
 $('purchaseBazarList').addEventListener('change',handlePurchaseBazarListChange);
 $('bazarReopenPicker').addEventListener('click',()=>{
- const listId=String($('purchaseBazarList').value||'');
- if(listId)renderPurchaseBazarPicker(listId);
+ const listId=String($('purchaseBazarList').value||'');if(!listId)return;
+ const panel=$('bazarPurchasePicker');
+ if(panel.hidden){renderPurchaseBazarPicker(listId);panel.hidden=false;$('bazarReopenPicker').textContent='Items ▴'}
+ else{panel.hidden=true;$('bazarReopenPicker').textContent='Items ▾'}
 });
 $('bazarPurchasePickerItems').addEventListener('change',updateBazarPurchasePickerSelection);
 $('bazarPurchaseSelectAll').addEventListener('change',()=>{
