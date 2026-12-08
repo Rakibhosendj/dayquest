@@ -1983,10 +1983,6 @@ $('bazarRecentList').addEventListener('click',event=>{
  if(open){openBazarList(open.dataset.bazarOpen,true);return}
  if(shop){openBazarList(shop.dataset.bazarShop,false);return}
 });
-$('bazarCurrentShopName').addEventListener('change',()=>{
- const list=db.bazarLists.find(item=>item.id===activeBazarListId);if(!list)return;
- list.currentShop=String($('bazarCurrentShopName').value||'').trim();list.updatedAt=new Date().toISOString();localSaveOnly();
-});
 $('bazarApplyCurrentShop').addEventListener('click',()=>{
  const list=db.bazarLists.find(item=>item.id===activeBazarListId);if(!list)return;
  const shop=String($('bazarCurrentShopName').value||'').trim();
@@ -2017,6 +2013,8 @@ $('bazarAddExtraRow').addEventListener('click',()=>{
  row.querySelector('[data-bazar-shop-name]').value=String($('bazarCurrentShopName')?.value||'').trim();
 });
 $('bazarCheckoutBtn').addEventListener('click',()=>{
+ const list=db.bazarLists.find(item=>item.id===activeBazarListId);
+ if(list)list.currentShop=String($('bazarCurrentShopName').value||'').trim();
  const result=collectBazarShoppingValues();if(!result.ok){alert(result.message);return}
  if(!result.selected.length){alert('Enter an actual quantity for at least one product. Unbought products will remain pending.');return}
  if(result.selected.some(item=>!item.product)){alert('Enter the product name for every purchased line.');return}
