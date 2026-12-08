@@ -2074,7 +2074,7 @@ function updatePurchaseBillNo(){
  if(editingPurchaseBillId&&date===purchaseBillOriginalDate){const original=db.purchaseBills.find(b=>b.id===editingPurchaseBillId);if(original&&original.billNo){field.value=original.billNo;return}}
  field.value=nextPurchaseBillNo(date,editingPurchaseBillId);
 }
-function resetPurchaseForm(){editingPurchaseBillId=null;purchaseBillOriginalDate='';if($('purchaseEditHint'))$('purchaseEditHint').hidden=true;if($('purchaseBazarSourceHint'))$('purchaseBazarSourceHint').hidden=true;$('purchaseBillForm').reset();$('purchaseAmountMode').value='rate';$('purchaseDate').value=today();$('purchaseBillNo').value='';updatePurchaseBillNo();$('purchaseCashPaid').value=0;$('purchaseBankPaid').value=0;if($('purchaseTransitCost'))$('purchaseTransitCost').value=0;if($('purchaseTransitPaidFrom'))$('purchaseTransitPaidFrom').value='Cash';if($('purchaseDiscount'))$('purchaseDiscount').value=0;$('purchaseBillSubmit').textContent='Save purchase bill';$('cancelPurchaseEdit').hidden=true;if($('purchaseBazarList')){$('purchaseBazarList').disabled=false;$('purchaseBazarList').dataset.loadedListId='';$('purchaseBazarList').value=''}purchaseLines=[defaultPurchaseLine()];renderPurchaseLines();fillChoices()}
+function resetPurchaseForm(){editingPurchaseBillId=null;purchaseBillOriginalDate='';if($('purchaseEditHint'))$('purchaseEditHint').hidden=true;if($('purchaseBazarSourceHint'))$('purchaseBazarSourceHint').hidden=true;$('purchaseBillForm').reset();$('purchaseAmountMode').value='rate';$('purchaseDate').value=today();$('purchaseBillNo').value='';updatePurchaseBillNo();$('purchaseCashPaid').value=0;$('purchaseBankPaid').value=0;if($('purchaseTransitCost'))$('purchaseTransitCost').value=0;if($('purchaseTransitPaidFrom'))$('purchaseTransitPaidFrom').value='Cash';if($('purchaseDiscount'))$('purchaseDiscount').value=0;$('purchaseBillSubmit').textContent='Save purchase bill';$('cancelPurchaseEdit').hidden=true;if($('purchaseBazarList')){$('purchaseBazarList').disabled=false;$('purchaseBazarList').dataset.loadedListId='';$('purchaseBazarList').value=''}if($('bazarPurchasePicker'))$('bazarPurchasePicker').hidden=true;if($('bazarReopenPicker'))$('bazarReopenPicker').hidden=true;purchaseLines=[defaultPurchaseLine()];renderPurchaseLines();fillChoices()}
 function purchaseFormNotice(message){
  if(editingPurchaseBillId&&$('purchaseEditHint')){$('purchaseEditHint').textContent=message;$('purchaseEditHint').hidden=false;return}
  alert(message);
@@ -2089,38 +2089,104 @@ function refreshPurchaseBazarListChoices(preferredId){
 function purchaseFormHasEntries(){
  return purchaseLines.some(line=>String(line.product||'').trim()||Number(line.rate||0)>0||Number(line.amount||0)>0||line.bazarItemId);
 }
-function loadPurchaseLinesFromBazarList(listId){
+function updateBazarPurchasePickerSelection(){
+ const host=$('bazarPurchasePickerItems'),checked=host?[...host.querySelectorAll('[data-bazar-purchase-item]:checked:not(:disabled)')]:[];
+ const count=checked.length;
+ $('bazarPurchaseSelectionCount').textContent=count+' selected';
+ $('bazarAddSelectedProducts').disabled=!count;
+ const available=host?[...host.querySelectorAll('[data-bazar-purchase-item]:not(:disabled)')]:[];
+ $('bazarPurchaseSelectAll').checked=available.length>0&&available.every(input=>input.checked);
+ $('bazarPurchaseSelectAll').indeterminate=available.some(input=>input.checked)&&!$('bazarPurchaseSelectAll').checked;
+ $('bazarPurchaseSelectAll').disabled=!available.length;
+}
+function renderPurchaseBazarPicker(listId){
+ const list=db.bazarLists.find(item=>String(item.id)===String(listId));
+ const panel=$('bazarPurchasePicker'),host=$('bazarPurchasePickerItems');
+ if(!list||!panel||!host)return false;
+ const items=Array.isArray(list.items)?list.items.filter(item=>item&&String(item.product||'').trim()):[];
+ const added=new Set(purchaseLines.filter(line=>String(line.bazarListId||'')===String(listId)&&line.bazarItemId).map(line=>String(line.bazarItemId)));
+ $('bazarPurchasePickerTitle').textContent=list.name||'Bazar List';
+ host.innerHTML=items.map(item=>{
+  const planned=Math.max(0,Number(item.plannedQty||0)),purchased=Math.max(0,Number(item.purchasedQty||0)),remaining=Math.max(0,planned-purchased),unit=String(item.unit||'kg');
+  if(remaining<=0)return '<div class="bazar-purchase-option is-complete"><span><strong>'+esc(item.product)+'</strong><small>Purchased '+numberText(purchased)+' '+esc(unit)+'</small></span><em>Complete</em></div>';
+  const wasAdded=added.has(String(item.id));
+  return '<label class="bazar-purchase-option"><input type="checkbox" data-bazar-purchase-item value="'+esc(item.id)+'" '+(wasAdded?'checked disabled':'')+'><span><strong>'+esc(item.product)+'</strong><small>Remaining '+numberText(remaining)+' '+esc(unit)+'</small></span>'+(wasAdded?'<em>Added</em>':'')+'</label>';
+ }).join('')||empty('No products in this Bazar List.');
+ panel.hidden=false;
+ $('bazarReopenPicker').hidden=true;
+ updateBazarPurchasePickerSelection();
+ return true;
+}
+function loadPurchaseLinesFromBazarList(listId,itemIds){
  const list=db.bazarLists.find(item=>String(item.id)===String(listId));if(!list){alert('The selected Bazar List could not be found.');return false}
- const allItems=Array.isArray(list.items)?list.items.filter(item=>item&&String(item.product||'').trim()):[];
- if(!allItems.length){alert('This Bazar List has no products yet. Add products to the list first.');return false}
- allItems.forEach(item=>{if(item.unit&&!db.units.includes(item.unit))db.units.push(item.unit)});
- const completedLines=[],pendingLines=[];
- allItems.forEach(item=>{
+ const selected=new Set((Array.isArray(itemIds)?itemIds:[]).map(String));
+ if(!selected.size){alert('Select at least one product.');return false}
+ const existing=new Set(purchaseLines.filter(line=>String(line.bazarListId||'')===String(listId)&&line.bazarItemId).map(line=>String(line.bazarItemId)));
+ const selectedItems=(Array.isArray(list.items)?list.items:[]).filter(item=>item&&selected.has(String(item.id))&&!existing.has(String(item.id)));
+ const pendingLines=[];
+ selectedItems.forEach(item=>{
   const planned=Math.max(0,Number(item.plannedQty||0)),purchased=Math.max(0,Number(item.purchasedQty||0)),remaining=Math.max(0,planned-purchased);
-  const defaults=productMasterDefaults(item.product)||{category:'Uncategorised',productType:'Other'},previous=latestPurchaseRateForProduct(item.product,item.unit);
+  if(remaining<=0)return;
+  const unit=String(item.unit||'pcs'),defaults=productMasterDefaults(item.product)||{category:'Uncategorised',productType:'Other'},previous=latestPurchaseRateForProduct(item.product,unit);
   const rate=previous?.converted?Number(previous.rate):0,line=defaultPurchaseLine(resolvePurchaseProductName(item.product));
-  Object.assign(line,{category:String(defaults.category||line.category||db.purchaseCategories[0]||'Staples'),productType:String(defaults.productType||line.productType||'Other'),quantity:remaining,unit:String(item.unit||line.unit||'pcs'),rate,amount:roundPurchaseAmount(remaining*rate),amountMode:'rate',bazarListId:list.id,bazarItemId:item.id,bazarPlannedQty:planned,bazarPurchasedQty:purchased,bazarRemainingQty:remaining});
-  if(remaining>0)pendingLines.push(line);
-  else completedLines.push({...line,bazarAlreadyPurchased:true,quantity:0,rate:0,amount:0});
+  if(unit&&!db.units.includes(unit))db.units.push(unit);
+  Object.assign(line,{category:String(defaults.category||line.category||db.purchaseCategories[0]||'Staples'),productType:String(defaults.productType||line.productType||'Other'),quantity:remaining,unit,rate,amount:roundPurchaseAmount(remaining*rate),amountMode:'rate',bazarListId:list.id,bazarItemId:item.id,bazarPlannedQty:planned,bazarPurchasedQty:purchased,bazarRemainingQty:remaining});
+  pendingLines.push(line);
  });
- // Every product remains visible: completed products are reference-only, while pending products
- // are billable at their remaining quantity. This prevents the same planned quantity being posted twice.
- purchaseLines=[...completedLines,...pendingLines];
- if(!pendingLines.length)purchaseLines.push(defaultPurchaseLine());
- $('purchaseBazarList').value=list.id;$('purchaseBazarList').dataset.loadedListId=list.id;$('purchaseBazarList').disabled=false;
+ if(!pendingLines.length){alert('The selected products have already been added or fully purchased.');return false}
+ purchaseLines=purchaseLines.filter(line=>String(line.product||'').trim()||Number(line.rate||0)>0||Number(line.amount||0)>0||line.bazarItemId);
+ purchaseLines.push(...pendingLines);
+ $('purchaseBazarList').value=list.id;$('purchaseBazarList').dataset.loadedListId=list.id;
  if($('purchaseGeneralBudget'))$('purchaseGeneralBudget').value=list.generalBudgetId||'';
- if($('purchaseNote'))$('purchaseNote').value='Bazar List: '+String(list.name||'');
- if($('purchaseBazarSourceHint')){
-  $('purchaseBazarSourceHint').textContent='All products from '+String(list.name||'Bazar List')+' are shown. Purchased products are marked and cannot be billed again; remaining quantities are ready to purchase. Remove products not bought from this supplier and adjust actual quantities and rates.';
-  $('purchaseBazarSourceHint').hidden=false;
- }
- renderPurchaseLines();updatePurchaseTotals();return true;
+ if($('purchaseNote')&&!String($('purchaseNote').value||'').trim())$('purchaseNote').value='Bazar List: '+String(list.name||'');
+ renderPurchaseLines();updatePurchaseTotals();
+ $('bazarPurchasePicker').hidden=true;$('bazarReopenPicker').hidden=false;
+ return true;
 }
 async function startBazarPurchase(listId){
- setTab('purchaseBills');resetPurchaseForm();refreshPurchaseBazarListChoices(listId);$('purchaseBazarList').value=String(listId);
- if(!loadPurchaseLinesFromBazarList(listId)){$('purchaseBazarList').value='';$('purchaseBazarList').dataset.loadedListId='';return}
- $('purchaseSupplier').focus({preventScroll:true});$('purchaseBillForm').scrollIntoView({behavior:'smooth',block:'start'});
+ setTab('purchaseBills');resetPurchaseForm();refreshPurchaseBazarListChoices(listId);
+ $('purchaseBazarList').value=String(listId);$('purchaseBazarList').dataset.loadedListId=String(listId);
+ renderPurchaseBazarPicker(listId);
+ $('purchaseBazarList').focus({preventScroll:true});
+ $('purchaseBillForm').scrollIntoView({behavior:'smooth',block:'start'});
 }
+async function handlePurchaseBazarListChange(){
+ const select=$('purchaseBazarList'),selected=String(select.value||''),previous=String(select.dataset.loadedListId||'');
+ if(selected===previous){if(selected)renderPurchaseBazarPicker(selected);return}
+ if(purchaseFormHasEntries()){
+  const confirmed=await window.dayQuestConfirm(selected?'Replace the current purchase lines with products from the selected Bazar List?':'Clear the current Bazar List products and switch to manual purchase?');
+  if(!confirmed){select.value=previous;return}
+  purchaseLines=[defaultPurchaseLine()];renderPurchaseLines();
+  if($('purchaseNote'))$('purchaseNote').value='';
+ }
+ select.dataset.loadedListId=selected;
+ if(!selected){
+  $('bazarPurchasePicker').hidden=true;$('bazarReopenPicker').hidden=true;
+  updatePurchaseTotals();return;
+ }
+ renderPurchaseBazarPicker(selected);
+}
+async function addSelectedBazarProductsToPurchase(){
+ const listId=String($('purchaseBazarList').value||''),ids=[...$('bazarPurchasePickerItems').querySelectorAll('[data-bazar-purchase-item]:checked:not(:disabled)')].map(input=>input.value);
+ if(!listId){alert('Select a Bazar List first.');return}
+ if(!ids.length){alert('Select at least one product.');return}
+ if(loadPurchaseLinesFromBazarList(listId,ids)){
+  $('bazarPurchasePickerItems').querySelectorAll('[data-bazar-purchase-item]').forEach(input=>{if(ids.includes(input.value)){input.checked=true;input.disabled=true}});
+  updateBazarPurchasePickerSelection();
+ }
+}
+$('purchaseBazarList').addEventListener('change',handlePurchaseBazarListChange);
+$('bazarReopenPicker').addEventListener('click',()=>{
+ const listId=String($('purchaseBazarList').value||'');
+ if(listId)renderPurchaseBazarPicker(listId);
+});
+$('bazarPurchasePickerItems').addEventListener('change',updateBazarPurchasePickerSelection);
+$('bazarPurchaseSelectAll').addEventListener('change',()=>{
+ $('bazarPurchasePickerItems').querySelectorAll('[data-bazar-purchase-item]:not(:disabled)').forEach(input=>input.checked=$('bazarPurchaseSelectAll').checked);
+ updateBazarPurchasePickerSelection();
+});
+$('bazarAddSelectedProducts').addEventListener('click',addSelectedBazarProductsToPurchase);
+
 $('bazarNewBtn').addEventListener('click',createBazarList);
 $('bazarCreateForm').addEventListener('submit',saveBazarList);
 $('bazarAddPlannedRow').addEventListener('click',()=>{$('bazarCreateItems').insertAdjacentHTML('beforeend',bazarPlanRow());});
@@ -2918,7 +2984,7 @@ function editPurchaseBill(id){
  editingPurchaseBillId=id;purchaseBillOriginalDate=String(b.date||'');ensureOption($('purchaseSupplier'),b.supplier);$('purchaseSupplier').value=b.supplier;
  fillChoices();
  refreshPurchaseBazarListChoices(b.bazarListId||'');
- if($('purchaseBazarList')){$('purchaseBazarList').value=b.bazarListId||'';$('purchaseBazarList').dataset.loadedListId=b.bazarListId||'';$('purchaseBazarList').disabled=true}
+ if($('purchaseBazarList')){$('purchaseBazarList').value=b.bazarListId||'';$('purchaseBazarList').dataset.loadedListId=b.bazarListId||'';$('purchaseBazarList').disabled=true}if($('bazarPurchasePicker'))$('bazarPurchasePicker').hidden=true;if($('bazarReopenPicker'))$('bazarReopenPicker').hidden=true
  if($('purchaseBazarSourceHint')){$('purchaseBazarSourceHint').hidden=!b.bazarListId;if(b.bazarListId){const source=db.bazarLists.find(list=>String(list.id)===String(b.bazarListId));$('purchaseBazarSourceHint').textContent='This bill is linked to '+(source?.name||'a Bazar List')+'. Its purchased quantity is recalculated when you update the bill.'}}
  $('purchaseBillNo').value=b.billNo||'';$('purchaseAmountMode').value='rate';$('purchaseDate').value=b.date||today();if($('purchaseGeneralBudget'))$('purchaseGeneralBudget').value=b.generalBudgetId||'';$('purchaseCashPaid').value=Number(b.cashPaid||0);$('purchaseBankPaid').value=Number(b.bankPaid||0);$('purchaseTransitCost').value=Number(b.transitCost||0);$('purchaseTransitPaidFrom').value=b.transitPaidFrom==='Bank'?'Bank':'Cash';$('purchaseDiscount').value=Number(b.discount||0);$('purchaseNote').value=b.note||'';
  purchaseLines=(b.lines||[]).map(l=>({lineId:l.id||null,product:l.product||'',category:l.category||b.category||db.purchaseCategories[0]||'Staples',productType:l.productType||'Other',spec:l.spec||'',quantity:Number(l.quantity||0),unit:l.unit||'pcs',rate:Number(l.rate||0),amount:Number(l.amount??(Number(l.quantity||0)*Number(l.rate||0))),amountMode:'rate',calcError:'',amountPending:false,costType:l.costType||'unassigned',costMember:l.costMember||'',costMembers:assignedMembers(l),bazarListId:l.bazarListId||b.bazarListId||'',bazarItemId:l.bazarItemId||''}));
