@@ -109,7 +109,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261207-bazar-rates-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261208-bazar-counter-v1'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -267,7 +267,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261207-bazar-rates-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261208-bazar-counter-v1'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -476,6 +476,16 @@ test("Bazar List uses saved purchase bills and preserves partially purchased his
   assert.match(app, /function renderBazarShopping\(\)[\s\S]*?bazarPurchasedSummary/);
   assert.match(html, /id="bazarPurchasedSummary"/);
 });
+test("Bazar counter checkout supports current shop, positive rates and live item payment splits", () => {
+  assert.match(html, /id="bazarCurrentShopName"/);
+  assert.match(html, /id="bazarApplyCurrentShop"/);
+  assert.match(app, /bazarApplyCurrentShop[\s\S]*?quantity>0&&shopField/);
+  assert.match(app, /if\(!(item\.rate>0\)\|\|!Number\.isFinite\(item\.rate\)\)/);
+  assert.match(app, /data-bazar-line-payment/);
+  assert.match(app, /allocateBazarLinePayments\(previewItems,group\.cash,group\.bank\)/);
+  assert.match(html, /distributed across shop bills in list order/);
+});
+
 test("Bazar List offers saved products and displays latest purchase rate, date and supplier", () => {
   assert.ok(app.includes("function renderProductNameSuggestions(){"));
   assert.ok(app.includes("db.productNames.forEach(name=>"));
@@ -517,5 +527,5 @@ test("Budget Hub assets and service worker cache versions match", () => {
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261207-bazar-rates-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261208-bazar-counter-v1'\)/);
 });
