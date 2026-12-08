@@ -370,6 +370,7 @@ function normalizeUnifiedProductCatalog(){
  DEFAULT_PRODUCT_CATEGORIES.forEach(name=>{if(!db.purchaseCategories.some(value=>productMasterKey(value)===productMasterKey(name)))db.purchaseCategories.push(name)});
  DEFAULT_PRODUCT_TYPES.forEach(name=>{if(!db.productTypes.some(value=>productMasterKey(value)===productMasterKey(name)))db.productTypes.push(name)});
  const names=[...(Array.isArray(db.productNames)?db.productNames:[])];
+ db.purchaseBills.forEach(bill=>(bill.lines||[]).forEach(line=>{if(line?.product)names.push(line.product)}));
  db.bazarLists.forEach(list=>(list.items||[]).forEach(item=>{if(item?.product)names.push(item.product)}));
  db.productions.forEach(item=>{if(item?.product)names.push(item.product);(item?.inputs||[]).forEach(line=>{if(line?.product)names.push(line.product)})});
  db.incomes.forEach(item=>(item.salesMemo?.items||[]).forEach(line=>{if(line?.product)names.push(line.product)}));
@@ -6479,7 +6480,11 @@ function applyProfileDeleteSelection(groups){
  if(groups.has('budgets'))db.budgetPlans={};
  if(groups.has('lists')){
   db.productNames=[];
-  db.productDictionary=DEFAULT_PRODUCT_DICTIONARY.map(item=>({...item,meal:true}));
+  db.productDictionary=normalizeProductDictionary(DEFAULT_PRODUCT_DICTIONARY.map(item=>({...item})));
+  db.productDefaults={};
+  db.settings.productCatalogueUnifiedV1=false;
+  db.productDictionary=normalizeProductDictionary(db.productDictionary);
+  normalizeUnifiedProductCatalog();
   db.expenseNames=['Groceries','Meal','Transport','Fuel','Rent','Electricity','Internet','Medicine','Shopping','Other'];
   db.incomeHeads=['Salary','Business','Sales','Freelance','Rent','Gift','Other'];
   db.purchaseCategories=['Assets','Staples','Fixed Ex.'];
