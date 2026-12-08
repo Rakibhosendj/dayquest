@@ -50,7 +50,7 @@ test("creditor report renderer safely handles optional legacy DOM nodes", () => 
 });
 
 test("visible search, filter, and settings fields have accessible names", () => {
-  for (const id of ["expenseSearch", "expenseFilter", "newSettingSupplier", "newProductDictionaryEnglish", "newProductDictionaryBangla", "newSettingProductType", "newSettingUnit"]) {
+  for (const id of ["expenseSearch", "expenseFilter", "newSettingSupplier", "newProductCatalogName", "newProductCatalogBangla", "newSettingProductType", "newSettingUnit"]) {
     const tag = html.split("\n").find((line) => line.includes('id="' + id + '"')) ?? "";
     assert.match(tag, /aria-label=/, "missing accessible label for " + id);
   }
@@ -495,7 +495,7 @@ test("Purchase Form hides Category and Type and reads classification from the Pr
   assert.match(app, /function renderProductCatalogSettings\(\)/);
   assert.match(app, /function ensureProductCatalogEntry\(/);
   assert.match(app, /function defaultPurchaseLine\(product=''\)[\s\S]*?category:'Uncategorised',productType:'Other'/);
-  assert.match(app, /line\.category=String\(defaults\?\.category\|\|'Uncategorised'\)/);
+  assert.match(app, /line\.category=String\(defaults\?\.category\|\|'Other'\)/);
   assert.match(app, /productMasterDefaults\(l\.product\)\|\|\{\}/);
 });
 test("Product List and Product Dictionary are combined into one bilingual Product Catalogue", () => {
