@@ -50,7 +50,7 @@ test("creditor report renderer safely handles optional legacy DOM nodes", () => 
 });
 
 test("visible search, filter, and settings fields have accessible names", () => {
-  for (const id of ["expenseSearch", "expenseFilter", "newSettingSupplier", "newProductDictionaryEnglish", "newProductDictionaryBangla", "newSettingProductType", "newSettingUnit"]) {
+  for (const id of ["expenseSearch", "expenseFilter", "newSettingSupplier", "newProductCatalogName", "newProductCatalogBangla", "newSettingProductType", "newSettingUnit"]) {
     const tag = html.split("\n").find((line) => line.includes('id="' + id + '"')) ?? "";
     assert.match(tag, /aria-label=/, "missing accessible label for " + id);
   }
@@ -109,7 +109,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261208-product-catalog-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261208-unified-product-catalog-v1'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -267,7 +267,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261208-product-catalog-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261208-unified-product-catalog-v1'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -495,8 +495,44 @@ test("Purchase Form hides Category and Type and reads classification from the Pr
   assert.match(app, /function renderProductCatalogSettings\(\)/);
   assert.match(app, /function ensureProductCatalogEntry\(/);
   assert.match(app, /function defaultPurchaseLine\(product=''\)[\s\S]*?category:'Uncategorised',productType:'Other'/);
-  assert.match(app, /line\.category=String\(defaults\?\.category\|\|'Uncategorised'\)/);
+  assert.match(app, /line\.category=String\(defaults\?\.category\|\|'Other'\)/);
   assert.match(app, /productMasterDefaults\(l\.product\)\|\|\{\}/);
+});
+test("Product List and Product Dictionary are combined into one bilingual Product Catalogue", () => {
+  assert.match(html, /summary>Product Catalogue<\/summary>/);
+  assert.doesNotMatch(html, /Product Dictionary · English \/ বাংলা/);
+  assert.doesNotMatch(html, /id="productDictionaryList"|id="addProductDictionaryForm"|id="productDictionarySearch"/);
+  assert.match(html, /id="newProductCatalogName"/);
+  assert.match(html, /id="newProductCatalogBangla"/);
+  assert.match(html, /id="newProductCatalogCategory"/);
+  assert.match(html, /id="newProductCatalogType"/);
+  assert.match(html, /id="newProductCatalogMeal"/);
+  assert.match(app, /function renderProductDictionary\(\)\{renderProductCatalogSettings\(\)\}/);
+  assert.match(app, /function syncProductCatalogEntry\(entry\)/);
+  assert.match(app, /function normalizeUnifiedProductCatalog\(\)/);
+  assert.match(app, /normalizePurchaseBillNumbers\(\);[\s\S]*?normalizeUnifiedProductCatalog\(\);/);
+  assert.match(app, /db\.settings\.productCatalogueUnifiedV1=true/);
+  assert.match(app, /data-product-catalog-bangla/);
+  assert.match(app, /data-product-catalog-meal/);
+});
+test("Default product categories and types are assigned automatically", () => {
+  assert.match(app, /const DEFAULT_PRODUCT_CATEGORIES=\[/);
+  assert.match(app, /const DEFAULT_PRODUCT_TYPES=\[/);
+  assert.match(app, /function defaultProductClassification\(english,bangla=''\)/);
+  assert.match(app, /category:'Staples',productType:'Grains & Flour',meal:true/);
+  assert.match(app, /category:'Vegetables',productType:'Vegetables',meal:true/);
+  assert.match(app, /category:'Household',productType:'Cleaning Supplies',meal:false/);
+  assert.match(app, /category:'Assets',productType:'Assets',meal:false/);
+  assert.match(app, /const savedCategory=legacyCategory&&\(!firstUnifiedMigration/);
+  assert.match(app, /const historyFor=product=>/);
+  assert.match(app, /normalizePurchaseBillNumbers\(\);[\s\S]*?normalizeUnifiedProductCatalog\(\);/);
+});
+test("Meals defaults follow product classification and preserve saved user choices", () => {
+  assert.match(app, /const updateMealDefault=\(\)=>\{[\s\S]*?productDictionaryMatch\(english\)\|\|productDictionaryMatch\(bangla\)/);
+  assert.match(app, /meal:typeof item\?\.meal==='boolean'\?item\.meal:defaults\.meal/);
+  assert.match(app, /firstUnifiedMigration&&db\.settings\.mealDictionaryDefaultsApplied===true&&storedMeal===true&&guessed\.meal===false\?false:storedMeal/);
+  assert.match(app, /current\.meal=!!row\.querySelector\('\[data-product-catalog-meal\]'\)\?\.checked/);
+  assert.match(app, /db\.settings\.productCatalogueUnifiedV1=true/);
 });
 test("Reports use Product List Category and Type and Bazar List exports include both fields", () => {
   assert.match(app, /productMasterDefaults\(l\.product\)\?\.productType\|\|l\.productType/);
@@ -571,5 +607,5 @@ test("Budget Hub assets and service worker cache versions match", () => {
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261208-product-catalog-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261208-unified-product-catalog-v1'\)/);
 });

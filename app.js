@@ -12,16 +12,46 @@ function normalizeSideMenuOrder(value){
 }
 const DEFAULT_PRODUCT_DICTIONARY=[{"english":"Rice","bangla":"চাল"},{"english":"Miniket Rice","bangla":"মিনিকেট চাল"},{"english":"Nazirshail Rice","bangla":"নাজিরশাইল চাল"},{"english":"Basmati Rice","bangla":"বাসমতী চাল"},{"english":"Brown Rice","bangla":"লাল চাল"},{"english":"Flattened Rice (Chira)","bangla":"চিড়া"},{"english":"Puffed Rice (Muri)","bangla":"মুড়ি"},{"english":"Wheat Flour (Atta)","bangla":"আটা"},{"english":"All-purpose Flour (Maida)","bangla":"ময়দা"},{"english":"Semolina (Suji)","bangla":"সুজি"},{"english":"Vermicelli (Shemai)","bangla":"সেমাই"},{"english":"Lentils (Dal)","bangla":"ডাল"},{"english":"Red Lentils (Masoor Dal)","bangla":"মসুর ডাল"},{"english":"Yellow Split Peas (Moong Dal)","bangla":"মুগ ডাল"},{"english":"Chickpeas (Chhola)","bangla":"ছোলা"},{"english":"Black Gram (Mashkalai Dal)","bangla":"মাষকলাই ডাল"},{"english":"Peas","bangla":"মটরশুঁটি"},{"english":"Soybean Oil","bangla":"সয়াবিন তেল"},{"english":"Mustard Oil","bangla":"সরিষার তেল"},{"english":"Palm Oil","bangla":"পাম তেল"},{"english":"Ghee","bangla":"ঘি"},{"english":"Salt","bangla":"লবণ"},{"english":"Sugar","bangla":"চিনি"},{"english":"Jaggery","bangla":"গুড়"},{"english":"Tea","bangla":"চা"},{"english":"Coffee","bangla":"কফি"},{"english":"Milk","bangla":"দুধ"},{"english":"Powdered Milk","bangla":"গুঁড়া দুধ"},{"english":"Yogurt","bangla":"দই"},{"english":"Butter","bangla":"মাখন"},{"english":"Cheese","bangla":"পনির"},{"english":"Eggs","bangla":"ডিম"},{"english":"Chicken","bangla":"মুরগি"},{"english":"Beef","bangla":"গরুর মাংস"},{"english":"Mutton","bangla":"খাসির মাংস"},{"english":"Fish","bangla":"মাছ"},{"english":"Hilsa Fish","bangla":"ইলিশ মাছ"},{"english":"Rohu Fish","bangla":"রুই মাছ"},{"english":"Tilapia Fish","bangla":"তেলাপিয়া মাছ"},{"english":"Prawns","bangla":"চিংড়ি"},{"english":"Dried Fish","bangla":"শুঁটকি"},{"english":"Potato","bangla":"আলু"},{"english":"Onion","bangla":"পেঁয়াজ"},{"english":"Garlic","bangla":"রসুন"},{"english":"Ginger","bangla":"আদা"},{"english":"Tomato","bangla":"টমেটো"},{"english":"Green Chilli","bangla":"কাঁচা মরিচ"},{"english":"Red Chilli Powder","bangla":"মরিচ গুঁড়া"},{"english":"Turmeric Powder","bangla":"হলুদ গুঁড়া"},{"english":"Cumin","bangla":"জিরা"},{"english":"Coriander","bangla":"ধনিয়া"},{"english":"Cinnamon","bangla":"দারুচিনি"},{"english":"Cardamom","bangla":"এলাচ"},{"english":"Cloves","bangla":"লবঙ্গ"},{"english":"Bay Leaf","bangla":"তেজপাতা"},{"english":"Black Pepper","bangla":"গোলমরিচ"},{"english":"Brinjal (Eggplant)","bangla":"বেগুন"},{"english":"Cucumber","bangla":"শসা"},{"english":"Carrot","bangla":"গাজর"},{"english":"Cauliflower","bangla":"ফুলকপি"},{"english":"Cabbage","bangla":"বাঁধাকপি"},{"english":"Pumpkin","bangla":"মিষ্টি কুমড়া"},{"english":"Bottle Gourd","bangla":"লাউ"},{"english":"Spinach","bangla":"পালং শাক"},{"english":"Red Amaranth","bangla":"লাল শাক"},{"english":"Coriander Leaves","bangla":"ধনেপাতা"},{"english":"Lemon","bangla":"লেবু"},{"english":"Green Banana","bangla":"কাঁচা কলা"},{"english":"Banana","bangla":"কলা"},{"english":"Mango","bangla":"আম"},{"english":"Jackfruit","bangla":"কাঁঠাল"},{"english":"Apple","bangla":"আপেল"},{"english":"Orange","bangla":"কমলা"},{"english":"Papaya","bangla":"পেঁপে"},{"english":"Bread","bangla":"পাউরুটি"},{"english":"Biscuits","bangla":"বিস্কুট"},{"english":"Noodles","bangla":"নুডলস"},{"english":"Pasta","bangla":"পাস্তা"},{"english":"Tomato Sauce","bangla":"টমেটো সস"},{"english":"Chips","bangla":"চিপস"},{"english":"Dates","bangla":"খেজুর"},{"english":"Peanuts","bangla":"চিনাবাদাম"},{"english":"Bathing Soap","bangla":"গোসলের সাবান"},{"english":"Laundry Detergent","bangla":"কাপড় কাচার ডিটারজেন্ট"},{"english":"Dishwashing Liquid","bangla":"বাসন ধোয়ার তরল"},{"english":"Dishwashing Bar","bangla":"বাসন ধোয়ার সাবান"},{"english":"Shampoo","bangla":"শ্যাম্পু"},{"english":"Toothpaste","bangla":"টুথপেস্ট"},{"english":"Toothbrush","bangla":"টুথব্রাশ"},{"english":"Tissue Paper","bangla":"টিস্যু পেপার"},{"english":"Toilet Cleaner","bangla":"টয়লেট ক্লিনার"},{"english":"Floor Cleaner","bangla":"মেঝে পরিষ্কারের তরল"},{"english":"Phenyl","bangla":"ফিনাইল"},{"english":"Drinking Water","bangla":"পানীয় জল"},{"english":"LPG Gas","bangla":"এলপিজি গ্যাস"},{"english":"Matchbox","bangla":"দেশলাই"},{"english":"Mosquito Coil","bangla":"মশার কয়েল"},{"english":"Light Bulb","bangla":"বৈদ্যুতিক বাল্ব"},{"english":"Battery","bangla":"ব্যাটারি"},{"english":"Candle","bangla":"মোমবাতি"},{"english":"Baby Diaper","bangla":"শিশুর ডায়াপার"},{"english":"Sanitary Napkin","bangla":"স্যানিটারি ন্যাপকিন"},{"english":"Garbage Bag","bangla":"ময়লার ব্যাগ"}];
 function normalizeProductIdentity(value){return String(value??'').normalize('NFC').replace(/\s+/g,' ').trim()}
+const DEFAULT_PRODUCT_CATEGORIES=['Staples','Vegetables','Fruits','Fish & Meat','Dairy & Bakery','Beverages','Spices & Condiments','Household','Personal Care','Health & Medicine','Baby Care','Education & Stationery','Clothing','Utilities','Assets','Fixed Ex.','Other','Uncategorised'];
+const DEFAULT_PRODUCT_TYPES=['Grains & Flour','Pulses & Legumes','Cooking Oils & Fats','Spices & Seasonings','Vegetables','Fruits','Fish & Seafood','Meat & Eggs','Dairy','Bakery & Snacks','Beverages','Cleaning Supplies','Personal Care','Health & Medicine','Baby Care','Sanitary Care','Fuel & Utilities','Household Supplies','Stationery','Clothing','Assets','Other'];
+function defaultProductClassification(english,bangla=''){
+ const name=(normalizeProductIdentity(english)+' '+normalizeProductIdentity(bangla)).toLocaleLowerCase();
+ const has=pattern=>pattern.test(name);
+ if(has(/\b(diaper|baby wipe|baby formula)\b|ডায়াপার|ডায়াপার|শিশুর/))return {category:'Baby Care',productType:'Baby Care',meal:false};
+ if(has(/\b(sanitary napkin|sanitary pad|menstrual|period pad)\b|স্যানিটারি ন্যাপকিন/))return {category:'Personal Care',productType:'Sanitary Care',meal:false};
+ if(has(/\b(paracetamol|medicine|tablet|capsule|syrup|antacid|bandage|antiseptic)\b|ওষুধ|ঔষধ/))return {category:'Health & Medicine',productType:'Health & Medicine',meal:false};
+ if(has(/\b(fridge|refrigerator|air conditioner|washing machine|computer|laptop|furniture|table|chair|bed|almirah|wardrobe|ceiling fan|television)\b|ফ্রিজ|আলমারি|আসবাব/))return {category:'Assets',productType:'Assets',meal:false};
+ if(has(/\b(lpg gas|cooking gas|gas cylinder|electricity|water bill|utility)\b|এলপিজি|গ্যাস/))return {category:'Utilities',productType:'Fuel & Utilities',meal:false};
+ if(has(/\b(laundry detergent|dishwashing|toilet cleaner|floor cleaner|phenyl|bleach|detergent|cleaner|cleaning liquid)\b|ডিটারজেন্ট|ক্লিনার|ফিনাইল/))return {category:'Household',productType:'Cleaning Supplies',meal:false};
+ if(has(/\b(bathing soap|shampoo|toothpaste|toothbrush|tissue paper|face wash|lotion|deodorant)\b|শ্যাম্পু|টুথপেস্ট|টুথব্রাশ|সাবান|টিস্যু/))return {category:'Personal Care',productType:'Personal Care',meal:false};
+ if(has(/\b(matchbox|mosquito coil|light bulb|battery|candle|garbage bag|dustbin|plastic bucket)\b|দেশলাই|কয়েল|কয়েল|বাল্ব|ব্যাটারি|মোমবাতি|ময়লার ব্যাগ/))return {category:'Household',productType:'Household Supplies',meal:false};
+ if(has(/\b(notebook|exercise book|pen|pencil|eraser|school bag|stationery|paper)\b|খাতা|কলম|পেন্সিল/))return {category:'Education & Stationery',productType:'Stationery',meal:false};
+ if(has(/\b(shirt|trouser|pants|clothing|dress|saree|lungi|shoe|sandal|sock)\b|শার্ট|পোশাক|জুতা|স্যান্ডেল/))return {category:'Clothing',productType:'Clothing',meal:false};
+ if(has(/\b(rice|chira|muri|wheat flour|atta|maida|semolina|suji|vermicelli|shemai)\b|চাল|চিড়া|মুড়ি|আটা|ময়দা|সুজি|সেমাই/))return {category:'Staples',productType:'Grains & Flour',meal:true};
+ if(has(/\b(lentil|dal|chickpea|chhola|black gram|mashkalai|moong|split pea|peas)\b|ডাল|ছোলা|মটরশুঁটি/))return {category:'Staples',productType:'Pulses & Legumes',meal:true};
+ if(has(/\b(soybean oil|mustard oil|palm oil|cooking oil|ghee)\b|সয়াবিন তেল|সরিষার তেল|পাম তেল|ঘি/))return {category:'Staples',productType:'Cooking Oils & Fats',meal:true};
+ if(has(/\b(coriander leaves)\b|ধনেপাতা/))return {category:'Vegetables',productType:'Vegetables',meal:true};
+ if(has(/\b(salt|sugar|jaggery|red chilli powder|turmeric powder|cumin|coriander|cinnamon|cardamom|cloves|bay leaf|black pepper)\b|লবণ|চিনি|গুড়|মরিচ গুঁড়া|হলুদ গুঁড়া|জিরা|ধনিয়া|দারুচিনি|এলাচ|লবঙ্গ|তেজপাতা|গোলমরিচ/))return {category:'Spices & Condiments',productType:'Spices & Seasonings',meal:true};
+ if(has(/\b(tea|coffee|drinking water|soft drink|juice)\b|চা|কফি|পানীয় জল/))return {category:'Beverages',productType:'Beverages',meal:true};
+ if(has(/\b(milk|powdered milk|yogurt|butter|cheese)\b|দুধ|দই|মাখন|পনির/))return {category:'Dairy & Bakery',productType:'Dairy',meal:true};
+ if(has(/\b(chicken|beef|mutton|egg|eggs)\b|মুরগি|গরুর মাংস|খাসির মাংস|ডিম/))return {category:'Fish & Meat',productType:'Meat & Eggs',meal:true};
+ if(has(/\b(fish|hilsa|rohu|tilapia|prawn|shrimp|dried fish)\b|মাছ|ইলিশ|রুই|তেলাপিয়া|চিংড়ি|শুঁটকি/))return {category:'Fish & Meat',productType:'Fish & Seafood',meal:true};
+ if(has(/\b(potato|onion|garlic|ginger|tomato|green chilli|brinjal|eggplant|cucumber|carrot|cauliflower|cabbage|pumpkin|bottle gourd|spinach|amaranth|coriander leaves|lemon|green banana)\b|আলু|পেঁয়াজ|রসুন|আদা|টমেটো|মরিচ|বেগুন|শসা|গাজর|ফুলকপি|বাঁধাকপি|কুমড়া|লাউ|শাক|ধনেপাতা|লেবু|কাঁচা কলা/))return {category:'Vegetables',productType:'Vegetables',meal:true};
+ if(has(/\b(banana|mango|jackfruit|apple|orange|papaya|dates|grapes|guava|watermelon)\b|কলা|আম|কাঁঠাল|আপেল|কমলা|পেঁপে|খেজুর/))return {category:'Fruits',productType:'Fruits',meal:true};
+ if(has(/\b(bread|biscuits|noodles|pasta|tomato sauce|chips|peanuts)\b|পাউরুটি|বিস্কুট|নুডলস|পাস্তা|সস|চিপস|চিনাবাদাম/))return {category:'Dairy & Bakery',productType:'Bakery & Snacks',meal:true};
+ return {category:'Other',productType:'Other',meal:false};
+}
 function normalizeProductDictionary(entries){
  const source=Array.isArray(entries)?entries:DEFAULT_PRODUCT_DICTIONARY;
  const seen=new Set();
  return source.map(item=>{
   const english=normalizeProductIdentity(item?.english??item?.en??''),bangla=normalizeProductIdentity(item?.bangla??item?.bn??'');
   const aliases=Array.isArray(item?.aliases)?item.aliases.map(normalizeProductIdentity).filter(Boolean):[];
+  const defaults=defaultProductClassification(english,bangla);
   if(english.toLocaleLowerCase()==='coriander leaves')aliases.push('ধনিয়া পাতা','ধনিয়া পাতা');
-  return {english,bangla,aliases:[...new Map(aliases.map(alias=>[productMasterKey(alias),alias])).values()],meal:item?.meal!==false};
+  return {english,bangla,aliases:[...new Map(aliases.map(alias=>[productMasterKey(alias),alias])).values()],meal:typeof item?.meal==='boolean'?item.meal:defaults.meal,category:normalizeProductIdentity(item?.category||defaults.category),productType:normalizeProductIdentity(item?.productType||item?.type||defaults.productType)};
  }).filter(item=>{
-  if(!item.english||!item.bangla)return false;
+  if(!item.english)return false;
   const key=productMasterKey(item.english);if(seen.has(key))return false;seen.add(key);return true;
  });
 }
@@ -36,12 +66,14 @@ db.quickActions=Array.isArray(db.quickActions)?db.quickActions:[];
 db.purchaseCategories=Array.isArray(db.purchaseCategories)&&db.purchaseCategories.length?db.purchaseCategories:['Assets','Staples','Fixed Ex.'];
 db.productTypes=Array.isArray(db.productTypes)&&db.productTypes.length?db.productTypes:['Food & Grocery','Medicine','Household','Personal Care','Clothing','Education','Utilities','Other'];
 db.productTypes=[...new Map(db.productTypes.map(n=>[String(n||'').trim().toLocaleLowerCase(),String(n||'').trim()]).filter(([key,value])=>key&&value))].map(([key,value])=>value);
+DEFAULT_PRODUCT_CATEGORIES.forEach(name=>{if(!db.purchaseCategories.some(value=>productMasterKey(value)===productMasterKey(name)))db.purchaseCategories.push(name)});
+DEFAULT_PRODUCT_TYPES.forEach(name=>{if(!db.productTypes.some(value=>productMasterKey(value)===productMasterKey(name)))db.productTypes.push(name)});
 db.settings=db.settings&&typeof db.settings==='object'?db.settings:{};
 db.settings.notificationPreferences={dailyQuest:true,expenseDue:true,incomeDue:true,loanGiven:true,loanTaken:true,enabled:false,...(db.settings.notificationPreferences&&typeof db.settings.notificationPreferences==='object'?db.settings.notificationPreferences:{})};
 if(!/^#[0-9a-f]{6}$/i.test(String(db.settings.themeColor||'')))db.settings.themeColor='#263b5c';if(!/^#[0-9a-f]{6}$/i.test(String(db.settings.backgroundColor||'')))db.settings.backgroundColor='#f3f5f9';if(!/^#[0-9a-f]{6}$/i.test(String(db.settings.sideMenuColor||'')))db.settings.sideMenuColor='#111d30';if(!/^#[0-9a-f]{6}$/i.test(String(db.settings.topBarColor||'')))db.settings.topBarColor='#101827';if(!/^#[0-9a-f]{6}$/i.test(String(db.settings.quickButtonColor||'')))db.settings.quickButtonColor='#ee7d2f';
 if(!/^#[0-9a-f]{6}$/i.test(String(db.settings.quickButtonColor||'')))db.settings.quickButtonColor='#ee7d2f';
 if(typeof db.settings.quickButtonVibration!=='boolean')db.settings.quickButtonVibration=true;
-db.productDictionary=normalizeProductDictionary(db.productDictionary);if(!db.settings.mealDictionaryDefaultsApplied){db.productDictionary.forEach(item=>item.meal=true);db.settings.mealDictionaryDefaultsApplied=true;}
+db.productDictionary=normalizeProductDictionary(db.productDictionary);db.settings.mealDictionaryDefaultsApplied=true;
 if(typeof db.settings.requireSupplierForDuePurchase!=='boolean')db.settings.requireSupplierForDuePurchase=true;if(typeof db.settings.allowPurchaseBillEdits!=='boolean')db.settings.allowPurchaseBillEdits=true;if(typeof db.settings.bankCreditOption!=='boolean')db.settings.bankCreditOption=false;
 db.units=Array.isArray(db.units)&&db.units.length?db.units:['pcs','kg','g','litre','ml','hour','day','packet','box','trip','month'];
 db.units=[...new Map(db.units.map(n=>[String(n||'').trim().toLocaleLowerCase(),String(n||'').trim()]).filter(([key,value])=>key&&value))].map(([key,value])=>value);
@@ -245,17 +277,32 @@ function resolvePurchaseProductName(value){
  return existing||raw;
 }
 function productMasterDefaults(value){
- const key=productMasterKey(resolvePurchaseProductName(value));return key?db.productDefaults[key]||null:null;
+ const key=productMasterKey(resolvePurchaseProductName(value));if(!key)return null;
+ const dictionary=productDictionaryMatch(value),legacy=db.productDefaults[key]||{};
+ return {product:dictionary?.english||legacy.product||resolvePurchaseProductName(value),category:String(dictionary?.category||legacy.category||'Other'),productType:String(dictionary?.productType||legacy.productType||'Other'),meal:dictionary?.meal!==false,bangla:String(dictionary?.bangla||'')};
 }
-function ensureProductCatalogEntry(value,category='Uncategorised',productType='Other'){
- const product=resolvePurchaseProductName(value),key=productMasterKey(product);if(!key)return null;
- let existing=db.productDefaults[key];
+function syncProductCatalogEntry(entry){
+ if(!entry?.english)return null;
+ const product=normalizeProductIdentity(entry.english),key=productMasterKey(product);if(!key)return null;
+ entry.english=product;entry.bangla=normalizeProductIdentity(entry.bangla||'');
+ entry.category=String(entry.category||'Other');entry.productType=String(entry.productType||'Other');entry.meal=entry.meal!==false;
+ if(!Array.isArray(entry.aliases))entry.aliases=[];
  if(!db.productNames.some(name=>productMasterKey(name)===key))db.productNames.push(product);
- if(!existing){
-  existing={product,category:String(category||'Uncategorised').trim()||'Uncategorised',productType:String(productType||'Other').trim()||'Other',updatedAt:today()};
-  db.productDefaults[key]=existing;
+ else db.productNames=db.productNames.map(name=>productMasterKey(name)===key?product:name);
+ db.productDefaults[key]={...(db.productDefaults[key]||{}),product,category:entry.category,productType:entry.productType,updatedAt:today()};
+ return db.productDefaults[key];
+}
+function ensureProductCatalogEntry(value,category='',productType=''){
+ const product=resolvePurchaseProductName(value),key=productMasterKey(product);if(!key)return null;
+ let entry=db.productDictionary.find(item=>productMasterKey(item.english)===key);
+ if(!entry){
+  const defaults=defaultProductClassification(product);
+  entry={english:product,bangla:'',aliases:[],meal:defaults.meal,category:category||defaults.category,productType:productType||defaults.productType};
+  db.productDictionary.push(entry);
  }
- return existing;
+ if(category)entry.category=String(category);
+ if(productType)entry.productType=String(productType);
+ return syncProductCatalogEntry(entry);
 }
 function latestPurchaseRateForProduct(value,unit){
  const key=productMasterKey(resolvePurchaseProductName(value));if(!key)return null;
@@ -300,13 +347,15 @@ function updateProductLastRatePopup(input,index){
 }
 function rememberPurchaseProductDefaults(lines){
  lines.forEach(line=>{
-  const product=resolvePurchaseProductName(line.product),key=productMasterKey(product);
-  if(!key)return;
-  const existing=db.productDefaults[key];
-  if(!existing)ensureProductCatalogEntry(product,line.category||'Uncategorised',line.productType||'Other');
-  else if(!db.productNames.some(name=>productMasterKey(name)===key))db.productNames.push(product);
+  const product=resolvePurchaseProductName(line.product),key=productMasterKey(product);if(!key)return;
+  let entry=db.productDictionary.find(item=>productMasterKey(item.english)===key);
+  if(!entry){const defaults=defaultProductClassification(product);entry={english:product,bangla:'',aliases:[],meal:defaults.meal,category:defaults.category,productType:defaults.productType};db.productDictionary.push(entry)}
+  const category=String(line.category||''),productType=String(line.productType||'');
+  if(category&&category!=='Uncategorised')entry.category=category;
+  if(productType&&productType!=='Other')entry.productType=productType;
+  syncProductCatalogEntry(entry);
  });
- db.productNames=[...new Map(db.productNames.map(name=>[productMasterKey(name),String(name||'').trim()]).filter(([key,name])=>key&&name))].map(([,name])=>name);
+ db.productNames=[...new Map(db.productDictionary.map(item=>[productMasterKey(item.english),String(item.english||'').trim()]).filter(([key,name])=>key&&name))].map(([,name])=>name);
 }
 (function seedProductMasterDefaults(){
  const bills=[...db.purchaseBills].sort((x,y)=>String(y.date||'').localeCompare(String(x.date||'')));
@@ -316,24 +365,63 @@ function rememberPurchaseProductDefaults(lines){
   db.productDefaults[key]={product,category:String(line.category||bill.category||db.purchaseCategories[0]||'Staples'),productType:String(line.productType||'Other'),updatedAt:String(bill.date||'')};
  }));
 })();
-(function normalizeProductCatalog(){
- if(!db.purchaseCategories.some(name=>productMasterKey(name)==='uncategorised'))db.purchaseCategories.push('Uncategorised');
- if(!db.productTypes.some(name=>productMasterKey(name)==='other'))db.productTypes.push('Other');
- db.bazarLists.forEach(list=>(list.items||[]).forEach(item=>{
-  const product=resolvePurchaseProductName(item.product),key=productMasterKey(product);
-  if(key&&!db.productNames.some(name=>productMasterKey(name)===key))db.productNames.push(product);
- }));
- db.productNames=[...new Map(db.productNames.map(name=>{const product=resolvePurchaseProductName(name),key=productMasterKey(product);return [key,product]}).filter(([key,product])=>key&&product))].map(([,product])=>product);
- db.productNames.forEach(product=>{
-  const key=productMasterKey(product);if(!key)return;
-  const existing=db.productDefaults[key]||{};
-  const category=String(existing.category||'Uncategorised').trim()||'Uncategorised';
-  const productType=String(existing.productType||existing.type||'Other').trim()||'Other';
-  if(!db.purchaseCategories.some(name=>productMasterKey(name)===productMasterKey(category)))db.purchaseCategories.push(category);
-  if(!db.productTypes.some(name=>productMasterKey(name)===productMasterKey(productType)))db.productTypes.push(productType);
-  db.productDefaults[key]={...existing,product:String(existing.product||product),category,productType,updatedAt:String(existing.updatedAt||'')};
+function normalizeUnifiedProductCatalog(){
+ const firstUnifiedMigration=db.settings.productCatalogueUnifiedV1!==true;
+ DEFAULT_PRODUCT_CATEGORIES.forEach(name=>{if(!db.purchaseCategories.some(value=>productMasterKey(value)===productMasterKey(name)))db.purchaseCategories.push(name)});
+ DEFAULT_PRODUCT_TYPES.forEach(name=>{if(!db.productTypes.some(value=>productMasterKey(value)===productMasterKey(name)))db.productTypes.push(name)});
+ const names=[...(Array.isArray(db.productNames)?db.productNames:[])];
+ db.purchaseBills.forEach(bill=>(bill.lines||[]).forEach(line=>{if(line?.product)names.push(line.product)}));
+ db.bazarLists.forEach(list=>(list.items||[]).forEach(item=>{if(item?.product)names.push(item.product)}));
+ db.productions.forEach(item=>{if(item?.product)names.push(item.product);(item?.inputs||[]).forEach(line=>{if(line?.product)names.push(line.product)})});
+ db.incomes.forEach(item=>(item.salesMemo?.items||[]).forEach(line=>{if(line?.product)names.push(line.product)}));
+ const merged=new Map();
+ db.productDictionary.forEach(item=>merged.set(productMasterKey(item.english),{...item}));
+ names.forEach(raw=>{
+  const match=productDictionaryMatch(raw),product=match?.english||resolvePurchaseProductName(raw),key=productMasterKey(product);if(!key)return;
+  if(!merged.has(key)){
+   const guessed=defaultProductClassification(product,match?.bangla||''),legacy=db.productDefaults[key]||{};
+   const legacyCategory=String(legacy.category||'').trim(),legacyType=String(legacy.productType||'').trim();
+   const category=legacyCategory&&(!firstUnifiedMigration||productMasterKey(legacyCategory)!=='uncategorised')?legacyCategory:guessed.category;
+   const productType=legacyType&&(!firstUnifiedMigration||productMasterKey(legacyType)!=='other')?legacyType:guessed.productType;
+   merged.set(key,{english:product,bangla:'',aliases:[],meal:guessed.meal,category,productType});
+  }
  });
-})();
+ const historyFor=product=>{
+  let category='',productType='';
+  const bills=[...db.purchaseBills].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+  for(const bill of bills){
+   for(const line of (bill.lines||[])){
+    if(productMasterKey(resolvePurchaseProductName(line.product))!==productMasterKey(product))continue;
+    const candidateCategory=String(line.category||bill.category||'').trim(),candidateType=String(line.productType||'').trim();
+    if(!category&&candidateCategory&&productMasterKey(candidateCategory)!=='uncategorised')category=candidateCategory;
+    if(!productType&&candidateType&&productMasterKey(candidateType)!=='other')productType=candidateType;
+    if(category&&productType)break;
+   }
+   if(category&&productType)break;
+  }
+  return {category,productType};
+ };
+ db.productDictionary=[...merged.values()].map(item=>{
+  const key=productMasterKey(item.english),legacy=db.productDefaults[key]||{},history=historyFor(item.english),guessed=defaultProductClassification(item.english,item.bangla);
+  const legacyCategory=String(legacy.category||'').trim(),legacyType=String(legacy.productType||'').trim();
+  const savedCategory=legacyCategory&&(!firstUnifiedMigration||productMasterKey(legacyCategory)!=='uncategorised')?legacyCategory:'';
+  const savedType=legacyType&&(!firstUnifiedMigration||productMasterKey(legacyType)!=='other')?legacyType:'';
+  const category=String(savedCategory||history.category||item.category||guessed.category||'Other');
+  const productType=String(savedType||history.productType||item.productType||guessed.productType||'Other');
+  const storedMeal=typeof item.meal==='boolean'?item.meal:guessed.meal;
+  // Older versions defaulted every dictionary item to Meals. On first unified migration,
+  // correct obvious non-food items to their classifier default while preserving explicit false.
+  const meal=firstUnifiedMigration&&db.settings.mealDictionaryDefaultsApplied===true&&storedMeal===true&&guessed.meal===false?false:storedMeal;
+  const entry={...item,category,productType,meal};
+  if(!db.purchaseCategories.some(value=>productMasterKey(value)===productMasterKey(category)))db.purchaseCategories.push(category);
+  if(!db.productTypes.some(value=>productMasterKey(value)===productMasterKey(productType)))db.productTypes.push(productType);
+  db.productDefaults[key]={...legacy,product:entry.english,category,productType,updatedAt:String(legacy.updatedAt||'')};
+  return entry;
+ }).sort((x,y)=>x.english.localeCompare(y.english,undefined,{sensitivity:'base'}));
+ db.productNames=db.productDictionary.map(item=>item.english);
+ db.settings.productCatalogueUnifiedV1=true;
+}
+normalizeUnifiedProductCatalog();
 db.supplierPayments.forEach(p=>{if(p.supplier&&!db.suppliers.includes(p.supplier))db.suppliers.push(p.supplier)});
 if(db.profile.name&&!db.familyMembers.some(n=>n.toLocaleLowerCase()===db.profile.name.toLocaleLowerCase()))db.familyMembers.unshift(db.profile.name);
 db.memberProfiles=db.memberProfiles&&typeof db.memberProfiles==='object'&&!Array.isArray(db.memberProfiles)?db.memberProfiles:{};
@@ -943,7 +1031,7 @@ function setTab(t,options={}){
    activateReportSection('members');
   }
  }
- if(t==='settings'){renderPurchaseCategorySettings();renderMasterLists();renderProductCatalogSettings();renderProductDictionary();renderMealPersonDates();renderNotificationSettings();$('quickButtonColorInput').value=db.settings.quickButtonColor||'#ee7d2f';$('quickButtonColorValue').textContent=(db.settings.quickButtonColor||'#ee7d2f').toUpperCase();if($('quickButtonVibration'))$('quickButtonVibration').checked=db.settings.quickButtonVibration!==false;if($('overviewSortingEnabled'))$('overviewSortingEnabled').checked=db.settings.overviewSortingEnabled!==false;$('requireSupplierForDuePurchase').checked=db.settings.requireSupplierForDuePurchase!==false;$('allowPurchaseBillEdits').checked=db.settings.allowPurchaseBillEdits!==false;$('bankCreditOption').checked=db.settings.bankCreditOption===true;fillQuickActionOptions($('quickActionIncomeType')?.value||'', $('quickActionIncomeBy')?.value||'');renderQuickMemberOptions(quickSelectedMembers());updateQuickActionTypeFields();renderQuickActionManager();}
+ if(t==='settings'){renderPurchaseCategorySettings();renderMasterLists();renderProductCatalogSettings();renderMealPersonDates();renderNotificationSettings();$('quickButtonColorInput').value=db.settings.quickButtonColor||'#ee7d2f';$('quickButtonColorValue').textContent=(db.settings.quickButtonColor||'#ee7d2f').toUpperCase();if($('quickButtonVibration'))$('quickButtonVibration').checked=db.settings.quickButtonVibration!==false;if($('overviewSortingEnabled'))$('overviewSortingEnabled').checked=db.settings.overviewSortingEnabled!==false;$('requireSupplierForDuePurchase').checked=db.settings.requireSupplierForDuePurchase!==false;$('allowPurchaseBillEdits').checked=db.settings.allowPurchaseBillEdits!==false;$('bankCreditOption').checked=db.settings.bankCreditOption===true;fillQuickActionOptions($('quickActionIncomeType')?.value||'', $('quickActionIncomeBy')?.value||'');renderQuickMemberOptions(quickSelectedMembers());updateQuickActionTypeFields();renderQuickActionManager();}
  if(t==='payExpenseDue')renderExpenseDueList();
  if(t==='loans'){if(!$('loanDate').value)$('loanDate').value=today();renderLoans();}
  if(t==='quickExpenses'){renderQuickMemberOptions(quickSelectedMembers());fillQuickActionOptions($('quickActionIncomeType')?.value||'', $('quickActionIncomeBy')?.value||'');renderQuickActions();}
@@ -1088,30 +1176,7 @@ $('addIncomePersonForm').onsubmit=e=>{
 };
 function localSaveOnly(){localStorage.setItem('dayquest_v1',JSON.stringify(db));refreshDayQuestAfterSave();notifySaveButtonSuccess();return true}
 
-function renderProductDictionary(){
- db.productDictionary.sort((x,y)=>x.english.localeCompare(y.english,undefined,{sensitivity:'base'}));
- const list=$('productDictionaryList');if(!list)return;
- const query=String($('productDictionarySearch')?.value||'').trim().toLocaleLowerCase();
- const rows=db.productDictionary.filter(item=>!query||item.english.toLocaleLowerCase().includes(query)||item.bangla.toLocaleLowerCase().includes(query));
- list.innerHTML=rows.map(item=>{
-  const index=db.productDictionary.indexOf(item);
-  return `<div class="product-dictionary-row"><label>English <input data-dictionary-english value="${esc(item.english)}" maxlength="80"></label><label>বাংলা <input data-dictionary-bangla value="${esc(item.bangla)}" maxlength="80" lang="bn"></label><label class="dictionary-meal-check"><input type="checkbox" data-dictionary-meal ${item.meal?'checked':''}> Meals</label><div class="product-dictionary-actions"><button type="button" class="edit-btn" data-dictionary-save="${index}">Save</button><button type="button" class="delete" data-dictionary-delete="${index}">×</button></div></div>`;
- }).join('')||empty('No dictionary matches. Add a new English and Bangla product above.');
- if($('productDictionaryCount'))$('productDictionaryCount').textContent=`${db.productDictionary.length} dictionary entries`;
- list.querySelectorAll('[data-dictionary-save]').forEach(button=>button.onclick=()=>{
-  const index=Number(button.dataset.dictionarySave),row=button.closest('.product-dictionary-row'),entry=db.productDictionary[index];if(!entry||!row)return;
-  const english=row.querySelector('[data-dictionary-english]').value.trim(),bangla=row.querySelector('[data-dictionary-bangla]').value.trim();
-  if(!english||!bangla){alert('Enter both the English and Bangla product names.');return}
-  if(db.productDictionary.some((item,i)=>i!==index&&item.english.toLocaleLowerCase()===english.toLocaleLowerCase())){alert('That English product name already exists.');return}
-  entry.english=english;entry.bangla=bangla;entry.meal=!!row.querySelector('[data-dictionary-meal]').checked;db.productDictionary=normalizeProductDictionary(db.productDictionary);
-  renderProductDictionary();renderProductNameSuggestions();save();
- });
- list.querySelectorAll('[data-dictionary-delete]').forEach(button=>button.onclick=async()=>{
-  const index=Number(button.dataset.dictionaryDelete),entry=db.productDictionary[index];if(!entry)return;
-  if(!await window.dayQuestConfirm(`Remove “${entry.english} / ${entry.bangla}” from the Product Dictionary? Saved purchase records will not be changed.`))return;
-  db.productDictionary.splice(index,1);renderProductDictionary();renderProductNameSuggestions();save();
- });
-}
+function renderProductDictionary(){renderProductCatalogSettings()}
 function productDictionaryMatch(value){
  const query=productMasterKey(value);if(!query)return null;
  return db.productDictionary.find(item=>productMasterKey(item.english)===query||productMasterKey(item.bangla)===query||(Array.isArray(item.aliases)&&item.aliases.some(alias=>productMasterKey(alias)===query)))||null;
@@ -1123,8 +1188,8 @@ function applyProductMasterToPurchaseLine(input,index){
  const line=purchaseLines[index];if(!line)return;
  const resolved=resolvePurchaseProductName(input.value);if(!resolved)return;
  line.product=resolved;input.value=resolved;
- const defaults=productMasterDefaults(resolved);
- line.category=String(defaults?.category||'Uncategorised');
+ const defaults=productMasterDefaults(resolved)||defaultProductClassification(resolved);
+ line.category=String(defaults?.category||'Other');
  line.productType=String(defaults?.productType||'Other');
  updateProductDictionaryMatch(input);updatePurchaseTotals();
 }
@@ -1147,21 +1212,35 @@ function defaultPurchaseLine(product=''){
 function addNewPurchaseProduct(index){
  const targetIndex=Number(index);if(!Number.isInteger(targetIndex)||targetIndex<0||!purchaseLines[targetIndex])return;
  const dialog=$('newProductEntryDialog'),form=$('newProductEntryForm');if(!dialog||!form)return;
- $('newProductEntryEnglish').value='';$('newProductEntryBangla').value='';$('newProductEntryMeal').checked=true;
+ $('newProductEntryEnglish').value='';$('newProductEntryBangla').value='';
+ const initial=defaultProductClassification('');$('newProductEntryMeal').checked=initial.meal;
+ let mealTouched=false;
+ $('newProductEntryMeal').onchange=()=>{mealTouched=true};
+ const updateMealDefault=()=>{
+  if(!mealTouched){
+   const english=$('newProductEntryEnglish').value,bangla=$('newProductEntryBangla').value;
+   const existing=productDictionaryMatch(english)||productDictionaryMatch(bangla);
+   const defaults=existing?{meal:existing.meal!==false}:defaultProductClassification(english,bangla);
+   $('newProductEntryMeal').checked=defaults.meal;
+  }
+ };
+ $('newProductEntryEnglish').oninput=updateMealDefault;$('newProductEntryBangla').oninput=updateMealDefault;
  form.onsubmit=event=>{
   event.preventDefault();
-  const name=$('newProductEntryEnglish').value.trim(),bangla=$('newProductEntryBangla').value.trim(),meal=$('newProductEntryMeal').checked;
+  const name=normalizeProductIdentity($('newProductEntryEnglish').value),bangla=normalizeProductIdentity($('newProductEntryBangla').value),meal=$('newProductEntryMeal').checked;
   if(!name){alert('Enter a product name.');return}
-  const existing=db.productNames.find(n=>n.toLocaleLowerCase()===name.toLocaleLowerCase()),product=existing||name;
-  if(!existing)db.productNames.unshift(product);
-  const dictionaryItem=db.productDictionary.find(item=>item.english.toLocaleLowerCase()===name.toLocaleLowerCase());
-  if(bangla){
-   if(dictionaryItem){dictionaryItem.bangla=bangla;dictionaryItem.meal=meal}
-   else db.productDictionary.push({english:name,bangla,meal});
-   db.productDictionary.sort((x,y)=>x.english.localeCompare(y.english,undefined,{sensitivity:'base'}));
-   renderProductDictionary();
+  let entry=db.productDictionary.find(item=>productMasterKey(item.english)===productMasterKey(name));
+  if(!entry){
+   const defaults=defaultProductClassification(name,bangla);
+   entry={english:name,bangla,aliases:[],meal,category:defaults.category,productType:defaults.productType};
+   db.productDictionary.push(entry);
+  }else{
+   if(bangla)entry.bangla=bangla;
+   entry.meal=meal;
   }
-  purchaseLines[targetIndex].product=product;dialog.close();renderProductNameSuggestions();renderPurchaseLines();renderMasterLists();localSaveOnly();
+  const product=entry.english;syncProductCatalogEntry(entry);
+  purchaseLines[targetIndex].product=product;purchaseLines[targetIndex].category=entry.category;purchaseLines[targetIndex].productType=entry.productType;
+  dialog.close();renderProductNameSuggestions();renderProductCatalogSettings();renderPurchaseLines();localSaveOnly();
   const target=$('purchaseLines').querySelector('[data-line-index="'+targetIndex+'"] .pl-product');if(target){target.focus();target.select()}
  };
  $('newProductEntryCancel').onclick=()=>dialog.close();
@@ -3973,69 +4052,98 @@ function productCatalogOptions(values,selected,fallback){
  const all=[...new Set([...(values||[]),fallback].filter(Boolean))];
  return all.map(value=>`<option value="${esc(value)}" ${productMasterKey(value)===productMasterKey(selected)?'selected':''}>${esc(value)}</option>`).join('');
 }
+function updateNewProductCatalogDefaults(){
+ const english=String($('newProductCatalogName')?.value||''),bangla=String($('newProductCatalogBangla')?.value||''),defaults=defaultProductClassification(english,bangla);
+ const category=$('newProductCatalogCategory'),type=$('newProductCatalogType'),meal=$('newProductCatalogMeal');
+ if(category&&!category.dataset.userSelected)category.value=defaults.category;
+ if(type&&!type.dataset.userSelected)type.value=defaults.productType;
+ if(meal&&!meal.dataset.userSelected)meal.checked=defaults.meal;
+}
 function renderProductCatalogSettings(){
  const categorySelect=$('newProductCatalogCategory'),typeSelect=$('newProductCatalogType');
- if(categorySelect){const selected=categorySelect.value||'Uncategorised';categorySelect.innerHTML=productCatalogOptions(db.purchaseCategories,selected,'Uncategorised');categorySelect.value=selected}
- if(typeSelect){const selected=typeSelect.value||'Other';typeSelect.innerHTML=productCatalogOptions(db.productTypes,selected,'Other');typeSelect.value=selected}
+ if(categorySelect){const selected=categorySelect.value||defaultProductClassification($('newProductCatalogName')?.value||'').category;categorySelect.innerHTML=productCatalogOptions(db.purchaseCategories,selected,'Other');categorySelect.value=selected}
+ if(typeSelect){const selected=typeSelect.value||defaultProductClassification($('newProductCatalogName')?.value||'').productType;typeSelect.innerHTML=productCatalogOptions(db.productTypes,selected,'Other');typeSelect.value=selected}
  const list=$('productCatalogSettingsList');if(!list)return;
- db.productNames.sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}));
+ db.productDictionary.sort((x,y)=>x.english.localeCompare(y.english,undefined,{sensitivity:'base'}));
  const query=String($('productCatalogSearch')?.value||'').trim().toLocaleLowerCase();
- const entries=db.productNames.map((product,index)=>({product,index,defaults:productMasterDefaults(product)||{category:'Uncategorised',productType:'Other'}}))
-  .filter(entry=>!query||entry.product.toLocaleLowerCase().includes(query));
- list.innerHTML=entries.map(({product,index,defaults})=>`<article class="product-catalog-row" data-product-catalog-row="${index}">
-  <strong class="product-catalog-name">${esc(product)}</strong>
-  <label>Category <select data-product-catalog-category>${productCatalogOptions(db.purchaseCategories,defaults.category,'Uncategorised')}</select></label>
-  <label>Type <select data-product-catalog-type>${productCatalogOptions(db.productTypes,defaults.productType,'Other')}</select></label>
-  <div class="product-catalog-actions"><button type="button" class="edit-btn" data-product-catalog-save="${index}">Save</button><button type="button" class="edit-btn" data-product-catalog-rename="${index}">Rename</button><button type="button" class="delete" data-product-catalog-delete="${index}" aria-label="Delete ${esc(product)}">×</button></div>
- </article>`).join('')||empty('No saved products yet. Add products here to assign their Category and Type.');
- if($('productCatalogCount'))$('productCatalogCount').textContent=`${db.productNames.length} saved products`;
- list.querySelectorAll('[data-product-catalog-save]').forEach(button=>button.onclick=()=>{
-  const index=Number(button.dataset.productCatalogSave),product=db.productNames[index],row=button.closest('[data-product-catalog-row]');if(!product||!row)return;
-  const key=productMasterKey(product),previous=productMasterDefaults(product)||{};
-  db.productDefaults[key]={...previous,product,category:String(row.querySelector('[data-product-catalog-category]')?.value||'Uncategorised'),productType:String(row.querySelector('[data-product-catalog-type]')?.value||'Other'),updatedAt:today()};
-  save();renderProductCatalogSettings();
+ const entries=db.productDictionary.map((entry,index)=>({entry,index}))
+  .filter(({entry})=>!query||entry.english.toLocaleLowerCase().includes(query)||String(entry.bangla||'').toLocaleLowerCase().includes(query)||(entry.aliases||[]).some(alias=>String(alias).toLocaleLowerCase().includes(query)));
+ list.innerHTML=entries.map(({entry,index})=>`<article class="product-catalog-row" data-product-catalog-row="${index}">
+  <label>English <input data-product-catalog-english value="${esc(entry.english)}" maxlength="80" required></label>
+  <label>বাংলা <input data-product-catalog-bangla value="${esc(entry.bangla||'')}" maxlength="80" lang="bn" placeholder="বাংলা নাম"></label>
+  <label>Category <select data-product-catalog-category>${productCatalogOptions(db.purchaseCategories,entry.category,'Other')}</select></label>
+  <label>Type <select data-product-catalog-type>${productCatalogOptions(db.productTypes,entry.productType,'Other')}</select></label>
+  <label class="product-catalog-meal"><input type="checkbox" data-product-catalog-meal ${entry.meal?'checked':''}> Meals</label>
+  <div class="product-catalog-actions"><button type="button" class="edit-btn" data-product-catalog-save="${index}">Save</button><button type="button" class="delete" data-product-catalog-delete="${index}" aria-label="Delete ${esc(entry.english)}">×</button></div>
+ </article>`).join('')||empty('No products found. Add a product above or clear the search.');
+ if($('productCatalogCount'))$('productCatalogCount').textContent=`${db.productDictionary.length} products`;
+ list.querySelectorAll('[data-product-catalog-save]').forEach(button=>button.onclick=async()=>{
+  const index=Number(button.dataset.productCatalogSave),entry=db.productDictionary[index],row=button.closest('[data-product-catalog-row]');if(!entry||!row)return;
+  const english=normalizeProductIdentity(row.querySelector('[data-product-catalog-english]')?.value),bangla=normalizeProductIdentity(row.querySelector('[data-product-catalog-bangla]')?.value||'');
+  if(!english){alert('Enter an English product name.');return}
+  if(db.productDictionary.some((item,i)=>i!==index&&productMasterKey(item.english)===productMasterKey(english))){alert('That product already exists in the Product Catalogue.');return}
+  if(productMasterKey(english)!==productMasterKey(entry.english)&&!renameProductCatalogEntry(index,english))return;
+  const current=db.productDictionary[index];if(!current)return;
+  current.bangla=bangla;
+  current.category=String(row.querySelector('[data-product-catalog-category]')?.value||'Other');
+  current.productType=String(row.querySelector('[data-product-catalog-type]')?.value||'Other');
+  current.meal=!!row.querySelector('[data-product-catalog-meal]')?.checked;
+  syncProductCatalogEntry(current);db.productDictionary=normalizeProductDictionary(db.productDictionary);
+  save();renderProductCatalogSettings();renderProductNameSuggestions();
  });
- list.querySelectorAll('[data-product-catalog-rename]').forEach(button=>button.onclick=()=>renameProductCatalogEntry(Number(button.dataset.productCatalogRename)));
  list.querySelectorAll('[data-product-catalog-delete]').forEach(button=>button.onclick=()=>deleteProductCatalogEntry(Number(button.dataset.productCatalogDelete)));
 }
-async function renameProductCatalogEntry(index){
- const old=db.productNames[index];if(!old)return;
- const raw=await window.dayQuestPrompt('Rename product:',old);if(raw===null)return;
- const next=resolvePurchaseProductName(raw.trim());if(!next){alert('Product name cannot be empty.');return}
- if(db.productNames.some((name,i)=>i!==index&&productMasterKey(name)===productMasterKey(next))){alert('That product already exists in the Product List.');return}
- db.purchaseBills.forEach(bill=>(bill.lines||[]).forEach(line=>{if(productMasterKey(line.product)===productMasterKey(old))line.product=next}));
- db.productions.forEach(production=>{if(productMasterKey(production.product)===productMasterKey(old))production.product=next;(production.inputs||[]).forEach(input=>{if(productMasterKey(input.product)===productMasterKey(old))input.product=next})});
- db.consumptions.forEach(item=>{if(productMasterKey(item.product)===productMasterKey(old))item.product=next});
- db.incomes.forEach(item=>(item.salesMemo?.items||[]).forEach(line=>{if(productMasterKey(line.product)===productMasterKey(old))line.product=next}));
- db.bazarLists.forEach(list=>(list.items||[]).forEach(item=>{if(productMasterKey(item.product)===productMasterKey(old))item.product=next}));
- db.productDictionary.forEach(item=>{if(productMasterKey(item.english)===productMasterKey(old))item.english=next});
- const previous=db.productDefaults[productMasterKey(old)]||{category:'Uncategorised',productType:'Other'};
- delete db.productDefaults[productMasterKey(old)];db.productDefaults[productMasterKey(next)]={...previous,product:next,updatedAt:today()};
- db.productNames[index]=next;renderProductCatalogSettings();renderProductDictionary();renderProductNameSuggestions();save();
+function renameProductCatalogEntry(index,nextValue){
+ const entry=db.productDictionary[index];if(!entry)return false;
+ const old=entry.english,next=normalizeProductIdentity(nextValue);if(!next){alert('Product name cannot be empty.');return false}
+ if(db.productDictionary.some((item,i)=>i!==index&&productMasterKey(item.english)===productMasterKey(next))){alert('That product already exists in the Product Catalogue.');return false}
+ const oldKey=productMasterKey(old),newKey=productMasterKey(next);
+ const isMatch=value=>productMasterKey(resolvePurchaseProductName(value))===oldKey;
+ db.purchaseBills.forEach(bill=>(bill.lines||[]).forEach(line=>{if(isMatch(line.product))line.product=next}));
+ db.productions.forEach(production=>{if(isMatch(production.product))production.product=next;(production.inputs||[]).forEach(input=>{if(isMatch(input.product))input.product=next})});
+ db.consumptions.forEach(item=>{if(isMatch(item.product))item.product=next});
+ db.incomes.forEach(item=>(item.salesMemo?.items||[]).forEach(line=>{if(isMatch(line.product))line.product=next}));
+ db.bazarLists.forEach(list=>(list.items||[]).forEach(item=>{if(isMatch(item.product))item.product=next}));
+ db.productNames=db.productNames.map(name=>productMasterKey(name)===oldKey?next:name);
+ const legacy=db.productDefaults[oldKey]||{};
+ delete db.productDefaults[oldKey];
+ entry.english=next;
+ db.productDefaults[newKey]={...legacy,product:next,category:entry.category||legacy.category||'Other',productType:entry.productType||legacy.productType||'Other',updatedAt:today()};
+ return true;
 }
 async function deleteProductCatalogEntry(index){
- const product=db.productNames[index];if(!product)return;
- const key=productMasterKey(product);
- const used=db.purchaseBills.some(bill=>(bill.lines||[]).some(line=>productMasterKey(line.product)===key))
-  ||db.bazarLists.some(list=>(list.items||[]).some(item=>productMasterKey(item.product)===key))
-  ||db.productions.some(item=>productMasterKey(item.product)===key||(item.inputs||[]).some(line=>productMasterKey(line.product)===key))
-  ||db.consumptions.some(item=>productMasterKey(item.product)===key)
-  ||db.incomes.some(item=>(item.salesMemo?.items||[]).some(line=>productMasterKey(line.product)===key));
- if(used){alert('This product is used in a purchase, Bazar List, inventory or sales record. It cannot be deleted; rename it or keep it in the Product List.');return}
- if(await window.dayQuestConfirm(`Delete product “${product}” from the Product List?`)){
-  db.productNames.splice(index,1);delete db.productDefaults[key];renderProductCatalogSettings();renderProductNameSuggestions();save();
+ const entry=db.productDictionary[index];if(!entry)return;
+ const product=entry.english,key=productMasterKey(product);
+ const isMatch=value=>productMasterKey(resolvePurchaseProductName(value))===key;
+ const used=db.purchaseBills.some(bill=>(bill.lines||[]).some(line=>isMatch(line.product)))
+  ||db.bazarLists.some(list=>(list.items||[]).some(item=>isMatch(item.product)))
+  ||db.productions.some(item=>isMatch(item.product)||(item.inputs||[]).some(line=>isMatch(line.product)))
+  ||db.consumptions.some(item=>isMatch(item.product))
+  ||db.incomes.some(item=>(item.salesMemo?.items||[]).some(line=>isMatch(line.product)));
+ if(used){alert('This product is used in a purchase, Bazar List, inventory or sales record. It cannot be deleted; rename it or keep it in the Product Catalogue.');return}
+ if(await window.dayQuestConfirm(`Delete “${product}” from the Product Catalogue?`)){
+  db.productDictionary.splice(index,1);db.productNames=db.productNames.filter(name=>productMasterKey(name)!==key);delete db.productDefaults[key];
+  save();renderProductCatalogSettings();renderProductNameSuggestions();
  }
 }
 $('addProductCatalogForm').onsubmit=event=>{
  event.preventDefault();
- const raw=String($('newProductCatalogName').value||'').trim(),product=resolvePurchaseProductName(raw);
- if(!product){alert('Enter a product name.');return}
- if(db.productNames.some(name=>productMasterKey(name)===productMasterKey(product))){alert('That product already exists in the Product List.');return}
- const category=String($('newProductCatalogCategory').value||'Uncategorised'),productType=String($('newProductCatalogType').value||'Other');
- db.productNames.unshift(product);db.productDefaults[productMasterKey(product)]={product,category,productType,updatedAt:today()};
- $('newProductCatalogName').value='';renderProductCatalogSettings();renderProductNameSuggestions();save();
+ const english=normalizeProductIdentity($('newProductCatalogName').value),bangla=normalizeProductIdentity($('newProductCatalogBangla').value||'');
+ if(!english){alert('Enter an English product name.');return}
+ if(db.productDictionary.some(item=>productMasterKey(item.english)===productMasterKey(english))){alert('That product already exists in the Product Catalogue.');return}
+ const defaults=defaultProductClassification(english,bangla);
+ const entry={english,bangla,aliases:[],meal:!!$('newProductCatalogMeal').checked,category:String($('newProductCatalogCategory').value||defaults.category),productType:String($('newProductCatalogType').value||defaults.productType)};
+ db.productDictionary.push(entry);syncProductCatalogEntry(entry);
+ $('newProductCatalogName').value='';$('newProductCatalogBangla').value='';
+ ['newProductCatalogCategory','newProductCatalogType','newProductCatalogMeal'].forEach(id=>{const node=$(id);if(node)delete node.dataset.userSelected});
+ updateNewProductCatalogDefaults();$('newProductCatalogName').focus();renderProductCatalogSettings();renderProductNameSuggestions();save();
 };
 $('productCatalogSearch').oninput=renderProductCatalogSettings;
+['newProductCatalogName','newProductCatalogBangla'].forEach(id=>$(id)?.addEventListener('input',updateNewProductCatalogDefaults));
+$('newProductCatalogCategory').onchange=()=>{$('newProductCatalogCategory').dataset.userSelected='true'};
+$('newProductCatalogType').onchange=()=>{$('newProductCatalogType').dataset.userSelected='true'};
+$('newProductCatalogMeal').onchange=()=>{$('newProductCatalogMeal').dataset.userSelected='true'};
+updateNewProductCatalogDefaults();
 async function renameMasterValue(kind,index){
  const cfg=SETTINGS_MASTER_CONFIG[kind],arr=db[cfg.array]||[],old=arr[index];if(!old)return;
  const raw=await window.dayQuestPrompt(`Rename ${cfg.title}:`,old);if(raw===null)return;const next=raw.trim();if(!next){alert('Name cannot be empty.');return}
@@ -4051,6 +4159,7 @@ async function renameMasterValue(kind,index){
   db.purchaseBills.forEach(b=>(b.lines||[]).forEach(line=>{if(line.productType===old)line.productType=next}));
   db.productions.forEach(p=>{if(p.productType===old)p.productType=next});
   db.incomes.forEach(item=>(item.salesMemo?.items||[]).forEach(line=>{if(line.productType===old)line.productType=next}));
+  db.productDictionary.forEach(entry=>{if(entry&&entry.productType===old)entry.productType=next});
   Object.values(db.productDefaults).forEach(entry=>{if(entry&&entry.productType===old)entry.productType=next});
  }else if(kind==='unit'){
   db.settings.unitAliases=db.settings.unitAliases||{};let canonical=old,guard=0;while(db.settings.unitAliases[canonical]&&guard++<12)canonical=db.settings.unitAliases[canonical];db.settings.unitAliases[next.toLocaleLowerCase()]=canonical;delete db.settings.unitAliases[String(old).toLocaleLowerCase()];
@@ -4082,7 +4191,7 @@ function renderPurchaseCategorySettings(){
   const index=Number(button.dataset.renameCategory),old=db.purchaseCategories[index];if(!old)return;
   const raw=await window.dayQuestPrompt('Rename purchase category:',old);if(raw===null)return;const next=raw.trim();if(!next){alert('Category name cannot be empty.');return}
   if(db.purchaseCategories.some((name,i)=>i!==index&&name.toLowerCase()===next.toLowerCase())){alert('That purchase category already exists.');return}
-  db.purchaseBills.forEach(b=>{if((b.category||'Uncategorised')===old)b.category=next;(b.lines||[]).forEach(line=>{if((line.category||b.category||'Uncategorised')===old)line.category=next})});Object.values(db.productDefaults).forEach(entry=>{if(entry&&entry.category===old)entry.category=next});db.purchaseCategories[index]=next;fillChoices();renderPurchaseCategorySettings();renderProductCatalogSettings();save();
+  db.purchaseBills.forEach(b=>{if((b.category||'Uncategorised')===old)b.category=next;(b.lines||[]).forEach(line=>{if((line.category||b.category||'Uncategorised')===old)line.category=next})});db.productDictionary.forEach(entry=>{if(entry&&entry.category===old)entry.category=next});Object.values(db.productDefaults).forEach(entry=>{if(entry&&entry.category===old)entry.category=next});db.purchaseCategories[index]=next;fillChoices();renderPurchaseCategorySettings();renderProductCatalogSettings();save();
  });
  list.querySelectorAll('[data-delete-category]').forEach(button=>button.onclick=async()=>{
   const index=Number(button.dataset.deleteCategory),name=db.purchaseCategories[index];if(!name)return;if(db.purchaseCategories.length===1){alert('Keep at least one purchase category.');return}
@@ -4109,8 +4218,6 @@ $('topBarColorInput').oninput=e=>applyTopBarColor(e.target.value);
  $('fontColorInput').oninput=e=>applyFontColor(e.target.value);
 $('quickButtonVibration').onchange=e=>{db.settings.quickButtonVibration=!!e.target.checked;save()};
 
-$('addProductDictionaryForm').onsubmit=e=>{e.preventDefault();const english=$('newProductDictionaryEnglish').value.trim(),bangla=$('newProductDictionaryBangla').value.trim();if(!english||!bangla)return;if(db.productDictionary.some(item=>item.english.toLocaleLowerCase()===english.toLocaleLowerCase())){alert('That English product name already exists.');return}db.productDictionary.push({english,bangla,meal:$('newProductDictionaryMeal').checked});$('newProductDictionaryEnglish').value='';$('newProductDictionaryBangla').value='';$('newProductDictionaryMeal').checked=false;renderProductDictionary();renderProductNameSuggestions();save()};
-$('productDictionarySearch').oninput=renderProductDictionary;
 $('addPurchaseCategoryForm').onsubmit=e=>{
  e.preventDefault();const name=$('newPurchaseCategory').value.trim();if(!name)return;
  if(db.purchaseCategories.some(item=>item.toLowerCase()===name.toLowerCase())){alert('That category already exists.');return}
@@ -5621,7 +5728,7 @@ $('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:
 $('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.expenses)||!Array.isArray(x.quests)||typeof x.checks!=='object')throw Error();if(!Array.isArray(x.incomes))x.incomes=[];if(!Array.isArray(x.loans))x.loans=[];if(!Array.isArray(x.quickActions))x.quickActions=[];if(!Array.isArray(x.purchaseBills))x.purchaseBills=[];if(!Array.isArray(x.supplierPayments))x.supplierPayments=[];if(!Array.isArray(x.suppliers))x.suppliers=[];if(!Array.isArray(x.productNames))x.productNames=[];if(!Array.isArray(x.productTypes))x.productTypes=['Food & Grocery','Medicine','Household','Personal Care','Clothing','Education','Utilities','Other'];if(!Array.isArray(x.purchaseCategories))x.purchaseCategories=['Assets','Staples','Fixed Ex.'];if(!x.settings||typeof x.settings!=='object')x.settings={themeColor:'#263b5c'};if(!Array.isArray(x.consumptions))x.consumptions=[];if(!Array.isArray(x.productions))x.productions=[];if(!Array.isArray(x.incomeHeads))x.incomeHeads=['Salary','Business','Sales','Freelance','Rent','Gift','Other'];if(!Array.isArray(x.incomePeople))x.incomePeople=[];if(!x.profile||typeof x.profile!=='object')x.profile={name:'',phone:'',familyName:'',photoData:'',openingCash:0,openingBank:0};if(!Array.isArray(x.familyMembers))x.familyMembers=[];if(!Array.isArray(x.guestPeople))x.guestPeople=[];if(!Array.isArray(x.guests))x.guests=[];if(await window.dayQuestConfirm('Replace current data with this backup?')){db=x;db.sideMenuOrder=normalizeSideMenuOrder(db.sideMenuOrder);db.supplierDetails=db.supplierDetails&&typeof db.supplierDetails==='object'&&!Array.isArray(db.supplierDetails)?db.supplierDetails:{};db.productDictionary=normalizeProductDictionary(db.productDictionary);db.settings=db.settings&&typeof db.settings==='object'?db.settings:{};if(!/^#[0-9a-f]{6}$/i.test(String(db.settings.quickButtonColor||'')))db.settings.quickButtonColor='#ee7d2f';db.incomes=Array.isArray(db.incomes)?db.incomes:[];db.quickActions=Array.isArray(db.quickActions)?db.quickActions:[];db.expenses=Array.isArray(db.expenses)?db.expenses:[];db.expenses.forEach(item=>{item.costMember=String(item.costMember||'').trim()});db.purchaseBills=Array.isArray(db.purchaseBills)?db.purchaseBills:[];db.supplierPayments=Array.isArray(db.supplierPayments)?db.supplierPayments:[];db.suppliers=Array.isArray(db.suppliers)?[...new Set(db.suppliers)]:[];
 db.supplierDetails=db.supplierDetails&&typeof db.supplierDetails==='object'&&!Array.isArray(db.supplierDetails)?db.supplierDetails:{};
 db.quickSuppliers=Array.isArray(db.quickSuppliers)?[...new Set(db.quickSuppliers.filter(name=>db.suppliers.includes(name)))]:[];db.productNames=Array.isArray(db.productNames)?db.productNames:[];
-db.productNames=[...new Map(db.productNames.map(n=>[String(n||'').trim().toLocaleLowerCase(),String(n||'').trim()]).filter(([key,value])=>key&&value))].map(([key,value])=>value);db.productTypes=Array.isArray(db.productTypes)&&db.productTypes.length?db.productTypes:['Food & Grocery','Medicine','Household','Personal Care','Clothing','Education','Utilities','Other'];db.productTypes=[...new Map(db.productTypes.map(n=>[String(n||'').trim().toLocaleLowerCase(),String(n||'').trim()]).filter(([key,value])=>key&&value))].map(([key,value])=>value);db.consumptions=Array.isArray(db.consumptions)?db.consumptions:[];db.productions=Array.isArray(db.productions)?db.productions.filter(p=>p&&p.id&&p.product&&Number(p.quantity)>0):[];normalizePurchaseInventory();db.purchaseCategories=Array.isArray(db.purchaseCategories)&&db.purchaseCategories.length?db.purchaseCategories:['Assets','Staples','Fixed Ex.'];db.settings=db.settings&&typeof db.settings==='object'?db.settings:{themeColor:'#263b5c'};if(typeof db.settings.requireSupplierForDuePurchase!=='boolean')db.settings.requireSupplierForDuePurchase=true;if(typeof db.settings.allowPurchaseBillEdits!=='boolean')db.settings.allowPurchaseBillEdits=true;if(typeof db.settings.bankCreditOption!=='boolean')db.settings.bankCreditOption=false;db.expenseNames=Array.isArray(db.expenseNames)?db.expenseNames:['Groceries','Meal','Transport','Fuel','Rent','Electricity','Internet','Medicine','Shopping','Other'];db.units=Array.isArray(db.units)?db.units:['pcs','kg','g','litre','ml','hour','day','packet','box','trip','month'];db.purchaseBills.forEach(b=>{if(b.supplier&&!db.suppliers.includes(b.supplier))db.suppliers.push(b.supplier);(b.lines||[]).forEach(l=>{if(l.product&&!db.productNames.includes(l.product))db.productNames.push(l.product)})});db.supplierPayments.forEach(p=>{if(p.supplier&&!db.suppliers.includes(p.supplier))db.suppliers.push(p.supplier)});db.incomeHeads=Array.isArray(db.incomeHeads)?db.incomeHeads:['Salary','Business','Sales','Freelance','Rent','Gift','Other'];normalizePurchaseBillNumbers();db.profile=db.profile||{name:'',phone:'',phone2:'',familyName:'',photoData:'',openingCash:0,openingBank:0};db.profile.familyName=String(db.profile.familyName||'');db.profile.phone=String(db.profile.phone||'');db.profile.phone2=String(db.profile.phone2||'');db.profile.photoData=typeof db.profile.photoData==='string'&&db.profile.photoData.startsWith('data:image/')?db.profile.photoData:'';['country','division','district','subDistrict','village','road','religion','gender','birthDate'].forEach(field=>db.profile[field]=String(db.profile[field]||''));db.familyMembers=Array.isArray(db.familyMembers)?db.familyMembers.map(n=>String(n||'').trim()).filter(Boolean):[];db.memberProfiles=db.memberProfiles&&typeof db.memberProfiles==='object'&&!Array.isArray(db.memberProfiles)?db.memberProfiles:{};db.familyMembers=[...new Map(db.familyMembers.map(n=>[n.toLocaleLowerCase(),n])).values()];db.guestPeople=Array.isArray(db.guestPeople)?db.guestPeople.map(n=>String(n||'').trim()).filter(Boolean):[];db.guestPeople=[...new Map(db.guestPeople.map(n=>[n.toLocaleLowerCase(),n])).values()];db.guestRelations=db.guestRelations&&typeof db.guestRelations==='object'&&!Array.isArray(db.guestRelations)?db.guestRelations:{};db.guests=Array.isArray(db.guests)?db.guests.filter(g=>g&&Array.isArray(g.members)&&g.members.length&&/^\d{4}-\d{2}-\d{2}$/.test(String(g.entryDate||''))):[];db.guests.forEach(g=>{g.id=g.id||crypto.randomUUID();g.members=uniquePeople(g.members);g.outDate=String(g.outDate||'');if(g.outDate&&g.outDate<g.entryDate)g.outDate='';g.purpose=String(g.purpose||'');g.members.forEach(n=>{if(!assignablePeople().some(x=>x.toLocaleLowerCase()===String(n).toLocaleLowerCase()))db.guestPeople.push(String(n).trim())})});db.incomePeople=Array.isArray(db.incomePeople)?db.incomePeople:[];if(db.profile.name&&!db.familyMembers.some(n=>n.toLocaleLowerCase()===db.profile.name.toLocaleLowerCase()))db.familyMembers.unshift(db.profile.name);normalizeMemberAssignments();db.familyMembers.forEach(name=>{if(!db.incomePeople.includes(name))db.incomePeople.push(name)});db.incomes.forEach(item=>{item.incomeBy=String(item.incomeBy||'Unassigned').trim()||'Unassigned';if(!db.incomePeople.includes(item.incomeBy))db.incomePeople.push(item.incomeBy)});if(db.profile.name&&!db.incomePeople.includes(db.profile.name))db.incomePeople.unshift(db.profile.name);if(!db.incomePeople.includes('Unassigned'))db.incomePeople.push('Unassigned');fillChoices();loadProfileForm();applyThemeColor(db.settings.themeColor||'#263b5c',false);applySideMenuColor(db.settings.sideMenuColor||'#111d30',false);applyTopBarColor(db.settings.topBarColor||'#101827',false);applyQuickButtonColor(db.settings.quickButtonColor||'#ee7d2f',false);applyBackgroundColor(db.settings.backgroundColor||'#f3f5f9',false);applyFontColor(db.settings.fontColor||'#263b5c',false);renderPurchaseCategorySettings();renderMasterLists();save();alert('Backup restored.')}}catch{alert('That backup file is not valid.')}e.target.value=''};
+db.productNames=[...new Map(db.productNames.map(n=>[String(n||'').trim().toLocaleLowerCase(),String(n||'').trim()]).filter(([key,value])=>key&&value))].map(([key,value])=>value);db.productTypes=Array.isArray(db.productTypes)&&db.productTypes.length?db.productTypes:['Food & Grocery','Medicine','Household','Personal Care','Clothing','Education','Utilities','Other'];db.productTypes=[...new Map(db.productTypes.map(n=>[String(n||'').trim().toLocaleLowerCase(),String(n||'').trim()]).filter(([key,value])=>key&&value))].map(([key,value])=>value);db.consumptions=Array.isArray(db.consumptions)?db.consumptions:[];db.productions=Array.isArray(db.productions)?db.productions.filter(p=>p&&p.id&&p.product&&Number(p.quantity)>0):[];normalizePurchaseInventory();db.purchaseCategories=Array.isArray(db.purchaseCategories)&&db.purchaseCategories.length?db.purchaseCategories:['Assets','Staples','Fixed Ex.'];db.settings=db.settings&&typeof db.settings==='object'?db.settings:{themeColor:'#263b5c'};if(typeof db.settings.requireSupplierForDuePurchase!=='boolean')db.settings.requireSupplierForDuePurchase=true;if(typeof db.settings.allowPurchaseBillEdits!=='boolean')db.settings.allowPurchaseBillEdits=true;if(typeof db.settings.bankCreditOption!=='boolean')db.settings.bankCreditOption=false;db.expenseNames=Array.isArray(db.expenseNames)?db.expenseNames:['Groceries','Meal','Transport','Fuel','Rent','Electricity','Internet','Medicine','Shopping','Other'];db.units=Array.isArray(db.units)?db.units:['pcs','kg','g','litre','ml','hour','day','packet','box','trip','month'];db.purchaseBills.forEach(b=>{if(b.supplier&&!db.suppliers.includes(b.supplier))db.suppliers.push(b.supplier);(b.lines||[]).forEach(l=>{if(l.product&&!db.productNames.includes(l.product))db.productNames.push(l.product)})});db.supplierPayments.forEach(p=>{if(p.supplier&&!db.suppliers.includes(p.supplier))db.suppliers.push(p.supplier)});db.incomeHeads=Array.isArray(db.incomeHeads)?db.incomeHeads:['Salary','Business','Sales','Freelance','Rent','Gift','Other'];normalizePurchaseBillNumbers();db.productDefaults=db.productDefaults&&typeof db.productDefaults==='object'&&!Array.isArray(db.productDefaults)?db.productDefaults:{};normalizeUnifiedProductCatalog();db.profile=db.profile||{name:'',phone:'',phone2:'',familyName:'',photoData:'',openingCash:0,openingBank:0};db.profile.familyName=String(db.profile.familyName||'');db.profile.phone=String(db.profile.phone||'');db.profile.phone2=String(db.profile.phone2||'');db.profile.photoData=typeof db.profile.photoData==='string'&&db.profile.photoData.startsWith('data:image/')?db.profile.photoData:'';['country','division','district','subDistrict','village','road','religion','gender','birthDate'].forEach(field=>db.profile[field]=String(db.profile[field]||''));db.familyMembers=Array.isArray(db.familyMembers)?db.familyMembers.map(n=>String(n||'').trim()).filter(Boolean):[];db.memberProfiles=db.memberProfiles&&typeof db.memberProfiles==='object'&&!Array.isArray(db.memberProfiles)?db.memberProfiles:{};db.familyMembers=[...new Map(db.familyMembers.map(n=>[n.toLocaleLowerCase(),n])).values()];db.guestPeople=Array.isArray(db.guestPeople)?db.guestPeople.map(n=>String(n||'').trim()).filter(Boolean):[];db.guestPeople=[...new Map(db.guestPeople.map(n=>[n.toLocaleLowerCase(),n])).values()];db.guestRelations=db.guestRelations&&typeof db.guestRelations==='object'&&!Array.isArray(db.guestRelations)?db.guestRelations:{};db.guests=Array.isArray(db.guests)?db.guests.filter(g=>g&&Array.isArray(g.members)&&g.members.length&&/^\d{4}-\d{2}-\d{2}$/.test(String(g.entryDate||''))):[];db.guests.forEach(g=>{g.id=g.id||crypto.randomUUID();g.members=uniquePeople(g.members);g.outDate=String(g.outDate||'');if(g.outDate&&g.outDate<g.entryDate)g.outDate='';g.purpose=String(g.purpose||'');g.members.forEach(n=>{if(!assignablePeople().some(x=>x.toLocaleLowerCase()===String(n).toLocaleLowerCase()))db.guestPeople.push(String(n).trim())})});db.incomePeople=Array.isArray(db.incomePeople)?db.incomePeople:[];if(db.profile.name&&!db.familyMembers.some(n=>n.toLocaleLowerCase()===db.profile.name.toLocaleLowerCase()))db.familyMembers.unshift(db.profile.name);normalizeMemberAssignments();db.familyMembers.forEach(name=>{if(!db.incomePeople.includes(name))db.incomePeople.push(name)});db.incomes.forEach(item=>{item.incomeBy=String(item.incomeBy||'Unassigned').trim()||'Unassigned';if(!db.incomePeople.includes(item.incomeBy))db.incomePeople.push(item.incomeBy)});if(db.profile.name&&!db.incomePeople.includes(db.profile.name))db.incomePeople.unshift(db.profile.name);if(!db.incomePeople.includes('Unassigned'))db.incomePeople.push('Unassigned');fillChoices();loadProfileForm();applyThemeColor(db.settings.themeColor||'#263b5c',false);applySideMenuColor(db.settings.sideMenuColor||'#111d30',false);applyTopBarColor(db.settings.topBarColor||'#101827',false);applyQuickButtonColor(db.settings.quickButtonColor||'#ee7d2f',false);applyBackgroundColor(db.settings.backgroundColor||'#f3f5f9',false);applyFontColor(db.settings.fontColor||'#263b5c',false);renderPurchaseCategorySettings();renderMasterLists();save();alert('Backup restored.')}}catch{alert('That backup file is not valid.')}e.target.value=''};
 const isAppleTouchDevice=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const isAndroidDevice=/Android/i.test(navigator.userAgent);
 const isMobileInstallDevice=isAppleTouchDevice||isAndroidDevice;
@@ -5684,7 +5791,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261208-product-catalog-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261208-unified-product-catalog-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
@@ -5885,6 +5992,8 @@ db.quickSuppliers=Array.isArray(db.quickSuppliers)?[...new Set(db.quickSuppliers
  db.quickActions=db.quickActions.filter(a=>a&&typeof a==='object'&&String(a.name||'').trim()&&Number(a.rate)>0);
  db.quickActions.forEach(a=>{a.id=String(a.id||crypto.randomUUID());a.name=String(a.name||'').trim();a.type=a.type==='income'?'income':'expense';a.rate=Number(a.rate||0);a.paymentType=a.paymentType==='Bank'?'Bank':'Cash';if(a.type==='income'){a.incomeType=String(a.incomeType||'Other');a.incomeBy=String(a.incomeBy||'Unassigned');if(!db.incomeHeads.includes(a.incomeType))db.incomeHeads.push(a.incomeType);if(!db.incomePeople.includes(a.incomeBy))db.incomePeople.push(a.incomeBy)}else{a.category=String(a.category||'Other');a.costMembers=uniquePeople(a.costMembers||[]);if(!db.expenseNames.some(n=>n.toLocaleLowerCase()===a.name.toLocaleLowerCase()))db.expenseNames.push(a.name)}});
  normalizePurchaseBillNumbers();normalizePurchaseInventory();normalizeMemberAssignments();
+ db.productDefaults=db.productDefaults&&typeof db.productDefaults==='object'&&!Array.isArray(db.productDefaults)?db.productDefaults:{};
+ normalizeUnifiedProductCatalog();
  db.familyMembers.forEach(n=>{if(!db.incomePeople.includes(n))db.incomePeople.push(n)});
  db.incomes.forEach(x=>{x.incomeBy=String(x.incomeBy||'Unassigned').trim()||'Unassigned';if(!db.incomePeople.includes(x.incomeBy))db.incomePeople.push(x.incomeBy)});
  if(db.profile.name&&!db.incomePeople.includes(db.profile.name))db.incomePeople.unshift(db.profile.name);if(!db.incomePeople.includes('Unassigned'))db.incomePeople.push('Unassigned');
@@ -6380,7 +6489,11 @@ function applyProfileDeleteSelection(groups){
  if(groups.has('budgets'))db.budgetPlans={};
  if(groups.has('lists')){
   db.productNames=[];
-  db.productDictionary=DEFAULT_PRODUCT_DICTIONARY.map(item=>({...item,meal:true}));
+  db.productDictionary=normalizeProductDictionary(DEFAULT_PRODUCT_DICTIONARY.map(item=>({...item})));
+  db.productDefaults={};
+  db.settings.productCatalogueUnifiedV1=false;
+  db.productDictionary=normalizeProductDictionary(db.productDictionary);
+  normalizeUnifiedProductCatalog();
   db.expenseNames=['Groceries','Meal','Transport','Fuel','Rent','Electricity','Internet','Medicine','Shopping','Other'];
   db.incomeHeads=['Salary','Business','Sales','Freelance','Rent','Gift','Other'];
   db.purchaseCategories=['Assets','Staples','Fixed Ex.'];
