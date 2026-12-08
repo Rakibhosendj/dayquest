@@ -1870,10 +1870,19 @@ function purchaseLineAmount(line){
  return Number.isFinite(amount)?Math.max(0,amount):roundPurchaseAmount(Math.max(0,Number(line.quantity||0))*Math.max(0,Number(line.rate||0)));
 }
 function purchaseLineTemplate(line,index){
+ if(line.bazarAlreadyPurchased){
+  return `<div class="purchase-line purchase-bazar-complete" data-line-index="${index}">
+   <div class="purchase-line-top"><strong>Product ${index+1}</strong><span class="purchase-bazar-complete-tag">Purchased</span></div>
+   <div class="purchase-bazar-complete-name">${esc(line.product||'Product')}</div>
+   <small>Planned ${numberText(line.bazarPlannedQty)} ${esc(line.unit||'')} · Purchased ${numberText(line.bazarPurchasedQty)} ${esc(line.unit||'')}</small>
+  </div>`;
+ }
  const units=db.units.map(u=>`<option value="${esc(u)}" ${line.unit===u?'selected':''}>${esc(u)}</option>`).join('');
+ const bazarProgress=line.bazarListId?`<small class="purchase-bazar-progress">Planned ${numberText(line.bazarPlannedQty)} ${esc(line.unit||'')} · Already bought ${numberText(line.bazarPurchasedQty)} · Remaining ${numberText(line.bazarRemainingQty)}</small>`:'';
  return `<div class="purchase-line" data-line-index="${index}">
   <div class="purchase-line-top"><strong>Product ${index+1}</strong><button type="button" class="delete remove-purchase-line" data-index="${index}" ${purchaseLines.length===1&&!line.bazarItemId?'disabled':''}>Remove</button></div>
   <div class="purchase-product-category-row"><div class="purchase-line-field-row"><label>Product name <span class="pl-product-input-wrap"><input class="pl-product" list="productNameSuggestions" maxlength="80" value="${esc(line.product||'')}" placeholder="e.g. Rice / চাল" ${line.bazarItemId?'readonly title="Linked to Bazar List"':''} required><span class="pl-last-rate-popup" hidden aria-hidden="true"></span></span></label><button type="button" class="mini-add pl-add-product" data-index="${index}" aria-label="Add product">＋ Add</button></div><label>Category <select class="pl-category" required>${[...new Set([...db.purchaseCategories,...(line.category&&!db.purchaseCategories.some(category=>productMasterKey(category)===productMasterKey(line.category))?[line.category]:[])])].map(category=>`<option value="${esc(category)}" ${productMasterKey(line.category||db.purchaseCategories[0]||'Staples')===productMasterKey(category)?'selected':''}>${esc(category)}</option>`).join('')}</select></label></div>
+  ${bazarProgress}
   <div class="purchase-product-type-row"><div class="purchase-line-field-row"><label>Product type <select class="pl-product-type" required>${db.productTypes.map(type=>`<option value="${esc(type)}" ${String(line.productType||'Other').toLocaleLowerCase()===type.toLocaleLowerCase()?'selected':''}>${esc(type)}</option>`).join('')}</select></label><button type="button" class="mini-add pl-add-product-type" data-index="${index}">＋ Add</button></div></div>
   <div class="purchase-numbers-grid"><div class="form-grid"><label>Quantity <input class="pl-quantity" type="number" min="0.001" step="any" value="${Number(line.quantity??1)}" required></label><label>Unit <span class="select-add"><select class="pl-unit">${units}</select><button type="button" class="mini-add pl-add-unit" data-index="${index}">＋ Add</button></span></label></div>
   <div class="form-grid"><label>Rate per unit <input class="pl-rate" type="number" min="0" step="any" value="${Number(line.rate||0)}" required></label><label>Line amount <input class="pl-amount" type="number" min="0" step="any" value="${purchaseLineAmount(line)}" required></label></div></div>
@@ -1983,19 +1992,29 @@ function purchaseFormHasEntries(){
 }
 function loadPurchaseLinesFromBazarList(listId){
  const list=db.bazarLists.find(item=>String(item.id)===String(listId));if(!list){alert('The selected Bazar List could not be found.');return false}
- const pending=bazarPendingItems(list);if(!pending.length){alert('This Bazar List has no remaining products to purchase.');return false}
- pending.forEach(item=>{if(item.unit&&!db.units.includes(item.unit))db.units.push(item.unit)});
- purchaseLines=pending.map(item=>{
-  const remaining=Math.max(0,Number(item.plannedQty||0)-Number(item.purchasedQty||0));
+ const allItems=Array.isArray(list.items)?list.items.filter(item=>item&&String(item.product||'').trim()):[];
+ if(!allItems.length){alert('This Bazar List has no products yet. Add products to the list first.');return false}
+ allItems.forEach(item=>{if(item.unit&&!db.units.includes(item.unit))db.units.push(item.unit)});
+ const completedLines=[],pendingLines=[];
+ allItems.forEach(item=>{
+  const planned=Math.max(0,Number(item.plannedQty||0)),purchased=Math.max(0,Number(item.purchasedQty||0)),remaining=Math.max(0,planned-purchased);
   const defaults=productMasterDefaults(item.product)||{},previous=latestPurchaseRateForProduct(item.product,item.unit);
   const rate=previous?.converted?Number(previous.rate):0,line=defaultPurchaseLine(resolvePurchaseProductName(item.product));
-  Object.assign(line,{category:String(defaults.category||line.category||db.purchaseCategories[0]||'Staples'),productType:String(defaults.productType||line.productType||'Other'),quantity:remaining,unit:String(item.unit||line.unit||'pcs'),rate,amount:roundPurchaseAmount(remaining*rate),amountMode:'rate',bazarListId:list.id,bazarItemId:item.id});
-  return line;
+  Object.assign(line,{category:String(defaults.category||line.category||db.purchaseCategories[0]||'Staples'),productType:String(defaults.productType||line.productType||'Other'),quantity:remaining,unit:String(item.unit||line.unit||'pcs'),rate,amount:roundPurchaseAmount(remaining*rate),amountMode:'rate',bazarListId:list.id,bazarItemId:item.id,bazarPlannedQty:planned,bazarPurchasedQty:purchased,bazarRemainingQty:remaining});
+  if(remaining>0)pendingLines.push(line);
+  else completedLines.push({...line,bazarAlreadyPurchased:true,quantity:0,rate:0,amount:0});
  });
+ // Every product remains visible: completed products are reference-only, while pending products
+ // are billable at their remaining quantity. This prevents the same planned quantity being posted twice.
+ purchaseLines=[...completedLines,...pendingLines];
+ if(!pendingLines.length)purchaseLines.push(defaultPurchaseLine());
  $('purchaseBazarList').value=list.id;$('purchaseBazarList').dataset.loadedListId=list.id;$('purchaseBazarList').disabled=false;
  if($('purchaseGeneralBudget'))$('purchaseGeneralBudget').value=list.generalBudgetId||'';
  if($('purchaseNote'))$('purchaseNote').value='Bazar List: '+String(list.name||'');
- if($('purchaseBazarSourceHint')){$('purchaseBazarSourceHint').textContent='From '+String(list.name||'Bazar List')+': all remaining products are loaded. Remove products not bought from this supplier and adjust actual quantities and rates before saving.';$('purchaseBazarSourceHint').hidden=false}
+ if($('purchaseBazarSourceHint')){
+  $('purchaseBazarSourceHint').textContent='All products from '+String(list.name||'Bazar List')+' are shown. Purchased products are marked and cannot be billed again; remaining quantities are ready to purchase. Remove products not bought from this supplier and adjust actual quantities and rates.';
+  $('purchaseBazarSourceHint').hidden=false;
+ }
  renderPurchaseLines();updatePurchaseTotals();return true;
 }
 async function startBazarPurchase(listId){
@@ -2191,7 +2210,7 @@ $('purchaseBillForm').onsubmit=async e=>{
  const selectedBazarListId=String($('purchaseBazarList')?.value||''),sourceBazarList=db.bazarLists.find(list=>String(list.id)===selectedBazarListId)||null,newBazarItems=[];
  if(selectedBazarListId&&!sourceBazarList){purchaseFormNotice('The selected Bazar List could not be found. Select it again and retry.');return}
  if(sourceBazarList&&!supplierInput){purchaseFormNotice('Select a supplier / store for purchases from a Bazar List.');return}
- const lines=purchaseLines.map(l=>{
+ const lines=purchaseLines.filter(l=>!l.bazarAlreadyPurchased).map(l=>{
   let bazarItemId=String(l.bazarItemId||'');
   if(sourceBazarList&&!bazarItemId&&String(l.product||'').trim()){
    bazarItemId=crypto.randomUUID();
@@ -2201,7 +2220,7 @@ $('purchaseBillForm').onsubmit=async e=>{
  });
  if(unpaid>0&&db.settings.requireSupplierForDuePurchase&&!supplierInput){purchaseFormNotice('Select a supplier because this purchase has an unpaid balance. You can change this rule in Settings.');return}
  if(!date){purchaseFormNotice('Select the purchase date.');return}
- if(!lines.length||purchaseLines.some(l=>l.calcError)||lines.some(l=>!l.product||!l.productType||!(l.quantity>0)||!(l.rate>=0)||!(l.amount>=0)||!Number.isFinite(l.quantity)||!Number.isFinite(l.rate)||!Number.isFinite(l.amount))){purchaseFormNotice('Enter a product name, product type, valid quantity, rate and line amount for every bill line. For amount-based calculation, enter the required quantity or rate first.');return}
+ if(!lines.length||purchaseLines.some(l=>!l.bazarAlreadyPurchased&&l.calcError)||lines.some(l=>!l.product||!l.productType||!(l.quantity>0)||!(l.rate>=0)||!(l.amount>=0)||!Number.isFinite(l.quantity)||!Number.isFinite(l.rate)||!Number.isFinite(l.amount))){purchaseFormNotice('Enter a product name, product type, valid quantity, rate and line amount for every bill line. For amount-based calculation, enter the required quantity or rate first.');return}
  if(sourceBazarList){
   for(const line of lines){
    if(!line.bazarItemId)continue;
