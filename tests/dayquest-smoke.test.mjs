@@ -468,25 +468,26 @@ test("Budget Hub routes to Bazar List and both Other Budget planning tools", () 
   assert.match(html, /data-go="generalBudgetPage"/);
   assert.match(app, /const budgetChildPages=\[[^;]*'otherBudgetHub'[^;]*'bazarCheckoutPage'/);
 });
-test("Bazar List products are selected by checkbox before loading into the regular Purchase Form", () => {
+test("Bazar List checklist stays visible below the dropdown and sends only checked products to Purchase Form", () => {
   assert.match(html, /id="purchaseBazarList"/);
   assert.match(html, /From Bazar List/);
   assert.match(html, /id="bazarPurchasePicker"[^>]*hidden/);
-  assert.match(html, /id="bazarReopenPicker" hidden>Items/);
+  assert.doesNotMatch(html, /id="bazarReopenPicker"/);
   assert.match(html, /id="bazarPurchaseSelectAll"/);
   assert.match(html, /id="bazarAddSelectedProducts"/);
   assert.match(app, /function renderPurchaseBazarPicker\(listId\)/);
-  assert.match(app, /panel\.hidden=true/);
-  assert.match(app, /if\(panel\.hidden\)\{renderPurchaseBazarPicker\(listId\);panel\.hidden=false/);
+  assert.match(app, /panel\.hidden=false/);
   assert.match(app, /data-bazar-purchase-item/);
   assert.match(app, /function loadPurchaseLinesFromBazarList\(listId\)/);
   assert.match(app, /selectedBazarItems/);
   assert.match(app, /bazarRemainingQty:remaining/);
   assert.match(app, /function addSelectedBazarProductsToPurchase\(\)/);
+  assert.match(app, /renderPurchaseBazarPicker\(listId\)/);
   assert.match(app, /syncBazarListPurchaseProgress\(values\.bazarListId\)/);
   assert.match(app, /syncBazarListPurchaseProgress\(b\.bazarListId\)/);
   assert.match(app, /data-bazar-purchase/);
   assert.match(app, /Select a supplier \/ store for purchases from a Bazar List/);
+  assert.doesNotMatch(app, /bazarReopenPicker/);
   assert.doesNotMatch(html.match(/<section id="bazar" class="panel">[\s\S]*?<\/section>/)?.[0]||"", /Back to Budget/);
 });
 test("Purchase Form hides Category and Type and reads classification from the Product List", () => {
