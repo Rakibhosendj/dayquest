@@ -2560,10 +2560,10 @@ function renderSupplierAccounts(){
  $('purchaseBillList').innerHTML=db.purchaseBills.length?db.purchaseBills.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(b=>{
   const billId=esc(b.id),lines=b.lines||[],products=lines.map(line=>{
    const lineId=esc(line.id),used=db.consumptions.filter(c=>c.billId===b.id&&c.lineId===line.id).reduce((t,c)=>t+Number(c.quantity||0),0),remaining=Math.max(0,Number(line.quantity||0)-used),amount=purchaseLineCost(b,line),owners=assignedMembers(line);
-   return `<article class="purchase-bill-line" id="purchase-bill-line-${lineId}"><div class="purchase-bill-line-head"><strong>${esc(line.product||'Product')}${line.spec?` · ${esc(line.spec)}`:''}</strong><strong>${money(amount)}</strong></div><small>${esc(line.category||b.category||'Uncategorised')} · ${esc(line.productType||'Other')} · ${numberText(line.quantity)} ${esc(line.unit||'pcs')} × ${money(line.rate||0)}</small><div class="purchase-bill-stock"><span>Purchased <strong>${numberText(line.quantity)} ${esc(line.unit||'pcs')}</strong></span><span>Used <strong>${numberText(used)} ${esc(line.unit||'pcs')}</strong></span><span>In stock <strong>${numberText(remaining)} ${esc(line.unit||'pcs')}</strong></span><span>Assigned to <strong>${esc(owners.length?owners.join(', '):'Not assigned')}</strong></span></div><button type="button" class="edit-btn" data-view-inventory-line="${esc(stockRefKey(b.id,line.id))}">Open inventory record</button></article>`;
+   return `<article class="purchase-bill-line" id="purchase-bill-line-${lineId}"><div class="purchase-bill-line-head"><strong>${esc(line.product||'Product')}${line.spec?` · ${esc(line.spec)}`:''}</strong><strong>${money(amount)}</strong></div><small>${numberText(line.quantity)} ${esc(line.unit||'pcs')} × ${money(line.rate||0)}</small><div class="purchase-bill-stock"><span>Purchased <strong>${numberText(line.quantity)} ${esc(line.unit||'pcs')}</strong></span><span>Used <strong>${numberText(used)} ${esc(line.unit||'pcs')}</strong></span><span>In stock <strong>${numberText(remaining)} ${esc(line.unit||'pcs')}</strong></span><span>Assigned to <strong>${esc(owners.length?owners.join(', '):'Not assigned')}</strong></span></div><button type="button" class="edit-btn" data-view-inventory-line="${esc(stockRefKey(b.id,line.id))}">Open inventory record</button></article>`;
   }).join('');
   const label=`${b.supplier||'Cash purchase'}${b.billNo?` · #${b.billNo}`:''} · ${fmt(b.date)} · ${lines.length} item${lines.length===1?'':'s'}`;
-  return `<article class="purchase-bill-card" id="purchase-bill-${billId}" data-purchase-bill-card="${billId}"><div class="purchase-bill-compact-row" data-bill-summary tabindex="0" aria-expanded="false"><span class="purchase-bill-compact-title">${esc(label)}</span><strong class="purchase-bill-compact-total">${money(billTotal(b))}</strong><button type="button" class="purchase-bill-more" data-bill-actions-toggle aria-label="Show actions for this purchase bill" aria-expanded="false" title="Bill actions">⋯</button></div><div class="purchase-bill-actions" data-bill-actions hidden>${b.supplier?`<button type="button" class="edit-btn" data-open-supplier="${esc(b.supplier)}">Account</button>`:''}<button type="button" class="edit-btn" data-bill-detail-toggle>View details</button>${db.settings.allowPurchaseBillEdits!==false?`<button type="button" class="edit-btn" data-edit-bill="${billId}">Edit bill</button>`:''}<button type="button" class="delete" data-delete-bill="${billId}">Delete</button></div><div class="purchase-bill-detail-panel" data-bill-detail hidden><div class="purchase-bill-detail-meta">${esc((lines).map(line=>line.category||b.category||'Uncategorised').filter((value,index,array)=>array.indexOf(value)===index).join(', '))} · Transit ${money(b.transitCost)} · Discount ${money(b.discount)} · Cash ${money(b.cashPaid)} · Bank ${money(b.bankPaid)} · Credit ${money(billCredit(b))}</div><div class="purchase-bill-products">${products||empty('No products on this bill.')}</div></div></article>`;
+  return `<article class="purchase-bill-card" id="purchase-bill-${billId}" data-purchase-bill-card="${billId}"><div class="purchase-bill-compact-row" data-bill-summary tabindex="0" aria-expanded="false"><span class="purchase-bill-compact-title">${esc(label)}</span><strong class="purchase-bill-compact-total">${money(billTotal(b))}</strong><button type="button" class="purchase-bill-more" data-bill-actions-toggle aria-label="Show actions for this purchase bill" aria-expanded="false" title="Bill actions">⋯</button></div><div class="purchase-bill-actions" data-bill-actions hidden>${b.supplier?`<button type="button" class="edit-btn" data-open-supplier="${esc(b.supplier)}">Account</button>`:''}<button type="button" class="edit-btn" data-bill-detail-toggle>View details</button>${db.settings.allowPurchaseBillEdits!==false?`<button type="button" class="edit-btn" data-edit-bill="${billId}">Edit bill</button>`:''}<button type="button" class="delete" data-delete-bill="${billId}">Delete</button></div><div class="purchase-bill-detail-panel" data-bill-detail hidden><div class="purchase-bill-detail-meta">Transit ${money(b.transitCost)} · Discount ${money(b.discount)} · Cash ${money(b.cashPaid)} · Bank ${money(b.bankPaid)} · Credit ${money(billCredit(b))}</div><div class="purchase-bill-products">${products||empty('No products on this bill.')}</div></div></article>`;
  }).join(''):empty('No purchase bills saved yet.');
  $('purchaseBillList').querySelectorAll('[data-open-supplier]').forEach(btn=>btn.onclick=()=>openSupplierAccount(btn.dataset.openSupplier));
  $('purchaseBillList').querySelectorAll('[data-edit-bill]').forEach(btn=>btn.onclick=()=>editPurchaseBill(btn.dataset.editBill));
@@ -2793,7 +2793,7 @@ function renderProductPurchaseReport(from=$('productReportFromDate')?.value||'',
  const rangeLabel=`${fmt(from)} – ${fmt(to)}`;
  const typeTotals=new Map();let typeGrandTotal=0;
  periodBills.forEach(b=>(b.lines||[]).forEach(l=>{
-  const type=String(l.productType||'Other').trim()||'Other';
+  const type=String(productMasterDefaults(l.product)?.productType||l.productType||'Other').trim()||'Other';
   const key=type.toLocaleLowerCase();
   const amount=purchaseLineCost(b,l);
   let row=typeTotals.get(key);
@@ -3689,7 +3689,8 @@ function reportPurchaseRows(from,to){
   (bill.lines||[]).forEach((line,index)=>{
    const lineAmount=purchaseLineCost(bill,line),billLineAmount=purchaseBillLineBillAmount(bill,line),share=total>0?billLineAmount/total:0,transitShare=Math.max(0,lineAmount-billLineAmount),lineId=line.id||String(index),quantity=Math.max(0,Number(line.quantity||0));
    const used=usedStockQuantity({billId:bill.id,lineId},{asOfDate:to}),stock=Math.max(0,quantity-used);
-   out.push([fmt(bill.date),bill.billNo||'',bill.supplier||'Unassigned Supplier',line.category||bill.category||'Uncategorised',line.productType||'Other',line.product||'Unspecified product',quantity?`${numberText(quantity)} ${line.unit||'pcs'}`:'—',money(Number(line.rate||0)),money(lineAmount),money(paid*share+transitShare),money(due*share),`${numberText(stock)} ${line.unit||'pcs'}`]);
+   const productDefaults=productMasterDefaults(line.product)||{};
+   out.push([fmt(bill.date),bill.billNo||'',bill.supplier||'Unassigned Supplier',productDefaults.category||line.category||bill.category||'Uncategorised',productDefaults.productType||line.productType||'Other',line.product||'Unspecified product',quantity?`${numberText(quantity)} ${line.unit||'pcs'}`:'—',money(Number(line.rate||0)),money(lineAmount),money(paid*share+transitShare),money(due*share),`${numberText(stock)} ${line.unit||'pcs'}`]);
   });
  });
  return out;
@@ -4639,6 +4640,7 @@ function saveBazarList(event){
  if(!rows.length||rows.some(row=>!(row.plannedQty>row.purchasedQty))){alert('Add at least one product with a pending quantity greater than 0.');return}
  const duplicate=rows.some((row,index)=>rows.findIndex(other=>other.product.toLocaleLowerCase()===row.product.toLocaleLowerCase())!==index);
  if(duplicate){alert('A product appears more than once. Combine its planned quantity or add it as an extra product while shopping.');return}
+ rows.forEach(row=>{row.product=resolvePurchaseProductName(row.product);ensureProductCatalogEntry(row.product)});
  const now=new Date().toISOString();
  let list=db.bazarLists.find(item=>item.id===activeBazarListId);
  if(list){
@@ -4723,6 +4725,38 @@ function renderBazarShopping(){
  $('bazarShoppingItems').innerHTML=pending.map(bazarShoppingRow).join('')||empty('Nothing pending. This Bazar List is completed.');
  $('bazarCheckoutBtn').disabled=!pending.length;
 }
+function bazarListReportRows(list){
+ return (list?.items||[]).map((item,index)=>{
+  const unit=String(item.unit||'kg'),planned=Math.max(0,Number(item.plannedQty||0)),purchased=Math.max(0,Number(item.purchasedQty||0)),remaining=Math.max(0,planned-purchased);
+  let actualQty=0,actualCost=0;
+  db.purchaseBills.filter(bill=>String(bill.bazarListId||'')===String(list.id)).forEach(bill=>(bill.lines||[]).forEach(line=>{
+   if(String(line.bazarItemId||'')!==String(item.id))return;
+   const ratio=unitConversionRatio(line.unit||unit,unit);if(ratio===null)return;
+   actualQty+=Math.max(0,Number(line.quantity)||0)*ratio;actualCost+=purchaseLineCost(bill,line);
+  }));
+  const defaults=productMasterDefaults(item.product)||{};
+  const previous=latestPurchaseRateForProduct(item.product,unit);
+  const referenceRate=previous?.converted?Number(previous.rate):(Number(item.rate)>0?Number(item.rate):0);
+  return {index:index+1,product:String(item.product||'Product'),category:String(defaults.category||'Uncategorised'),type:String(defaults.productType||'Other'),planned,purchased,remaining,unit,referenceRate,plannedCost:planned*referenceRate,actualQty,actualCost};
+ });
+}
+function bazarListReportDocumentHtml(list){
+ const rows=bazarListReportRows(list),totalPlanned=rows.reduce((sum,row)=>sum+row.plannedCost,0),totalActual=rows.reduce((sum,row)=>sum+row.actualCost,0);
+ const body=rows.map(row=>`<tr><td>${row.index}</td><td>${esc(row.product)}</td><td>${esc(row.category)}</td><td>${esc(row.type)}</td><td class="num">${numberText(row.planned)}</td><td class="num">${numberText(row.purchased)}</td><td class="num">${numberText(row.remaining)}</td><td>${esc(row.unit)}</td><td class="num">${money(row.referenceRate)}</td><td class="num">${money(row.plannedCost)}</td><td class="num">${money(row.actualCost)}</td></tr>`).join('');
+ return `<!doctype html><html><head><meta charset="utf-8"><title>DayQuest · Bazar List Report</title><style>@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#172033;padding:14px}h1{font-size:20px;margin:0 0 6px}.muted{color:#718096;font-size:11px}.summary{display:flex;gap:22px;flex-wrap:wrap;margin:15px 0;font-size:11px}.summary strong{display:block;font-size:15px;margin-top:3px}table{width:100%;border-collapse:collapse;font-size:9px}th,td{border:1px solid #cbd3df;padding:6px;text-align:left}th{background:#edf1f6}.num{text-align:right;white-space:nowrap}tfoot{font-weight:700}tr{break-inside:avoid}@media print{body{padding:0}}</style></head><body><h1>DayQuest · Bazar List Report</h1><p class="muted">${esc(list?.name||'Bazar List')} · Date: ${esc(fmt(list?.date||''))} · Generated: ${esc(fmt(today()))}</p><div class="summary"><div>Products<strong>${rows.length}</strong></div><div>Planned Cost<strong>${money(totalPlanned)}</strong></div><div>Actual Purchased Cost<strong>${money(totalActual)}</strong></div></div><table><thead><tr><th>SL</th><th>Product</th><th>Category</th><th>Type</th><th>Planned Q</th><th>Purchased Q</th><th>Remaining Q</th><th>Unit</th><th>Ref. Rate</th><th>Planned Cost</th><th>Actual Cost</th></tr></thead><tbody>${body||'<tr><td colspan="11">No products in this Bazar List.</td></tr>'}</tbody><tfoot><tr><td colspan="9">Total</td><td class="num">${money(totalPlanned)}</td><td class="num">${money(totalActual)}</td></tr></tfoot></table></body></html>`;
+}
+function exportBazarListReport(format){
+ const list=db.bazarLists.find(item=>String(item.id)===String(activeBazarListId));if(!list){alert('Open a Bazar List first.');return}
+ const html=bazarListReportDocumentHtml(list),safeName=String(list.name||'bazar-list').toLocaleLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'bazar-list';
+ if(format==='excel'){
+  const blob=new Blob(['\\ufeff',html],{type:'application/vnd.ms-excel;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='dayquest-'+safeName+'-report.xls';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);return;
+ }
+ const popup=window.open('','_blank');if(!popup){alert('Allow pop-ups for DayQuest to print or save this Bazar List report as PDF.');return}
+ popup.document.open();popup.document.write(html);popup.document.close();popup.focus();setTimeout(()=>{try{popup.print()}catch{}},350);
+}
+$('bazarReportExcel').onclick=()=>exportBazarListReport('excel');
+$('bazarReportPdf').onclick=()=>exportBazarListReport('pdf');
 function collectBazarShoppingValues(){
  const list=db.bazarLists.find(item=>item.id===activeBazarListId);if(!list)return {ok:false,message:'Open a Bazar List first.'};
  const map=new Map(list.items.map(item=>[item.id,item]));
@@ -5090,10 +5124,10 @@ function renderProductionReport(from,to){
 function renderAssetsReport(from,to){
  const list=$('assetPurchaseReportList');if(!list)return;
  const bills=db.purchaseBills.filter(b=>String(b.date||'')>=from&&String(b.date||'')<=to);
- const rows=bills.flatMap(b=>(b.lines||[]).filter(line=>String(line.category||b.category||'').toLocaleLowerCase()==='assets').map(line=>({bill:b,line,amount:purchaseLineCost(b,line)})));
+ const rows=bills.flatMap(b=>(b.lines||[]).filter(line=>String(productMasterDefaults(line.product)?.category||line.category||b.category||'').toLocaleLowerCase()==='assets').map(line=>({bill:b,line,amount:purchaseLineCost(b,line)})));
  const total=rows.reduce((sum,row)=>sum+row.amount,0);
  $('assetPurchaseTotal').textContent=money(total);$('assetPurchaseLines').textContent=String(rows.length);$('assetPurchaseBills').textContent=String(new Set(rows.map(row=>row.bill.id)).size);
- list.innerHTML=rows.length?rows.sort((a,b)=>String(b.bill.date||'').localeCompare(String(a.bill.date||''))).map(({bill,line,amount})=>`<article class="asset-report-row"><div><strong>${esc(line.product||'Asset')}${line.spec?` · ${esc(line.spec)}`:''}</strong><small>${fmt(bill.date)} · ${esc(bill.supplier||'Supplier')} · Bill ${esc(bill.billNo||'')}</small><small>${numberText(line.quantity)} ${esc(line.unit||'pcs')} · ${esc(line.productType||'Other')} · ${esc(line.category||bill.category||'Uncategorised')}</small></div><strong>${money(amount)}</strong></article>`).join(''):empty('No product lines with category Assets in the selected date range.');
+ list.innerHTML=rows.length?rows.sort((a,b)=>String(b.bill.date||'').localeCompare(String(a.bill.date||''))).map(({bill,line,amount})=>{const defaults=productMasterDefaults(line.product)||{};return `<article class="asset-report-row"><div><strong>${esc(line.product||'Asset')}${line.spec?` · ${esc(line.spec)}`:''}</strong><small>${fmt(bill.date)} · ${esc(bill.supplier||'Supplier')} · Bill ${esc(bill.billNo||'')}</small><small>${numberText(line.quantity)} ${esc(line.unit||'pcs')} · ${esc(defaults.productType||line.productType||'Other')} · ${esc(defaults.category||line.category||bill.category||'Uncategorised')}</small></div><strong>${money(amount)}</strong></article>`}).join(''):empty('No product lines with category Assets in the selected date range.');
 }
 
 function supplierBillSettlementByBill(asOfDate){
@@ -5130,7 +5164,7 @@ function buildCostReportRows(from,to){
     date:String(bill.date||''),product:String(line.product||'Unspecified product'),quantity:quantity>0?`${numberText(quantity)} ${String(line.unit||'pcs')}`:'—',
     rate:money(Number(line.rate||0)),paidAmount:totalPaid*share+transitShare,dueAmount:totalDue*share,supplier:String(bill.supplier||'Unassigned Supplier'),
     inventoryStock:`${numberText(stock)} ${String(line.unit||'pcs')}`,
-    category:String(line.category||bill.category||'Uncategorised'),type:String(line.productType||'Other'),productGroup:String(line.product||'Unspecified product'),
+    category:String(productMasterDefaults(line.product)?.category||line.category||bill.category||'Uncategorised'),type:String(productMasterDefaults(line.product)?.productType||line.productType||'Other'),productGroup:String(line.product||'Unspecified product'),
     source:'Purchase',discountAllocated:Number(settlement.discount||0)*share
    });
   });
