@@ -109,7 +109,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261208-bazar-purchase-form-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261208-product-catalog-v1'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -267,7 +267,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261208-bazar-purchase-form-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261208-product-catalog-v1'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -484,6 +484,34 @@ test("Bazar List purchases use the regular Purchase Form and synchronize remaini
   assert.match(app, /Select a supplier \/ store for purchases from a Bazar List/);
   assert.doesNotMatch(html.match(/<section id="bazar" class="panel">[\s\S]*?<\/section>/)?.[0]||"", /Back to Budget/);
 });
+test("Purchase Form hides Category and Type and reads classification from the Product List", () => {
+  const template=app.match(/function purchaseLineTemplate\(line,index\)\{[\s\S]*?function applyPurchaseLineAmount/);
+  assert.ok(template);
+  assert.doesNotMatch(template[0], /pl-category|pl-product-type|Product type|Category <select/);
+  assert.match(html, /id="addProductCatalogForm"/);
+  assert.match(html, /id="productCatalogSettingsList"/);
+  assert.match(html, /id="newProductCatalogCategory"/);
+  assert.match(html, /id="newProductCatalogType"/);
+  assert.match(app, /function renderProductCatalogSettings\(\)/);
+  assert.match(app, /function ensureProductCatalogEntry\(/);
+  assert.match(app, /function defaultPurchaseLine\(product=''\)[\s\S]*?category:'Uncategorised',productType:'Other'/);
+  assert.match(app, /line\.category=String\(defaults\?\.category\|\|'Uncategorised'\)/);
+  assert.match(app, /productMasterDefaults\(l\.product\)\|\|\{\}/);
+});
+test("Reports use Product List Category and Type and Bazar List exports include both fields", () => {
+  assert.match(app, /productMasterDefaults\(l\.product\)\?\.productType\|\|l\.productType/);
+  assert.match(app, /category:String\(productMasterDefaults\(line\.product\)\?\.category/);
+  assert.match(app, /type:String\(productMasterDefaults\(line\.product\)\?\.productType/);
+  assert.match(app, /function bazarListReportDocumentHtml\(list\)/);
+  assert.match(app, /<th>Category<\/th><th>Type<\/th>/);
+  assert.match(app, /function exportBazarListReport\(format,listId=activeBazarListId\)/);
+  assert.match(app, /data-bazar-report-excel/);
+  assert.match(app, /data-bazar-report-pdf/);
+  assert.match(app, /exportBazarListReport\('excel',reportExcel\.dataset\.bazarReportExcel\)/);
+  assert.match(app, /exportBazarListReport\('pdf',reportPdf\.dataset\.bazarReportPdf\)/);
+  assert.match(html, /id="bazarReportExcel"/);
+  assert.match(html, /id="bazarReportPdf"/);
+});
 test("Bazar List uses saved purchase bills and preserves partially purchased history", () => {
   assert.match(app, /function confirmBazarCheckout\(\)/);
   assert.match(app, /db\.purchaseBills\.unshift\(bill\)/);
@@ -543,5 +571,5 @@ test("Budget Hub assets and service worker cache versions match", () => {
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261208-bazar-purchase-form-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261208-product-catalog-v1'\)/);
 });

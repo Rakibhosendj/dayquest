@@ -247,6 +247,16 @@ function resolvePurchaseProductName(value){
 function productMasterDefaults(value){
  const key=productMasterKey(resolvePurchaseProductName(value));return key?db.productDefaults[key]||null:null;
 }
+function ensureProductCatalogEntry(value,category='Uncategorised',productType='Other'){
+ const product=resolvePurchaseProductName(value),key=productMasterKey(product);if(!key)return null;
+ let existing=db.productDefaults[key];
+ if(!db.productNames.some(name=>productMasterKey(name)===key))db.productNames.push(product);
+ if(!existing){
+  existing={product,category:String(category||'Uncategorised').trim()||'Uncategorised',productType:String(productType||'Other').trim()||'Other',updatedAt:today()};
+  db.productDefaults[key]=existing;
+ }
+ return existing;
+}
 function latestPurchaseRateForProduct(value,unit){
  const key=productMasterKey(resolvePurchaseProductName(value));if(!key)return null;
  let latest=null,latestBillIndex=-1,latestLineIndex=-1;
@@ -292,10 +302,9 @@ function rememberPurchaseProductDefaults(lines){
  lines.forEach(line=>{
   const product=resolvePurchaseProductName(line.product),key=productMasterKey(product);
   if(!key)return;
-  db.productDefaults[key]={product,category:String(line.category||db.purchaseCategories[0]||'Staples'),productType:String(line.productType||'Other'),updatedAt:today()};
-  const existing=db.productNames.find(name=>productMasterKey(name)===key);
-  if(existing){if(existing!==product)db.productNames[db.productNames.indexOf(existing)]=product}
-  else db.productNames.push(product);
+  const existing=db.productDefaults[key];
+  if(!existing)ensureProductCatalogEntry(product,line.category||'Uncategorised',line.productType||'Other');
+  else if(!db.productNames.some(name=>productMasterKey(name)===key))db.productNames.push(product);
  });
  db.productNames=[...new Map(db.productNames.map(name=>[productMasterKey(name),String(name||'').trim()]).filter(([key,name])=>key&&name))].map(([,name])=>name);
 }
@@ -306,6 +315,24 @@ function rememberPurchaseProductDefaults(lines){
   if(!key||db.productDefaults[key])return;
   db.productDefaults[key]={product,category:String(line.category||bill.category||db.purchaseCategories[0]||'Staples'),productType:String(line.productType||'Other'),updatedAt:String(bill.date||'')};
  }));
+})();
+(function normalizeProductCatalog(){
+ if(!db.purchaseCategories.some(name=>productMasterKey(name)==='uncategorised'))db.purchaseCategories.push('Uncategorised');
+ if(!db.productTypes.some(name=>productMasterKey(name)==='other'))db.productTypes.push('Other');
+ db.bazarLists.forEach(list=>(list.items||[]).forEach(item=>{
+  const product=resolvePurchaseProductName(item.product),key=productMasterKey(product);
+  if(key&&!db.productNames.some(name=>productMasterKey(name)===key))db.productNames.push(product);
+ }));
+ db.productNames=[...new Map(db.productNames.map(name=>{const product=resolvePurchaseProductName(name),key=productMasterKey(product);return [key,product]}).filter(([key,product])=>key&&product))].map(([,product])=>product);
+ db.productNames.forEach(product=>{
+  const key=productMasterKey(product);if(!key)return;
+  const existing=db.productDefaults[key]||{};
+  const category=String(existing.category||'Uncategorised').trim()||'Uncategorised';
+  const productType=String(existing.productType||existing.type||'Other').trim()||'Other';
+  if(!db.purchaseCategories.some(name=>productMasterKey(name)===productMasterKey(category)))db.purchaseCategories.push(category);
+  if(!db.productTypes.some(name=>productMasterKey(name)===productMasterKey(productType)))db.productTypes.push(productType);
+  db.productDefaults[key]={...existing,product:String(existing.product||product),category,productType,updatedAt:String(existing.updatedAt||'')};
+ });
 })();
 db.supplierPayments.forEach(p=>{if(p.supplier&&!db.suppliers.includes(p.supplier))db.suppliers.push(p.supplier)});
 if(db.profile.name&&!db.familyMembers.some(n=>n.toLocaleLowerCase()===db.profile.name.toLocaleLowerCase()))db.familyMembers.unshift(db.profile.name);
@@ -916,7 +943,7 @@ function setTab(t,options={}){
    activateReportSection('members');
   }
  }
- if(t==='settings'){renderPurchaseCategorySettings();renderMasterLists();renderProductDictionary();renderMealPersonDates();renderNotificationSettings();$('quickButtonColorInput').value=db.settings.quickButtonColor||'#ee7d2f';$('quickButtonColorValue').textContent=(db.settings.quickButtonColor||'#ee7d2f').toUpperCase();if($('quickButtonVibration'))$('quickButtonVibration').checked=db.settings.quickButtonVibration!==false;if($('overviewSortingEnabled'))$('overviewSortingEnabled').checked=db.settings.overviewSortingEnabled!==false;$('requireSupplierForDuePurchase').checked=db.settings.requireSupplierForDuePurchase!==false;$('allowPurchaseBillEdits').checked=db.settings.allowPurchaseBillEdits!==false;$('bankCreditOption').checked=db.settings.bankCreditOption===true;fillQuickActionOptions($('quickActionIncomeType')?.value||'', $('quickActionIncomeBy')?.value||'');renderQuickMemberOptions(quickSelectedMembers());updateQuickActionTypeFields();renderQuickActionManager();}
+ if(t==='settings'){renderPurchaseCategorySettings();renderMasterLists();renderProductCatalogSettings();renderProductDictionary();renderMealPersonDates();renderNotificationSettings();$('quickButtonColorInput').value=db.settings.quickButtonColor||'#ee7d2f';$('quickButtonColorValue').textContent=(db.settings.quickButtonColor||'#ee7d2f').toUpperCase();if($('quickButtonVibration'))$('quickButtonVibration').checked=db.settings.quickButtonVibration!==false;if($('overviewSortingEnabled'))$('overviewSortingEnabled').checked=db.settings.overviewSortingEnabled!==false;$('requireSupplierForDuePurchase').checked=db.settings.requireSupplierForDuePurchase!==false;$('allowPurchaseBillEdits').checked=db.settings.allowPurchaseBillEdits!==false;$('bankCreditOption').checked=db.settings.bankCreditOption===true;fillQuickActionOptions($('quickActionIncomeType')?.value||'', $('quickActionIncomeBy')?.value||'');renderQuickMemberOptions(quickSelectedMembers());updateQuickActionTypeFields();renderQuickActionManager();}
  if(t==='payExpenseDue')renderExpenseDueList();
  if(t==='loans'){if(!$('loanDate').value)$('loanDate').value=today();renderLoans();}
  if(t==='quickExpenses'){renderQuickMemberOptions(quickSelectedMembers());fillQuickActionOptions($('quickActionIncomeType')?.value||'', $('quickActionIncomeBy')?.value||'');renderQuickActions();}
@@ -1093,16 +1120,12 @@ function updateProductDictionaryMatch(input){
  const hint=input?.closest('.purchase-line')?.querySelector('.pl-product-dictionary-match');if(hint){hint.textContent='';hint.hidden=true;}
 }
 function applyProductMasterToPurchaseLine(input,index){
- const line=purchaseLines[index],node=input?.closest('.purchase-line');if(!line||!node)return;
+ const line=purchaseLines[index];if(!line)return;
  const resolved=resolvePurchaseProductName(input.value);if(!resolved)return;
  line.product=resolved;input.value=resolved;
  const defaults=productMasterDefaults(resolved);
- if(defaults){
-  const category=db.purchaseCategories.find(name=>productMasterKey(name)===productMasterKey(defaults.category));
-  const type=db.productTypes.find(name=>productMasterKey(name)===productMasterKey(defaults.productType));
-  if(category){line.category=category;const select=node.querySelector('.pl-category');if(select)select.value=category}
-  if(type){line.productType=type;const select=node.querySelector('.pl-product-type');if(select)select.value=type}
- }
+ line.category=String(defaults?.category||'Uncategorised');
+ line.productType=String(defaults?.productType||'Other');
  updateProductDictionaryMatch(input);updatePurchaseTotals();
 }
 function renderProductNameSuggestions(){
@@ -1119,7 +1142,7 @@ function renderProductNameSuggestions(){
  const count=$('productCatalogCount');if(count)count.textContent=`${db.productNames.length} saved product${db.productNames.length===1?'':'s'}`;
 }
 function defaultPurchaseLine(product=''){
- return {lineId:null,product,category:db.purchaseCategories[0]||'Staples',productType:db.productTypes.includes('Other')?'Other':db.productTypes[0],spec:'',quantity:1,unit:db.units.includes('pcs')?'pcs':db.units[0],rate:0,amount:0,amountMode:'rate',calcError:'',amountPending:false,costType:'unassigned',costMember:''};
+ return {lineId:null,product,category:'Uncategorised',productType:'Other',spec:'',quantity:1,unit:db.units.includes('pcs')?'pcs':db.units[0],rate:0,amount:0,amountMode:'rate',calcError:'',amountPending:false,costType:'unassigned',costMember:''};
 }
 function addNewPurchaseProduct(index){
  const targetIndex=Number(index);if(!Number.isInteger(targetIndex)||targetIndex<0||!purchaseLines[targetIndex])return;
@@ -1881,9 +1904,8 @@ function purchaseLineTemplate(line,index){
  const bazarProgress=line.bazarListId?`<small class="purchase-bazar-progress">Planned ${numberText(line.bazarPlannedQty)} ${esc(line.unit||'')} · Already bought ${numberText(line.bazarPurchasedQty)} · Remaining ${numberText(line.bazarRemainingQty)}</small>`:'';
  return `<div class="purchase-line" data-line-index="${index}">
   <div class="purchase-line-top"><strong>Product ${index+1}</strong><button type="button" class="delete remove-purchase-line" data-index="${index}" ${purchaseLines.length===1&&!line.bazarItemId?'disabled':''}>Remove</button></div>
-  <div class="purchase-product-category-row"><div class="purchase-line-field-row"><label>Product name <span class="pl-product-input-wrap"><input class="pl-product" list="productNameSuggestions" maxlength="80" value="${esc(line.product||'')}" placeholder="e.g. Rice / চাল" ${line.bazarItemId?'readonly title="Linked to Bazar List"':''} required><span class="pl-last-rate-popup" hidden aria-hidden="true"></span></span></label><button type="button" class="mini-add pl-add-product" data-index="${index}" aria-label="Add product">＋ Add</button></div><label>Category <select class="pl-category" required>${[...new Set([...db.purchaseCategories,...(line.category&&!db.purchaseCategories.some(category=>productMasterKey(category)===productMasterKey(line.category))?[line.category]:[])])].map(category=>`<option value="${esc(category)}" ${productMasterKey(line.category||db.purchaseCategories[0]||'Staples')===productMasterKey(category)?'selected':''}>${esc(category)}</option>`).join('')}</select></label></div>
+  <div class="purchase-product-name-row"><label>Product name <span class="pl-product-input-wrap"><input class="pl-product" list="productNameSuggestions" maxlength="80" value="${esc(line.product||'')}" placeholder="Product name" ${line.bazarItemId?'readonly title="Linked to Bazar List"':''} required><span class="pl-last-rate-popup" hidden aria-hidden="true"></span></span></label></div>
   ${bazarProgress}
-  <div class="purchase-product-type-row"><div class="purchase-line-field-row"><label>Product type <select class="pl-product-type" required>${db.productTypes.map(type=>`<option value="${esc(type)}" ${String(line.productType||'Other').toLocaleLowerCase()===type.toLocaleLowerCase()?'selected':''}>${esc(type)}</option>`).join('')}</select></label><button type="button" class="mini-add pl-add-product-type" data-index="${index}">＋ Add</button></div></div>
   <div class="purchase-numbers-grid"><div class="form-grid"><label>Quantity <input class="pl-quantity" type="number" min="0.001" step="any" value="${Number(line.quantity??1)}" required></label><label>Unit <span class="select-add"><select class="pl-unit">${units}</select><button type="button" class="mini-add pl-add-unit" data-index="${index}">＋ Add</button></span></label></div>
   <div class="form-grid"><label>Rate per unit <input class="pl-rate" type="number" min="0" step="any" value="${Number(line.rate||0)}" required></label><label>Line amount <input class="pl-amount" type="number" min="0" step="any" value="${purchaseLineAmount(line)}" required></label></div></div>
   <p class="pl-calc-message" role="status" aria-live="polite">${esc(line.calcError||'')}</p>
@@ -1945,8 +1967,6 @@ function renderPurchaseLines(){
   update();
  });
  $('purchaseLines').querySelectorAll('.remove-purchase-line').forEach(btn=>btn.onclick=()=>{if(purchaseLines.length>1||purchaseLines[Number(btn.dataset.index)]?.bazarItemId){purchaseLines.splice(Number(btn.dataset.index),1);if(!purchaseLines.length)purchaseLines=[defaultPurchaseLine()];renderPurchaseLines();updatePurchaseTotals()}});
- $('purchaseLines').querySelectorAll('.pl-add-product').forEach(btn=>btn.onclick=()=>addNewPurchaseProduct(Number(btn.dataset.index)));
- $('purchaseLines').querySelectorAll('.pl-add-product-type').forEach(btn=>btn.onclick=()=>addProductTypeToPurchaseLine(Number(btn.dataset.index)));
  $('purchaseLines').querySelectorAll('.pl-add-unit').forEach(btn=>btn.onclick=()=>{
   const index=Number(btn.dataset.index),node=btn.closest('.purchase-line');if(!node||!purchaseLines[index])return;
   addUnitName(node.querySelector('.pl-unit'),name=>{purchaseLines[index].unit=name;renderPurchaseLines()});
@@ -1998,7 +2018,7 @@ function loadPurchaseLinesFromBazarList(listId){
  const completedLines=[],pendingLines=[];
  allItems.forEach(item=>{
   const planned=Math.max(0,Number(item.plannedQty||0)),purchased=Math.max(0,Number(item.purchasedQty||0)),remaining=Math.max(0,planned-purchased);
-  const defaults=productMasterDefaults(item.product)||{},previous=latestPurchaseRateForProduct(item.product,item.unit);
+  const defaults=productMasterDefaults(item.product)||{category:'Uncategorised',productType:'Other'},previous=latestPurchaseRateForProduct(item.product,item.unit);
   const rate=previous?.converted?Number(previous.rate):0,line=defaultPurchaseLine(resolvePurchaseProductName(item.product));
   Object.assign(line,{category:String(defaults.category||line.category||db.purchaseCategories[0]||'Staples'),productType:String(defaults.productType||line.productType||'Other'),quantity:remaining,unit:String(item.unit||line.unit||'pcs'),rate,amount:roundPurchaseAmount(remaining*rate),amountMode:'rate',bazarListId:list.id,bazarItemId:item.id,bazarPlannedQty:planned,bazarPurchasedQty:purchased,bazarRemainingQty:remaining});
   if(remaining>0)pendingLines.push(line);
@@ -2031,6 +2051,9 @@ $('bazarCreateItems').addEventListener('click',event=>{const button=event.target
 }));
 $('bazarRecentList').addEventListener('click',event=>{
  const open=event.target.closest('[data-bazar-open]'),purchase=event.target.closest('[data-bazar-purchase]'),del=event.target.closest('[data-bazar-delete]');
+ const reportExcel=event.target.closest('[data-bazar-report-excel]'),reportPdf=event.target.closest('[data-bazar-report-pdf]');
+ if(reportExcel){exportBazarListReport('excel',reportExcel.dataset.bazarReportExcel);return}
+ if(reportPdf){exportBazarListReport('pdf',reportPdf.dataset.bazarReportPdf);return}
  if(del){bazarDeleteList(del.dataset.bazarDelete);return}
  if(open){openBazarList(open.dataset.bazarOpen,true);return}
  if(purchase){startBazarPurchase(purchase.dataset.bazarPurchase);return}
@@ -2216,7 +2239,8 @@ $('purchaseBillForm').onsubmit=async e=>{
    bazarItemId=crypto.randomUUID();
    newBazarItems.push({id:bazarItemId,product:resolvePurchaseProductName(l.product),plannedQty:Number(l.quantity),purchasedQty:0,actualQty:0,unit:String(l.unit||'pcs'),rate:0,shop:'',cashPaid:0,bankPaid:0,status:'pending',isExtra:true});
   }
-  return {id:l.lineId||crypto.randomUUID(),product:resolvePurchaseProductName(l.product),category:String(l.category||db.purchaseCategories[0]||'Staples').trim(),productType:String(l.productType||'Other').trim()||'Other',spec:String(l.spec||'').trim(),quantity:Number(l.quantity),unit:String(l.unit||'pcs'),rate:Number(l.rate),amount:purchaseLineAmount(l),costType:['family','member','unassigned','members'].includes(l.costType)?l.costType:'unassigned',costMember:String(l.costMember||'').trim(),costMembers:Array.isArray(l.costMembers)?uniquePeople(l.costMembers):[],bazarListId:sourceBazarList?.id||String(l.bazarListId||''),bazarItemId};
+  const catalog=productMasterDefaults(l.product)||{};
+  return {id:l.lineId||crypto.randomUUID(),product:resolvePurchaseProductName(l.product),category:String(catalog.category||l.category||'Uncategorised'),productType:String(catalog.productType||l.productType||'Other'),spec:String(l.spec||'').trim(),quantity:Number(l.quantity),unit:String(l.unit||'pcs'),rate:Number(l.rate),amount:purchaseLineAmount(l),costType:['family','member','unassigned','members'].includes(l.costType)?l.costType:'unassigned',costMember:String(l.costMember||'').trim(),costMembers:Array.isArray(l.costMembers)?uniquePeople(l.costMembers):[],bazarListId:sourceBazarList?.id||String(l.bazarListId||''),bazarItemId};
  });
  if(unpaid>0&&db.settings.requireSupplierForDuePurchase&&!supplierInput){purchaseFormNotice('Select a supplier because this purchase has an unpaid balance. You can change this rule in Settings.');return}
  if(!date){purchaseFormNotice('Select the purchase date.');return}
@@ -2543,10 +2567,10 @@ function renderSupplierAccounts(){
  $('purchaseBillList').innerHTML=db.purchaseBills.length?db.purchaseBills.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(b=>{
   const billId=esc(b.id),lines=b.lines||[],products=lines.map(line=>{
    const lineId=esc(line.id),used=db.consumptions.filter(c=>c.billId===b.id&&c.lineId===line.id).reduce((t,c)=>t+Number(c.quantity||0),0),remaining=Math.max(0,Number(line.quantity||0)-used),amount=purchaseLineCost(b,line),owners=assignedMembers(line);
-   return `<article class="purchase-bill-line" id="purchase-bill-line-${lineId}"><div class="purchase-bill-line-head"><strong>${esc(line.product||'Product')}${line.spec?` · ${esc(line.spec)}`:''}</strong><strong>${money(amount)}</strong></div><small>${esc(line.category||b.category||'Uncategorised')} · ${esc(line.productType||'Other')} · ${numberText(line.quantity)} ${esc(line.unit||'pcs')} × ${money(line.rate||0)}</small><div class="purchase-bill-stock"><span>Purchased <strong>${numberText(line.quantity)} ${esc(line.unit||'pcs')}</strong></span><span>Used <strong>${numberText(used)} ${esc(line.unit||'pcs')}</strong></span><span>In stock <strong>${numberText(remaining)} ${esc(line.unit||'pcs')}</strong></span><span>Assigned to <strong>${esc(owners.length?owners.join(', '):'Not assigned')}</strong></span></div><button type="button" class="edit-btn" data-view-inventory-line="${esc(stockRefKey(b.id,line.id))}">Open inventory record</button></article>`;
+   return `<article class="purchase-bill-line" id="purchase-bill-line-${lineId}"><div class="purchase-bill-line-head"><strong>${esc(line.product||'Product')}${line.spec?` · ${esc(line.spec)}`:''}</strong><strong>${money(amount)}</strong></div><small>${numberText(line.quantity)} ${esc(line.unit||'pcs')} × ${money(line.rate||0)}</small><div class="purchase-bill-stock"><span>Purchased <strong>${numberText(line.quantity)} ${esc(line.unit||'pcs')}</strong></span><span>Used <strong>${numberText(used)} ${esc(line.unit||'pcs')}</strong></span><span>In stock <strong>${numberText(remaining)} ${esc(line.unit||'pcs')}</strong></span><span>Assigned to <strong>${esc(owners.length?owners.join(', '):'Not assigned')}</strong></span></div><button type="button" class="edit-btn" data-view-inventory-line="${esc(stockRefKey(b.id,line.id))}">Open inventory record</button></article>`;
   }).join('');
   const label=`${b.supplier||'Cash purchase'}${b.billNo?` · #${b.billNo}`:''} · ${fmt(b.date)} · ${lines.length} item${lines.length===1?'':'s'}`;
-  return `<article class="purchase-bill-card" id="purchase-bill-${billId}" data-purchase-bill-card="${billId}"><div class="purchase-bill-compact-row" data-bill-summary tabindex="0" aria-expanded="false"><span class="purchase-bill-compact-title">${esc(label)}</span><strong class="purchase-bill-compact-total">${money(billTotal(b))}</strong><button type="button" class="purchase-bill-more" data-bill-actions-toggle aria-label="Show actions for this purchase bill" aria-expanded="false" title="Bill actions">⋯</button></div><div class="purchase-bill-actions" data-bill-actions hidden>${b.supplier?`<button type="button" class="edit-btn" data-open-supplier="${esc(b.supplier)}">Account</button>`:''}<button type="button" class="edit-btn" data-bill-detail-toggle>View details</button>${db.settings.allowPurchaseBillEdits!==false?`<button type="button" class="edit-btn" data-edit-bill="${billId}">Edit bill</button>`:''}<button type="button" class="delete" data-delete-bill="${billId}">Delete</button></div><div class="purchase-bill-detail-panel" data-bill-detail hidden><div class="purchase-bill-detail-meta">${esc((lines).map(line=>line.category||b.category||'Uncategorised').filter((value,index,array)=>array.indexOf(value)===index).join(', '))} · Transit ${money(b.transitCost)} · Discount ${money(b.discount)} · Cash ${money(b.cashPaid)} · Bank ${money(b.bankPaid)} · Credit ${money(billCredit(b))}</div><div class="purchase-bill-products">${products||empty('No products on this bill.')}</div></div></article>`;
+  return `<article class="purchase-bill-card" id="purchase-bill-${billId}" data-purchase-bill-card="${billId}"><div class="purchase-bill-compact-row" data-bill-summary tabindex="0" aria-expanded="false"><span class="purchase-bill-compact-title">${esc(label)}</span><strong class="purchase-bill-compact-total">${money(billTotal(b))}</strong><button type="button" class="purchase-bill-more" data-bill-actions-toggle aria-label="Show actions for this purchase bill" aria-expanded="false" title="Bill actions">⋯</button></div><div class="purchase-bill-actions" data-bill-actions hidden>${b.supplier?`<button type="button" class="edit-btn" data-open-supplier="${esc(b.supplier)}">Account</button>`:''}<button type="button" class="edit-btn" data-bill-detail-toggle>View details</button>${db.settings.allowPurchaseBillEdits!==false?`<button type="button" class="edit-btn" data-edit-bill="${billId}">Edit bill</button>`:''}<button type="button" class="delete" data-delete-bill="${billId}">Delete</button></div><div class="purchase-bill-detail-panel" data-bill-detail hidden><div class="purchase-bill-detail-meta">Transit ${money(b.transitCost)} · Discount ${money(b.discount)} · Cash ${money(b.cashPaid)} · Bank ${money(b.bankPaid)} · Credit ${money(billCredit(b))}</div><div class="purchase-bill-products">${products||empty('No products on this bill.')}</div></div></article>`;
  }).join(''):empty('No purchase bills saved yet.');
  $('purchaseBillList').querySelectorAll('[data-open-supplier]').forEach(btn=>btn.onclick=()=>openSupplierAccount(btn.dataset.openSupplier));
  $('purchaseBillList').querySelectorAll('[data-edit-bill]').forEach(btn=>btn.onclick=()=>editPurchaseBill(btn.dataset.editBill));
@@ -2776,7 +2800,7 @@ function renderProductPurchaseReport(from=$('productReportFromDate')?.value||'',
  const rangeLabel=`${fmt(from)} – ${fmt(to)}`;
  const typeTotals=new Map();let typeGrandTotal=0;
  periodBills.forEach(b=>(b.lines||[]).forEach(l=>{
-  const type=String(l.productType||'Other').trim()||'Other';
+  const type=String(productMasterDefaults(l.product)?.productType||l.productType||'Other').trim()||'Other';
   const key=type.toLocaleLowerCase();
   const amount=purchaseLineCost(b,l);
   let row=typeTotals.get(key);
@@ -3672,7 +3696,8 @@ function reportPurchaseRows(from,to){
   (bill.lines||[]).forEach((line,index)=>{
    const lineAmount=purchaseLineCost(bill,line),billLineAmount=purchaseBillLineBillAmount(bill,line),share=total>0?billLineAmount/total:0,transitShare=Math.max(0,lineAmount-billLineAmount),lineId=line.id||String(index),quantity=Math.max(0,Number(line.quantity||0));
    const used=usedStockQuantity({billId:bill.id,lineId},{asOfDate:to}),stock=Math.max(0,quantity-used);
-   out.push([fmt(bill.date),bill.billNo||'',bill.supplier||'Unassigned Supplier',line.category||bill.category||'Uncategorised',line.productType||'Other',line.product||'Unspecified product',quantity?`${numberText(quantity)} ${line.unit||'pcs'}`:'—',money(Number(line.rate||0)),money(lineAmount),money(paid*share+transitShare),money(due*share),`${numberText(stock)} ${line.unit||'pcs'}`]);
+   const productDefaults=productMasterDefaults(line.product)||{};
+   out.push([fmt(bill.date),bill.billNo||'',bill.supplier||'Unassigned Supplier',productDefaults.category||line.category||bill.category||'Uncategorised',productDefaults.productType||line.productType||'Other',line.product||'Unspecified product',quantity?`${numberText(quantity)} ${line.unit||'pcs'}`:'—',money(Number(line.rate||0)),money(lineAmount),money(paid*share+transitShare),money(due*share),`${numberText(stock)} ${line.unit||'pcs'}`]);
   });
  });
  return out;
@@ -3944,6 +3969,73 @@ function renderMasterLists(){
   list.querySelectorAll('[data-master-delete]').forEach(button=>button.onclick=()=>deleteMasterValue(kind,Number(button.dataset.index)));
  });
 }
+function productCatalogOptions(values,selected,fallback){
+ const all=[...new Set([...(values||[]),fallback].filter(Boolean))];
+ return all.map(value=>`<option value="${esc(value)}" ${productMasterKey(value)===productMasterKey(selected)?'selected':''}>${esc(value)}</option>`).join('');
+}
+function renderProductCatalogSettings(){
+ const categorySelect=$('newProductCatalogCategory'),typeSelect=$('newProductCatalogType');
+ if(categorySelect){const selected=categorySelect.value||'Uncategorised';categorySelect.innerHTML=productCatalogOptions(db.purchaseCategories,selected,'Uncategorised');categorySelect.value=selected}
+ if(typeSelect){const selected=typeSelect.value||'Other';typeSelect.innerHTML=productCatalogOptions(db.productTypes,selected,'Other');typeSelect.value=selected}
+ const list=$('productCatalogSettingsList');if(!list)return;
+ db.productNames.sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}));
+ const query=String($('productCatalogSearch')?.value||'').trim().toLocaleLowerCase();
+ const entries=db.productNames.map((product,index)=>({product,index,defaults:productMasterDefaults(product)||{category:'Uncategorised',productType:'Other'}}))
+  .filter(entry=>!query||entry.product.toLocaleLowerCase().includes(query));
+ list.innerHTML=entries.map(({product,index,defaults})=>`<article class="product-catalog-row" data-product-catalog-row="${index}">
+  <strong class="product-catalog-name">${esc(product)}</strong>
+  <label>Category <select data-product-catalog-category>${productCatalogOptions(db.purchaseCategories,defaults.category,'Uncategorised')}</select></label>
+  <label>Type <select data-product-catalog-type>${productCatalogOptions(db.productTypes,defaults.productType,'Other')}</select></label>
+  <div class="product-catalog-actions"><button type="button" class="edit-btn" data-product-catalog-save="${index}">Save</button><button type="button" class="edit-btn" data-product-catalog-rename="${index}">Rename</button><button type="button" class="delete" data-product-catalog-delete="${index}" aria-label="Delete ${esc(product)}">×</button></div>
+ </article>`).join('')||empty('No saved products yet. Add products here to assign their Category and Type.');
+ if($('productCatalogCount'))$('productCatalogCount').textContent=`${db.productNames.length} saved products`;
+ list.querySelectorAll('[data-product-catalog-save]').forEach(button=>button.onclick=()=>{
+  const index=Number(button.dataset.productCatalogSave),product=db.productNames[index],row=button.closest('[data-product-catalog-row]');if(!product||!row)return;
+  const key=productMasterKey(product),previous=productMasterDefaults(product)||{};
+  db.productDefaults[key]={...previous,product,category:String(row.querySelector('[data-product-catalog-category]')?.value||'Uncategorised'),productType:String(row.querySelector('[data-product-catalog-type]')?.value||'Other'),updatedAt:today()};
+  save();renderProductCatalogSettings();
+ });
+ list.querySelectorAll('[data-product-catalog-rename]').forEach(button=>button.onclick=()=>renameProductCatalogEntry(Number(button.dataset.productCatalogRename)));
+ list.querySelectorAll('[data-product-catalog-delete]').forEach(button=>button.onclick=()=>deleteProductCatalogEntry(Number(button.dataset.productCatalogDelete)));
+}
+async function renameProductCatalogEntry(index){
+ const old=db.productNames[index];if(!old)return;
+ const raw=await window.dayQuestPrompt('Rename product:',old);if(raw===null)return;
+ const next=resolvePurchaseProductName(raw.trim());if(!next){alert('Product name cannot be empty.');return}
+ if(db.productNames.some((name,i)=>i!==index&&productMasterKey(name)===productMasterKey(next))){alert('That product already exists in the Product List.');return}
+ db.purchaseBills.forEach(bill=>(bill.lines||[]).forEach(line=>{if(productMasterKey(line.product)===productMasterKey(old))line.product=next}));
+ db.productions.forEach(production=>{if(productMasterKey(production.product)===productMasterKey(old))production.product=next;(production.inputs||[]).forEach(input=>{if(productMasterKey(input.product)===productMasterKey(old))input.product=next})});
+ db.consumptions.forEach(item=>{if(productMasterKey(item.product)===productMasterKey(old))item.product=next});
+ db.incomes.forEach(item=>(item.salesMemo?.items||[]).forEach(line=>{if(productMasterKey(line.product)===productMasterKey(old))line.product=next}));
+ db.bazarLists.forEach(list=>(list.items||[]).forEach(item=>{if(productMasterKey(item.product)===productMasterKey(old))item.product=next}));
+ db.productDictionary.forEach(item=>{if(productMasterKey(item.english)===productMasterKey(old))item.english=next});
+ const previous=db.productDefaults[productMasterKey(old)]||{category:'Uncategorised',productType:'Other'};
+ delete db.productDefaults[productMasterKey(old)];db.productDefaults[productMasterKey(next)]={...previous,product:next,updatedAt:today()};
+ db.productNames[index]=next;renderProductCatalogSettings();renderProductDictionary();renderProductNameSuggestions();save();
+}
+async function deleteProductCatalogEntry(index){
+ const product=db.productNames[index];if(!product)return;
+ const key=productMasterKey(product);
+ const used=db.purchaseBills.some(bill=>(bill.lines||[]).some(line=>productMasterKey(line.product)===key))
+  ||db.bazarLists.some(list=>(list.items||[]).some(item=>productMasterKey(item.product)===key))
+  ||db.productions.some(item=>productMasterKey(item.product)===key||(item.inputs||[]).some(line=>productMasterKey(line.product)===key))
+  ||db.consumptions.some(item=>productMasterKey(item.product)===key)
+  ||db.incomes.some(item=>(item.salesMemo?.items||[]).some(line=>productMasterKey(line.product)===key));
+ if(used){alert('This product is used in a purchase, Bazar List, inventory or sales record. It cannot be deleted; rename it or keep it in the Product List.');return}
+ if(await window.dayQuestConfirm(`Delete product “${product}” from the Product List?`)){
+  db.productNames.splice(index,1);delete db.productDefaults[key];renderProductCatalogSettings();renderProductNameSuggestions();save();
+ }
+}
+$('addProductCatalogForm').onsubmit=event=>{
+ event.preventDefault();
+ const raw=String($('newProductCatalogName').value||'').trim(),product=resolvePurchaseProductName(raw);
+ if(!product){alert('Enter a product name.');return}
+ if(db.productNames.some(name=>productMasterKey(name)===productMasterKey(product))){alert('That product already exists in the Product List.');return}
+ const category=String($('newProductCatalogCategory').value||'Uncategorised'),productType=String($('newProductCatalogType').value||'Other');
+ db.productNames.unshift(product);db.productDefaults[productMasterKey(product)]={product,category,productType,updatedAt:today()};
+ $('newProductCatalogName').value='';renderProductCatalogSettings();renderProductNameSuggestions();save();
+};
+$('productCatalogSearch').oninput=renderProductCatalogSettings;
 async function renameMasterValue(kind,index){
  const cfg=SETTINGS_MASTER_CONFIG[kind],arr=db[cfg.array]||[],old=arr[index];if(!old)return;
  const raw=await window.dayQuestPrompt(`Rename ${cfg.title}:`,old);if(raw===null)return;const next=raw.trim();if(!next){alert('Name cannot be empty.');return}
@@ -3959,6 +4051,7 @@ async function renameMasterValue(kind,index){
   db.purchaseBills.forEach(b=>(b.lines||[]).forEach(line=>{if(line.productType===old)line.productType=next}));
   db.productions.forEach(p=>{if(p.productType===old)p.productType=next});
   db.incomes.forEach(item=>(item.salesMemo?.items||[]).forEach(line=>{if(line.productType===old)line.productType=next}));
+  Object.values(db.productDefaults).forEach(entry=>{if(entry&&entry.productType===old)entry.productType=next});
  }else if(kind==='unit'){
   db.settings.unitAliases=db.settings.unitAliases||{};let canonical=old,guard=0;while(db.settings.unitAliases[canonical]&&guard++<12)canonical=db.settings.unitAliases[canonical];db.settings.unitAliases[next.toLocaleLowerCase()]=canonical;delete db.settings.unitAliases[String(old).toLocaleLowerCase()];
   db.purchaseBills.forEach(b=>(b.lines||[]).forEach(line=>{if(line.unit===old)line.unit=next}));
@@ -3966,20 +4059,20 @@ async function renameMasterValue(kind,index){
   db.consumptions.forEach(c=>{if(c.unit===old)c.unit=next});
   db.incomes.forEach(item=>(item.salesMemo?.items||[]).forEach(line=>{if(line.unit===old)line.unit=next}));
  }
- arr[index]=next;fillChoices();renderMasterLists();renderPurchaseCategorySettings();save();
+ arr[index]=next;fillChoices();renderMasterLists();renderPurchaseCategorySettings();renderProductCatalogSettings();save();
 }
 async function deleteMasterValue(kind,index){
  const cfg=SETTINGS_MASTER_CONFIG[kind],arr=db[cfg.array]||[],name=arr[index];if(!name)return;
  let used=false;
  if(kind==='supplier')used=db.purchaseBills.some(b=>b.supplier===name)||db.supplierPayments.some(p=>p.supplier===name);
  if(kind==='product')used=db.purchaseBills.some(b=>(b.lines||[]).some(line=>line.product===name))||db.productions.some(p=>p.product===name||(p.inputs||[]).some(input=>input.product===name))||db.incomes.some(item=>(item.salesMemo?.items||[]).some(line=>line.product===name));
- if(kind==='productType')used=db.purchaseBills.some(b=>(b.lines||[]).some(line=>line.productType===name))||db.productions.some(p=>p.productType===name)||db.incomes.some(item=>(item.salesMemo?.items||[]).some(line=>line.productType===name));
+ if(kind==='productType')used=db.purchaseBills.some(b=>(b.lines||[]).some(line=>line.productType===name))||db.productions.some(p=>p.productType===name)||db.incomes.some(item=>(item.salesMemo?.items||[]).some(line=>line.productType===name))||Object.values(db.productDefaults).some(entry=>String(entry?.productType||'')===name);
  if(kind==='unit')used=db.purchaseBills.some(b=>(b.lines||[]).some(line=>line.unit===name))||db.productions.some(p=>p.unit===name||(p.inputs||[]).some(input=>input.unit===name))||db.consumptions.some(c=>c.unit===name)||db.incomes.some(item=>(item.salesMemo?.items||[]).some(line=>line.unit===name));
  if(used){alert(`This ${cfg.title} is used in saved transactions or inventory. Rename it instead; deletion is blocked to preserve history.`);return}
- if(await window.dayQuestConfirm(`Delete ${cfg.title} “${name}”?`)){arr.splice(index,1);if(kind==='supplier'){db.quickSuppliers=db.quickSuppliers.filter(value=>value!==name);delete db.supplierDetails[name]}if(kind==='productType'&&!arr.length)arr.push('Other');if(kind==='unit'){if(!arr.length)arr.push('pcs');if(db.settings.unitAliases)delete db.settings.unitAliases[name]}fillChoices();renderMasterLists();save()}
+ if(await window.dayQuestConfirm(`Delete ${cfg.title} “${name}”?`)){arr.splice(index,1);if(kind==='supplier'){db.quickSuppliers=db.quickSuppliers.filter(value=>value!==name);delete db.supplierDetails[name]}if(kind==='productType'&&!arr.length)arr.push('Other');if(kind==='unit'){if(!arr.length)arr.push('pcs');if(db.settings.unitAliases)delete db.settings.unitAliases[name]}fillChoices();renderMasterLists();renderProductCatalogSettings();save()}
 }
 Object.entries(SETTINGS_MASTER_CONFIG).forEach(([kind,cfg])=>{
- const form=$(cfg.form);if(!form)return;form.onsubmit=e=>{e.preventDefault();const field=$(cfg.input),name=field.value.trim();if(!name)return;const arr=db[cfg.array];if(arr.some(value=>String(value).toLocaleLowerCase()===name.toLocaleLowerCase())){alert(`That ${cfg.title} already exists.`);return}arr.push(name);field.value='';fillChoices();renderMasterLists();save()};
+ const form=$(cfg.form);if(!form)return;form.onsubmit=e=>{e.preventDefault();const field=$(cfg.input),name=field.value.trim();if(!name)return;const arr=db[cfg.array];if(arr.some(value=>String(value).toLocaleLowerCase()===name.toLocaleLowerCase())){alert(`That ${cfg.title} already exists.`);return}arr.push(name);field.value='';fillChoices();renderMasterLists();renderProductCatalogSettings();save()};
 });
 
 function renderPurchaseCategorySettings(){
@@ -3989,12 +4082,12 @@ function renderPurchaseCategorySettings(){
   const index=Number(button.dataset.renameCategory),old=db.purchaseCategories[index];if(!old)return;
   const raw=await window.dayQuestPrompt('Rename purchase category:',old);if(raw===null)return;const next=raw.trim();if(!next){alert('Category name cannot be empty.');return}
   if(db.purchaseCategories.some((name,i)=>i!==index&&name.toLowerCase()===next.toLowerCase())){alert('That purchase category already exists.');return}
-  db.purchaseBills.forEach(b=>{if((b.category||'Uncategorised')===old)b.category=next;(b.lines||[]).forEach(line=>{if((line.category||b.category||'Uncategorised')===old)line.category=next})});db.purchaseCategories[index]=next;fillChoices();renderPurchaseCategorySettings();save();
+  db.purchaseBills.forEach(b=>{if((b.category||'Uncategorised')===old)b.category=next;(b.lines||[]).forEach(line=>{if((line.category||b.category||'Uncategorised')===old)line.category=next})});Object.values(db.productDefaults).forEach(entry=>{if(entry&&entry.category===old)entry.category=next});db.purchaseCategories[index]=next;fillChoices();renderPurchaseCategorySettings();renderProductCatalogSettings();save();
  });
  list.querySelectorAll('[data-delete-category]').forEach(button=>button.onclick=async()=>{
   const index=Number(button.dataset.deleteCategory),name=db.purchaseCategories[index];if(!name)return;if(db.purchaseCategories.length===1){alert('Keep at least one purchase category.');return}
-  if(db.purchaseBills.some(b=>(b.lines||[]).some(line=>(line.category||b.category||'Uncategorised')===name)||(!b.lines?.length&&(b.category||'Uncategorised')===name))){alert('This category is used by saved purchase lines. Rename it instead, or move those lines to another category before deleting.');return}
-  if(await window.dayQuestConfirm(`Delete the purchase category “${name}”?`)){db.purchaseCategories.splice(index,1);fillChoices();renderPurchaseCategorySettings();save()}
+  if(db.purchaseBills.some(b=>(b.lines||[]).some(line=>(line.category||b.category||'Uncategorised')===name)||(!b.lines?.length&&(b.category||'Uncategorised')===name))||Object.values(db.productDefaults).some(entry=>String(entry?.category||'')===name)){alert('This category is used by saved products or purchase records. Rename it instead, or reassign those products before deleting.');return}
+  if(await window.dayQuestConfirm(`Delete the purchase category “${name}”?`)){db.purchaseCategories.splice(index,1);fillChoices();renderPurchaseCategorySettings();renderProductCatalogSettings();save()}
  });
 }
 $('requireSupplierForDuePurchase').checked=db.settings.requireSupplierForDuePurchase!==false;
@@ -4020,8 +4113,8 @@ $('addProductDictionaryForm').onsubmit=e=>{e.preventDefault();const english=$('n
 $('productDictionarySearch').oninput=renderProductDictionary;
 $('addPurchaseCategoryForm').onsubmit=e=>{
  e.preventDefault();const name=$('newPurchaseCategory').value.trim();if(!name)return;
- if(db.purchaseCategories.some(item=>item.toLowerCase()===name.toLowerCase())){alert('That purchase category already exists.');return}
- db.purchaseCategories.push(name);$('newPurchaseCategory').value='';fillChoices();renderPurchaseCategorySettings();save();
+ if(db.purchaseCategories.some(item=>item.toLowerCase()===name.toLowerCase())){alert('That category already exists.');return}
+ db.purchaseCategories.push(name);$('newPurchaseCategory').value='';fillChoices();renderPurchaseCategorySettings();renderProductCatalogSettings();save();
 };
 $('clearIncomeDate').onclick=()=>{$('incomeDateFilter').value='';render()};
 function updateProfilePhotoPreview(){
@@ -4507,7 +4600,7 @@ function renderBazarList(){
   const items=Array.isArray(list.items)?list.items:[],pending=items.filter(item=>Math.max(0,Number(item.plannedQty||0)-Number(item.purchasedQty||0))>0);
   const purchased=items.reduce((sum,item)=>sum+Math.max(0,Number(item.purchasedQty)||0),0);
   const status=pending.length?(purchased?'Partly purchased':'Pending'):'Completed';
-  return '<article class="bazar-list-card"><button type="button" class="bazar-list-open" data-bazar-open="'+esc(list.id)+'"><span><strong>'+esc(list.name||'Bazar List')+'</strong><small>'+esc(fmt(list.date||''))+' · '+pending.length+' pending · '+status+'</small></span><span class="bazar-list-count">'+items.length+' items</span></button><div class="bazar-list-actions"><button type="button" class="primary" data-bazar-purchase="'+esc(list.id)+'" '+(pending.length?'':'disabled')+'>'+(pending.length?'Purchase':'Completed')+'</button><button type="button" class="secondary" data-bazar-delete="'+esc(list.id)+'">Delete</button></div></article>';
+  return '<article class="bazar-list-card"><button type="button" class="bazar-list-open" data-bazar-open="'+esc(list.id)+'"><span><strong>'+esc(list.name||'Bazar List')+'</strong><small>'+esc(fmt(list.date||''))+' · '+pending.length+' pending · '+status+'</small></span><span class="bazar-list-count">'+items.length+' items</span></button><div class="bazar-list-actions"><button type="button" class="primary" data-bazar-purchase="'+esc(list.id)+'" '+(pending.length?'':'disabled')+'>'+(pending.length?'Purchase':'Completed')+'</button><button type="button" class="secondary" data-bazar-report-excel="'+esc(list.id)+'">Excel</button><button type="button" class="secondary" data-bazar-report-pdf="'+esc(list.id)+'">PDF</button><button type="button" class="delete" data-bazar-delete="'+esc(list.id)+'">Delete</button></div></article>';
  }).join(''):empty('No Bazar Lists yet. Create a list of products you plan to buy.');
 }
 function bazarPlanRow(item={}){
@@ -4554,6 +4647,7 @@ function saveBazarList(event){
  if(!rows.length||rows.some(row=>!(row.plannedQty>row.purchasedQty))){alert('Add at least one product with a pending quantity greater than 0.');return}
  const duplicate=rows.some((row,index)=>rows.findIndex(other=>other.product.toLocaleLowerCase()===row.product.toLocaleLowerCase())!==index);
  if(duplicate){alert('A product appears more than once. Combine its planned quantity or add it as an extra product while shopping.');return}
+ rows.forEach(row=>{row.product=resolvePurchaseProductName(row.product);ensureProductCatalogEntry(row.product)});
  const now=new Date().toISOString();
  let list=db.bazarLists.find(item=>item.id===activeBazarListId);
  if(list){
@@ -4638,6 +4732,38 @@ function renderBazarShopping(){
  $('bazarShoppingItems').innerHTML=pending.map(bazarShoppingRow).join('')||empty('Nothing pending. This Bazar List is completed.');
  $('bazarCheckoutBtn').disabled=!pending.length;
 }
+function bazarListReportRows(list){
+ return (list?.items||[]).map((item,index)=>{
+  const unit=String(item.unit||'kg'),planned=Math.max(0,Number(item.plannedQty||0)),purchased=Math.max(0,Number(item.purchasedQty||0)),remaining=Math.max(0,planned-purchased);
+  let actualQty=0,actualCost=0;
+  db.purchaseBills.filter(bill=>String(bill.bazarListId||'')===String(list.id)).forEach(bill=>(bill.lines||[]).forEach(line=>{
+   if(String(line.bazarItemId||'')!==String(item.id))return;
+   const ratio=unitConversionRatio(line.unit||unit,unit);if(ratio===null)return;
+   actualQty+=Math.max(0,Number(line.quantity)||0)*ratio;actualCost+=purchaseLineCost(bill,line);
+  }));
+  const defaults=productMasterDefaults(item.product)||{};
+  const previous=latestPurchaseRateForProduct(item.product,unit);
+  const referenceRate=previous?.converted?Number(previous.rate):(Number(item.rate)>0?Number(item.rate):0);
+  return {index:index+1,product:String(item.product||'Product'),category:String(defaults.category||'Uncategorised'),type:String(defaults.productType||'Other'),planned,purchased,remaining,unit,referenceRate,plannedCost:planned*referenceRate,actualQty,actualCost};
+ });
+}
+function bazarListReportDocumentHtml(list){
+ const rows=bazarListReportRows(list),totalPlanned=rows.reduce((sum,row)=>sum+row.plannedCost,0),totalActual=rows.reduce((sum,row)=>sum+row.actualCost,0);
+ const body=rows.map(row=>`<tr><td>${row.index}</td><td>${esc(row.product)}</td><td>${esc(row.category)}</td><td>${esc(row.type)}</td><td class="num">${numberText(row.planned)}</td><td class="num">${numberText(row.purchased)}</td><td class="num">${numberText(row.remaining)}</td><td>${esc(row.unit)}</td><td class="num">${money(row.referenceRate)}</td><td class="num">${money(row.plannedCost)}</td><td class="num">${money(row.actualCost)}</td></tr>`).join('');
+ return `<!doctype html><html><head><meta charset="utf-8"><title>DayQuest · Bazar List Report</title><style>@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#172033;padding:14px}h1{font-size:20px;margin:0 0 6px}.muted{color:#718096;font-size:11px}.summary{display:flex;gap:22px;flex-wrap:wrap;margin:15px 0;font-size:11px}.summary strong{display:block;font-size:15px;margin-top:3px}table{width:100%;border-collapse:collapse;font-size:9px}th,td{border:1px solid #cbd3df;padding:6px;text-align:left}th{background:#edf1f6}.num{text-align:right;white-space:nowrap}tfoot{font-weight:700}tr{break-inside:avoid}@media print{body{padding:0}}</style></head><body><h1>DayQuest · Bazar List Report</h1><p class="muted">${esc(list?.name||'Bazar List')} · Date: ${esc(fmt(list?.date||''))} · Generated: ${esc(fmt(today()))}</p><div class="summary"><div>Products<strong>${rows.length}</strong></div><div>Planned Cost<strong>${money(totalPlanned)}</strong></div><div>Actual Purchased Cost<strong>${money(totalActual)}</strong></div></div><table><thead><tr><th>SL</th><th>Product</th><th>Category</th><th>Type</th><th>Planned Q</th><th>Purchased Q</th><th>Remaining Q</th><th>Unit</th><th>Ref. Rate</th><th>Planned Cost</th><th>Actual Cost</th></tr></thead><tbody>${body||'<tr><td colspan="11">No products in this Bazar List.</td></tr>'}</tbody><tfoot><tr><td colspan="9">Total</td><td class="num">${money(totalPlanned)}</td><td class="num">${money(totalActual)}</td></tr></tfoot></table></body></html>`;
+}
+function exportBazarListReport(format,listId=activeBazarListId){
+ const list=db.bazarLists.find(item=>String(item.id)===String(listId));if(!list){alert('Open a Bazar List first.');return}
+ const html=bazarListReportDocumentHtml(list),safeName=String(list.name||'bazar-list').toLocaleLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'bazar-list';
+ if(format==='excel'){
+  const blob=new Blob(['\\ufeff',html],{type:'application/vnd.ms-excel;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='dayquest-'+safeName+'-report.xls';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);return;
+ }
+ const popup=window.open('','_blank');if(!popup){alert('Allow pop-ups for DayQuest to print or save this Bazar List report as PDF.');return}
+ popup.document.open();popup.document.write(html);popup.document.close();popup.focus();setTimeout(()=>{try{popup.print()}catch{}},350);
+}
+$('bazarReportExcel').onclick=()=>exportBazarListReport('excel');
+$('bazarReportPdf').onclick=()=>exportBazarListReport('pdf');
 function collectBazarShoppingValues(){
  const list=db.bazarLists.find(item=>item.id===activeBazarListId);if(!list)return {ok:false,message:'Open a Bazar List first.'};
  const map=new Map(list.items.map(item=>[item.id,item]));
@@ -5005,10 +5131,10 @@ function renderProductionReport(from,to){
 function renderAssetsReport(from,to){
  const list=$('assetPurchaseReportList');if(!list)return;
  const bills=db.purchaseBills.filter(b=>String(b.date||'')>=from&&String(b.date||'')<=to);
- const rows=bills.flatMap(b=>(b.lines||[]).filter(line=>String(line.category||b.category||'').toLocaleLowerCase()==='assets').map(line=>({bill:b,line,amount:purchaseLineCost(b,line)})));
+ const rows=bills.flatMap(b=>(b.lines||[]).filter(line=>String(productMasterDefaults(line.product)?.category||line.category||b.category||'').toLocaleLowerCase()==='assets').map(line=>({bill:b,line,amount:purchaseLineCost(b,line)})));
  const total=rows.reduce((sum,row)=>sum+row.amount,0);
  $('assetPurchaseTotal').textContent=money(total);$('assetPurchaseLines').textContent=String(rows.length);$('assetPurchaseBills').textContent=String(new Set(rows.map(row=>row.bill.id)).size);
- list.innerHTML=rows.length?rows.sort((a,b)=>String(b.bill.date||'').localeCompare(String(a.bill.date||''))).map(({bill,line,amount})=>`<article class="asset-report-row"><div><strong>${esc(line.product||'Asset')}${line.spec?` · ${esc(line.spec)}`:''}</strong><small>${fmt(bill.date)} · ${esc(bill.supplier||'Supplier')} · Bill ${esc(bill.billNo||'')}</small><small>${numberText(line.quantity)} ${esc(line.unit||'pcs')} · ${esc(line.productType||'Other')} · ${esc(line.category||bill.category||'Uncategorised')}</small></div><strong>${money(amount)}</strong></article>`).join(''):empty('No product lines with category Assets in the selected date range.');
+ list.innerHTML=rows.length?rows.sort((a,b)=>String(b.bill.date||'').localeCompare(String(a.bill.date||''))).map(({bill,line,amount})=>{const defaults=productMasterDefaults(line.product)||{};return `<article class="asset-report-row"><div><strong>${esc(line.product||'Asset')}${line.spec?` · ${esc(line.spec)}`:''}</strong><small>${fmt(bill.date)} · ${esc(bill.supplier||'Supplier')} · Bill ${esc(bill.billNo||'')}</small><small>${numberText(line.quantity)} ${esc(line.unit||'pcs')} · ${esc(defaults.productType||line.productType||'Other')} · ${esc(defaults.category||line.category||bill.category||'Uncategorised')}</small></div><strong>${money(amount)}</strong></article>`}).join(''):empty('No product lines with category Assets in the selected date range.');
 }
 
 function supplierBillSettlementByBill(asOfDate){
@@ -5045,7 +5171,7 @@ function buildCostReportRows(from,to){
     date:String(bill.date||''),product:String(line.product||'Unspecified product'),quantity:quantity>0?`${numberText(quantity)} ${String(line.unit||'pcs')}`:'—',
     rate:money(Number(line.rate||0)),paidAmount:totalPaid*share+transitShare,dueAmount:totalDue*share,supplier:String(bill.supplier||'Unassigned Supplier'),
     inventoryStock:`${numberText(stock)} ${String(line.unit||'pcs')}`,
-    category:String(line.category||bill.category||'Uncategorised'),type:String(line.productType||'Other'),productGroup:String(line.product||'Unspecified product'),
+    category:String(productMasterDefaults(line.product)?.category||line.category||bill.category||'Uncategorised'),type:String(productMasterDefaults(line.product)?.productType||line.productType||'Other'),productGroup:String(line.product||'Unspecified product'),
     source:'Purchase',discountAllocated:Number(settlement.discount||0)*share
    });
   });
@@ -5558,7 +5684,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261208-bazar-purchase-form-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261208-product-catalog-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
