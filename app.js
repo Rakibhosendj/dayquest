@@ -319,6 +319,10 @@ function rememberPurchaseProductDefaults(lines){
 (function normalizeProductCatalog(){
  if(!db.purchaseCategories.some(name=>productMasterKey(name)==='uncategorised'))db.purchaseCategories.push('Uncategorised');
  if(!db.productTypes.some(name=>productMasterKey(name)==='other'))db.productTypes.push('Other');
+ db.bazarLists.forEach(list=>(list.items||[]).forEach(item=>{
+  const product=resolvePurchaseProductName(item.product),key=productMasterKey(product);
+  if(key&&!db.productNames.some(name=>productMasterKey(name)===key))db.productNames.push(product);
+ }));
  db.productNames=[...new Map(db.productNames.map(name=>{const product=resolvePurchaseProductName(name),key=productMasterKey(product);return [key,product]}).filter(([key,product])=>key&&product))].map(([,product])=>product);
  db.productNames.forEach(product=>{
   const key=productMasterKey(product);if(!key)return;
