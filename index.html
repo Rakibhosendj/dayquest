@@ -310,15 +310,15 @@
  <form id="purchaseBillForm" class="form purchase-form">
   <div class="purchase-header-grid">
    <label>From Bazar List <select id="purchaseBazarList"><option value="">Manual purchase</option></select></label>
+   <div id="bazarPurchasePicker" class="bazar-purchase-picker" hidden>
+    <div class="bazar-purchase-picker-head"><strong id="bazarPurchasePickerTitle">Select products</strong><label><input type="checkbox" id="bazarPurchaseSelectAll"> Select All</label></div>
+    <div id="bazarPurchasePickerItems" class="bazar-purchase-picker-items"></div>
+    <div class="bazar-purchase-picker-foot"><span id="bazarPurchaseSelectionCount">0 selected</span><button type="button" class="primary" id="bazarAddSelectedProducts" disabled>Add Selected</button></div>
+   </div>
    <label>Supplier / store <span class="select-add"><select id="purchaseSupplier"><option value="">Select supplier (optional for fully paid purchases)</option></select><button type="button" class="mini-add" id="addSupplier">＋ Add</button></span></label>
    <label>Auto bill number <input id="purchaseBillNo" maxlength="50" placeholder="Generated automatically" readonly aria-readonly="true"></label>
    <label>Purchase date <input id="purchaseDate" type="date" required></label>
    <label>General Budget <select id="purchaseGeneralBudget"><option value="">No budget link</option></select></label>
-  </div>
-  <div id="bazarPurchasePicker" class="bazar-purchase-picker" hidden>
-   <div class="bazar-purchase-picker-head"><strong id="bazarPurchasePickerTitle">Select products</strong><label><input type="checkbox" id="bazarPurchaseSelectAll"> Select All</label></div>
-   <div id="bazarPurchasePickerItems" class="bazar-purchase-picker-items"></div>
-   <div class="bazar-purchase-picker-foot"><span id="bazarPurchaseSelectionCount">0 selected</span><button type="button" class="primary" id="bazarAddSelectedProducts" disabled>Add Selected</button></div>
   </div>
   <p class="hint purchase-edit-hint" id="purchaseEditHint" hidden></p>
   <div class="section-head form-section-head purchase-lines-heading"><h3>Products in this bill</h3></div>
