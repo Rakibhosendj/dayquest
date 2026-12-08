@@ -408,7 +408,11 @@ function normalizeUnifiedProductCatalog(){
   const savedType=legacyType&&(!firstUnifiedMigration||productMasterKey(legacyType)!=='other')?legacyType:'';
   const category=String(savedCategory||history.category||item.category||guessed.category||'Other');
   const productType=String(savedType||history.productType||item.productType||guessed.productType||'Other');
-  const entry={...item,category,productType,meal:typeof item.meal==='boolean'?item.meal:guessed.meal};
+  const storedMeal=typeof item.meal==='boolean'?item.meal:guessed.meal;
+  // Older versions defaulted every dictionary item to Meals. On first unified migration,
+  // correct obvious non-food items to their classifier default while preserving explicit false.
+  const meal=firstUnifiedMigration&&db.settings.mealDictionaryDefaultsApplied===true&&storedMeal===true&&guessed.meal===false?false:storedMeal;
+  const entry={...item,category,productType,meal};
   if(!db.purchaseCategories.some(value=>productMasterKey(value)===productMasterKey(category)))db.purchaseCategories.push(category);
   if(!db.productTypes.some(value=>productMasterKey(value)===productMasterKey(productType)))db.productTypes.push(productType);
   db.productDefaults[key]={...legacy,product:entry.english,category,productType,updatedAt:String(legacy.updatedAt||'')};
