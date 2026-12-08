@@ -4052,7 +4052,7 @@ async function renameMasterValue(kind,index){
   db.consumptions.forEach(c=>{if(c.unit===old)c.unit=next});
   db.incomes.forEach(item=>(item.salesMemo?.items||[]).forEach(line=>{if(line.unit===old)line.unit=next}));
  }
- arr[index]=next;fillChoices();renderMasterLists();renderPurchaseCategorySettings();save();
+ arr[index]=next;fillChoices();renderMasterLists();renderPurchaseCategorySettings();renderProductCatalogSettings();save();
 }
 async function deleteMasterValue(kind,index){
  const cfg=SETTINGS_MASTER_CONFIG[kind],arr=db[cfg.array]||[],name=arr[index];if(!name)return;
@@ -4062,10 +4062,10 @@ async function deleteMasterValue(kind,index){
  if(kind==='productType')used=db.purchaseBills.some(b=>(b.lines||[]).some(line=>line.productType===name))||db.productions.some(p=>p.productType===name)||db.incomes.some(item=>(item.salesMemo?.items||[]).some(line=>line.productType===name))||Object.values(db.productDefaults).some(entry=>String(entry?.productType||'')===name);
  if(kind==='unit')used=db.purchaseBills.some(b=>(b.lines||[]).some(line=>line.unit===name))||db.productions.some(p=>p.unit===name||(p.inputs||[]).some(input=>input.unit===name))||db.consumptions.some(c=>c.unit===name)||db.incomes.some(item=>(item.salesMemo?.items||[]).some(line=>line.unit===name));
  if(used){alert(`This ${cfg.title} is used in saved transactions or inventory. Rename it instead; deletion is blocked to preserve history.`);return}
- if(await window.dayQuestConfirm(`Delete ${cfg.title} “${name}”?`)){arr.splice(index,1);if(kind==='supplier'){db.quickSuppliers=db.quickSuppliers.filter(value=>value!==name);delete db.supplierDetails[name]}if(kind==='productType'&&!arr.length)arr.push('Other');if(kind==='unit'){if(!arr.length)arr.push('pcs');if(db.settings.unitAliases)delete db.settings.unitAliases[name]}fillChoices();renderMasterLists();save()}
+ if(await window.dayQuestConfirm(`Delete ${cfg.title} “${name}”?`)){arr.splice(index,1);if(kind==='supplier'){db.quickSuppliers=db.quickSuppliers.filter(value=>value!==name);delete db.supplierDetails[name]}if(kind==='productType'&&!arr.length)arr.push('Other');if(kind==='unit'){if(!arr.length)arr.push('pcs');if(db.settings.unitAliases)delete db.settings.unitAliases[name]}fillChoices();renderMasterLists();renderProductCatalogSettings();save()}
 }
 Object.entries(SETTINGS_MASTER_CONFIG).forEach(([kind,cfg])=>{
- const form=$(cfg.form);if(!form)return;form.onsubmit=e=>{e.preventDefault();const field=$(cfg.input),name=field.value.trim();if(!name)return;const arr=db[cfg.array];if(arr.some(value=>String(value).toLocaleLowerCase()===name.toLocaleLowerCase())){alert(`That ${cfg.title} already exists.`);return}arr.push(name);field.value='';fillChoices();renderMasterLists();save()};
+ const form=$(cfg.form);if(!form)return;form.onsubmit=e=>{e.preventDefault();const field=$(cfg.input),name=field.value.trim();if(!name)return;const arr=db[cfg.array];if(arr.some(value=>String(value).toLocaleLowerCase()===name.toLocaleLowerCase())){alert(`That ${cfg.title} already exists.`);return}arr.push(name);field.value='';fillChoices();renderMasterLists();renderProductCatalogSettings();save()};
 });
 
 function renderPurchaseCategorySettings(){
