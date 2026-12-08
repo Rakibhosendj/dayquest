@@ -1042,8 +1042,8 @@
    <details class="settings-master-group settings-product-catalog-group"><summary>Product Catalogue</summary>
     <p class="settings-copy">One shared product list for English / বাংলা names, Category, Type and meal eligibility. Purchase Forms use the saved product details automatically. Category and Type are used in reports and Bazar List exports.</p>
     <form id="addProductCatalogForm" class="product-catalog-add-form">
-     <label>English name<input id="newProductCatalogName" list="productNameSuggestions" maxlength="80" placeholder="e.g. Rice" required></label>
-     <label>বাংলা নাম<input id="newProductCatalogBangla" maxlength="80" lang="bn" placeholder="যেমন: চাল"></label>
+     <label>English name<input id="newProductCatalogName" aria-label="English product name" list="productNameSuggestions" maxlength="80" placeholder="e.g. Rice" required></label>
+     <label>বাংলা নাম<input id="newProductCatalogBangla" aria-label="Bangla product name" maxlength="80" lang="bn" placeholder="যেমন: চাল"></label>
      <label>Category<select id="newProductCatalogCategory" required></select></label>
      <label>Type<select id="newProductCatalogType" required></select></label>
      <label class="product-catalog-meal"><input id="newProductCatalogMeal" type="checkbox"> Meals</label>
