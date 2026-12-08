@@ -530,6 +530,7 @@ test("Default product categories and types are assigned automatically", () => {
 test("Meals defaults follow product classification and preserve saved user choices", () => {
   assert.match(app, /const updateMealDefault=\(\)=>\{[\s\S]*?productDictionaryMatch\(english\)\|\|productDictionaryMatch\(bangla\)/);
   assert.match(app, /meal:typeof item\?\.meal==='boolean'\?item\.meal:defaults\.meal/);
+  assert.match(app, /firstUnifiedMigration&&db\.settings\.mealDictionaryDefaultsApplied===true&&storedMeal===true&&guessed\.meal===false\?false:storedMeal/);
   assert.match(app, /current\.meal=!!row\.querySelector\('\[data-product-catalog-meal\]'\)\?\.checked/);
   assert.match(app, /db\.settings\.productCatalogueUnifiedV1=true/);
 });
