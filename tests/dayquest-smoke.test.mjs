@@ -510,7 +510,7 @@ test("Product List and Product Dictionary are combined into one bilingual Produc
   assert.match(app, /function renderProductDictionary\(\)\{renderProductCatalogSettings\(\)\}/);
   assert.match(app, /function syncProductCatalogEntry\(entry\)/);
   assert.match(app, /function normalizeUnifiedProductCatalog\(\)/);
-  assert.match(app, /normalizePurchaseBillNumbers\\(\\);[\\s\\S]*?normalizeUnifiedProductCatalog\\(\\);/);
+  assert.match(app, /normalizePurchaseBillNumbers\(\);[\s\S]*?normalizeUnifiedProductCatalog\(\);/);
   assert.match(app, /db\.settings\.productCatalogueUnifiedV1=true/);
   assert.match(app, /data-product-catalog-bangla/);
   assert.match(app, /data-product-catalog-meal/);
