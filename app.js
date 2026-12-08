@@ -378,7 +378,10 @@ function normalizeUnifiedProductCatalog(){
   const match=productDictionaryMatch(raw),product=match?.english||resolvePurchaseProductName(raw),key=productMasterKey(product);if(!key)return;
   if(!merged.has(key)){
    const guessed=defaultProductClassification(product,match?.bangla||''),legacy=db.productDefaults[key]||{};
-   merged.set(key,{english:product,bangla:'',aliases:[],meal:guessed.meal,category:String(legacy.category||guessed.category),productType:String(legacy.productType||guessed.productType)});
+   const legacyCategory=String(legacy.category||'').trim(),legacyType=String(legacy.productType||'').trim();
+   const category=legacyCategory&&(!firstUnifiedMigration||productMasterKey(legacyCategory)!=='uncategorised')?legacyCategory:guessed.category;
+   const productType=legacyType&&(!firstUnifiedMigration||productMasterKey(legacyType)!=='other')?legacyType:guessed.productType;
+   merged.set(key,{english:product,bangla:'',aliases:[],meal:guessed.meal,category,productType});
   }
  });
  const historyFor=product=>{
