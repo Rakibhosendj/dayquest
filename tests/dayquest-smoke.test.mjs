@@ -472,6 +472,10 @@ test("Bazar List purchases use the regular Purchase Form and synchronize remaini
   assert.match(html, /id="purchaseBazarList"/);
   assert.match(html, /From Bazar List/);
   assert.match(app, /function loadPurchaseLinesFromBazarList\(listId\)/);
+  assert.match(app, /const allItems=Array\.isArray\(list\.items\)\?list\.items\.filter/);
+  assert.match(app, /bazarAlreadyPurchased:true/);
+  assert.match(app, /purchaseLines\.filter\(l=>!l\.bazarAlreadyPurchased\)/);
+  assert.match(app, /All products from /);
   assert.match(app, /function syncBazarListPurchaseProgress\(listId\)/);
   assert.match(app, /syncBazarListPurchaseProgress\(values\.bazarListId\)/);
   assert.match(app, /syncBazarListPurchaseProgress\(b\.bazarListId\)/);
