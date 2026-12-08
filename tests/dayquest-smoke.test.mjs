@@ -480,7 +480,7 @@ test("Bazar counter checkout supports current shop, positive rates and live item
   assert.match(html, /id="bazarCurrentShopName"/);
   assert.match(html, /id="bazarApplyCurrentShop"/);
   assert.match(app, /bazarApplyCurrentShop[\s\S]*?quantity>0&&shopField/);
-  assert.match(app, /if\(!(item\.rate>0\)\|\|!Number\.isFinite\(item\.rate\)\)/);
+  assert.ok(app.includes("if(!(item.rate>0)||!Number.isFinite(item.rate))"));
   assert.match(app, /data-bazar-line-payment/);
   assert.match(app, /allocateBazarLinePayments\(previewItems,group\.cash,group\.bank\)/);
   assert.match(html, /distributed across shop bills in list order/);
