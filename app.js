@@ -247,6 +247,16 @@ function resolvePurchaseProductName(value){
 function productMasterDefaults(value){
  const key=productMasterKey(resolvePurchaseProductName(value));return key?db.productDefaults[key]||null:null;
 }
+function ensureProductCatalogEntry(value,category='Uncategorised',productType='Other'){
+ const product=resolvePurchaseProductName(value),key=productMasterKey(product);if(!key)return null;
+ let existing=db.productDefaults[key];
+ if(!db.productNames.some(name=>productMasterKey(name)===key))db.productNames.push(product);
+ if(!existing){
+  existing={product,category:String(category||'Uncategorised').trim()||'Uncategorised',productType:String(productType||'Other').trim()||'Other',updatedAt:today()};
+  db.productDefaults[key]=existing;
+ }
+ return existing;
+}
 function latestPurchaseRateForProduct(value,unit){
  const key=productMasterKey(resolvePurchaseProductName(value));if(!key)return null;
  let latest=null,latestBillIndex=-1,latestLineIndex=-1;
@@ -292,10 +302,9 @@ function rememberPurchaseProductDefaults(lines){
  lines.forEach(line=>{
   const product=resolvePurchaseProductName(line.product),key=productMasterKey(product);
   if(!key)return;
-  db.productDefaults[key]={product,category:String(line.category||db.purchaseCategories[0]||'Staples'),productType:String(line.productType||'Other'),updatedAt:today()};
-  const existing=db.productNames.find(name=>productMasterKey(name)===key);
-  if(existing){if(existing!==product)db.productNames[db.productNames.indexOf(existing)]=product}
-  else db.productNames.push(product);
+  const existing=db.productDefaults[key];
+  if(!existing)ensureProductCatalogEntry(product,line.category||'Uncategorised',line.productType||'Other');
+  else if(!db.productNames.some(name=>productMasterKey(name)===key))db.productNames.push(product);
  });
  db.productNames=[...new Map(db.productNames.map(name=>[productMasterKey(name),String(name||'').trim()]).filter(([key,name])=>key&&name))].map(([,name])=>name);
 }
@@ -306,6 +315,20 @@ function rememberPurchaseProductDefaults(lines){
   if(!key||db.productDefaults[key])return;
   db.productDefaults[key]={product,category:String(line.category||bill.category||db.purchaseCategories[0]||'Staples'),productType:String(line.productType||'Other'),updatedAt:String(bill.date||'')};
  }));
+})();
+(function normalizeProductCatalog(){
+ if(!db.purchaseCategories.some(name=>productMasterKey(name)==='uncategorised'))db.purchaseCategories.push('Uncategorised');
+ if(!db.productTypes.some(name=>productMasterKey(name)==='other'))db.productTypes.push('Other');
+ db.productNames=[...new Map(db.productNames.map(name=>{const product=resolvePurchaseProductName(name),key=productMasterKey(product);return [key,product]}).filter(([key,product])=>key&&product))].map(([,product])=>product);
+ db.productNames.forEach(product=>{
+  const key=productMasterKey(product);if(!key)return;
+  const existing=db.productDefaults[key]||{};
+  const category=String(existing.category||'Uncategorised').trim()||'Uncategorised';
+  const productType=String(existing.productType||existing.type||'Other').trim()||'Other';
+  if(!db.purchaseCategories.some(name=>productMasterKey(name)===productMasterKey(category)))db.purchaseCategories.push(category);
+  if(!db.productTypes.some(name=>productMasterKey(name)===productMasterKey(productType)))db.productTypes.push(productType);
+  db.productDefaults[key]={...existing,product:String(existing.product||product),category,productType,updatedAt:String(existing.updatedAt||'')};
+ });
 })();
 db.supplierPayments.forEach(p=>{if(p.supplier&&!db.suppliers.includes(p.supplier))db.suppliers.push(p.supplier)});
 if(db.profile.name&&!db.familyMembers.some(n=>n.toLocaleLowerCase()===db.profile.name.toLocaleLowerCase()))db.familyMembers.unshift(db.profile.name);
@@ -1093,16 +1116,12 @@ function updateProductDictionaryMatch(input){
  const hint=input?.closest('.purchase-line')?.querySelector('.pl-product-dictionary-match');if(hint){hint.textContent='';hint.hidden=true;}
 }
 function applyProductMasterToPurchaseLine(input,index){
- const line=purchaseLines[index],node=input?.closest('.purchase-line');if(!line||!node)return;
+ const line=purchaseLines[index];if(!line)return;
  const resolved=resolvePurchaseProductName(input.value);if(!resolved)return;
  line.product=resolved;input.value=resolved;
  const defaults=productMasterDefaults(resolved);
- if(defaults){
-  const category=db.purchaseCategories.find(name=>productMasterKey(name)===productMasterKey(defaults.category));
-  const type=db.productTypes.find(name=>productMasterKey(name)===productMasterKey(defaults.productType));
-  if(category){line.category=category;const select=node.querySelector('.pl-category');if(select)select.value=category}
-  if(type){line.productType=type;const select=node.querySelector('.pl-product-type');if(select)select.value=type}
- }
+ line.category=String(defaults?.category||'Uncategorised');
+ line.productType=String(defaults?.productType||'Other');
  updateProductDictionaryMatch(input);updatePurchaseTotals();
 }
 function renderProductNameSuggestions(){
@@ -1881,9 +1900,8 @@ function purchaseLineTemplate(line,index){
  const bazarProgress=line.bazarListId?`<small class="purchase-bazar-progress">Planned ${numberText(line.bazarPlannedQty)} ${esc(line.unit||'')} · Already bought ${numberText(line.bazarPurchasedQty)} · Remaining ${numberText(line.bazarRemainingQty)}</small>`:'';
  return `<div class="purchase-line" data-line-index="${index}">
   <div class="purchase-line-top"><strong>Product ${index+1}</strong><button type="button" class="delete remove-purchase-line" data-index="${index}" ${purchaseLines.length===1&&!line.bazarItemId?'disabled':''}>Remove</button></div>
-  <div class="purchase-product-category-row"><div class="purchase-line-field-row"><label>Product name <span class="pl-product-input-wrap"><input class="pl-product" list="productNameSuggestions" maxlength="80" value="${esc(line.product||'')}" placeholder="e.g. Rice / চাল" ${line.bazarItemId?'readonly title="Linked to Bazar List"':''} required><span class="pl-last-rate-popup" hidden aria-hidden="true"></span></span></label><button type="button" class="mini-add pl-add-product" data-index="${index}" aria-label="Add product">＋ Add</button></div><label>Category <select class="pl-category" required>${[...new Set([...db.purchaseCategories,...(line.category&&!db.purchaseCategories.some(category=>productMasterKey(category)===productMasterKey(line.category))?[line.category]:[])])].map(category=>`<option value="${esc(category)}" ${productMasterKey(line.category||db.purchaseCategories[0]||'Staples')===productMasterKey(category)?'selected':''}>${esc(category)}</option>`).join('')}</select></label></div>
+  <div class="purchase-product-name-row"><label>Product name <span class="pl-product-input-wrap"><input class="pl-product" list="productNameSuggestions" maxlength="80" value="${esc(line.product||'')}" placeholder="Product name" ${line.bazarItemId?'readonly title="Linked to Bazar List"':''} required><span class="pl-last-rate-popup" hidden aria-hidden="true"></span></span></label></div>
   ${bazarProgress}
-  <div class="purchase-product-type-row"><div class="purchase-line-field-row"><label>Product type <select class="pl-product-type" required>${db.productTypes.map(type=>`<option value="${esc(type)}" ${String(line.productType||'Other').toLocaleLowerCase()===type.toLocaleLowerCase()?'selected':''}>${esc(type)}</option>`).join('')}</select></label><button type="button" class="mini-add pl-add-product-type" data-index="${index}">＋ Add</button></div></div>
   <div class="purchase-numbers-grid"><div class="form-grid"><label>Quantity <input class="pl-quantity" type="number" min="0.001" step="any" value="${Number(line.quantity??1)}" required></label><label>Unit <span class="select-add"><select class="pl-unit">${units}</select><button type="button" class="mini-add pl-add-unit" data-index="${index}">＋ Add</button></span></label></div>
   <div class="form-grid"><label>Rate per unit <input class="pl-rate" type="number" min="0" step="any" value="${Number(line.rate||0)}" required></label><label>Line amount <input class="pl-amount" type="number" min="0" step="any" value="${purchaseLineAmount(line)}" required></label></div></div>
   <p class="pl-calc-message" role="status" aria-live="polite">${esc(line.calcError||'')}</p>
@@ -1945,8 +1963,6 @@ function renderPurchaseLines(){
   update();
  });
  $('purchaseLines').querySelectorAll('.remove-purchase-line').forEach(btn=>btn.onclick=()=>{if(purchaseLines.length>1||purchaseLines[Number(btn.dataset.index)]?.bazarItemId){purchaseLines.splice(Number(btn.dataset.index),1);if(!purchaseLines.length)purchaseLines=[defaultPurchaseLine()];renderPurchaseLines();updatePurchaseTotals()}});
- $('purchaseLines').querySelectorAll('.pl-add-product').forEach(btn=>btn.onclick=()=>addNewPurchaseProduct(Number(btn.dataset.index)));
- $('purchaseLines').querySelectorAll('.pl-add-product-type').forEach(btn=>btn.onclick=()=>addProductTypeToPurchaseLine(Number(btn.dataset.index)));
  $('purchaseLines').querySelectorAll('.pl-add-unit').forEach(btn=>btn.onclick=()=>{
   const index=Number(btn.dataset.index),node=btn.closest('.purchase-line');if(!node||!purchaseLines[index])return;
   addUnitName(node.querySelector('.pl-unit'),name=>{purchaseLines[index].unit=name;renderPurchaseLines()});
@@ -1998,7 +2014,7 @@ function loadPurchaseLinesFromBazarList(listId){
  const completedLines=[],pendingLines=[];
  allItems.forEach(item=>{
   const planned=Math.max(0,Number(item.plannedQty||0)),purchased=Math.max(0,Number(item.purchasedQty||0)),remaining=Math.max(0,planned-purchased);
-  const defaults=productMasterDefaults(item.product)||{},previous=latestPurchaseRateForProduct(item.product,item.unit);
+  const defaults=productMasterDefaults(item.product)||{category:'Uncategorised',productType:'Other'},previous=latestPurchaseRateForProduct(item.product,item.unit);
   const rate=previous?.converted?Number(previous.rate):0,line=defaultPurchaseLine(resolvePurchaseProductName(item.product));
   Object.assign(line,{category:String(defaults.category||line.category||db.purchaseCategories[0]||'Staples'),productType:String(defaults.productType||line.productType||'Other'),quantity:remaining,unit:String(item.unit||line.unit||'pcs'),rate,amount:roundPurchaseAmount(remaining*rate),amountMode:'rate',bazarListId:list.id,bazarItemId:item.id,bazarPlannedQty:planned,bazarPurchasedQty:purchased,bazarRemainingQty:remaining});
   if(remaining>0)pendingLines.push(line);
@@ -2216,7 +2232,8 @@ $('purchaseBillForm').onsubmit=async e=>{
    bazarItemId=crypto.randomUUID();
    newBazarItems.push({id:bazarItemId,product:resolvePurchaseProductName(l.product),plannedQty:Number(l.quantity),purchasedQty:0,actualQty:0,unit:String(l.unit||'pcs'),rate:0,shop:'',cashPaid:0,bankPaid:0,status:'pending',isExtra:true});
   }
-  return {id:l.lineId||crypto.randomUUID(),product:resolvePurchaseProductName(l.product),category:String(l.category||db.purchaseCategories[0]||'Staples').trim(),productType:String(l.productType||'Other').trim()||'Other',spec:String(l.spec||'').trim(),quantity:Number(l.quantity),unit:String(l.unit||'pcs'),rate:Number(l.rate),amount:purchaseLineAmount(l),costType:['family','member','unassigned','members'].includes(l.costType)?l.costType:'unassigned',costMember:String(l.costMember||'').trim(),costMembers:Array.isArray(l.costMembers)?uniquePeople(l.costMembers):[],bazarListId:sourceBazarList?.id||String(l.bazarListId||''),bazarItemId};
+  const catalog=productMasterDefaults(l.product)||{};
+  return {id:l.lineId||crypto.randomUUID(),product:resolvePurchaseProductName(l.product),category:String(catalog.category||l.category||'Uncategorised'),productType:String(catalog.productType||l.productType||'Other'),spec:String(l.spec||'').trim(),quantity:Number(l.quantity),unit:String(l.unit||'pcs'),rate:Number(l.rate),amount:purchaseLineAmount(l),costType:['family','member','unassigned','members'].includes(l.costType)?l.costType:'unassigned',costMember:String(l.costMember||'').trim(),costMembers:Array.isArray(l.costMembers)?uniquePeople(l.costMembers):[],bazarListId:sourceBazarList?.id||String(l.bazarListId||''),bazarItemId};
  });
  if(unpaid>0&&db.settings.requireSupplierForDuePurchase&&!supplierInput){purchaseFormNotice('Select a supplier because this purchase has an unpaid balance. You can change this rule in Settings.');return}
  if(!date){purchaseFormNotice('Select the purchase date.');return}
