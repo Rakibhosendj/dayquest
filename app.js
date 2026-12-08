@@ -21,7 +21,7 @@ function normalizeProductDictionary(entries){
   if(english.toLocaleLowerCase()==='coriander leaves')aliases.push('ধনিয়া পাতা','ধনিয়া পাতা');
   return {english,bangla,aliases:[...new Map(aliases.map(alias=>[productMasterKey(alias),alias])).values()],meal:item?.meal!==false};
  }).filter(item=>{
-  if(!item.english||!item.bangla)return false;
+  if(!item.english)return false;
   const key=productMasterKey(item.english);if(seen.has(key))return false;seen.add(key);return true;
  });
 }
@@ -33,9 +33,15 @@ db.expenses=Array.isArray(db.expenses)?db.expenses:[];
 db.expenses.forEach(x=>{if(!['family','member','unassigned','members'].includes(x.costType))x.costType=x.costMember?'member':'unassigned';x.costMember=String(x.costMember||'').trim();if(x.costType==='member'&&!x.costMember)x.costType='unassigned'});
 db.expenseNames=db.expenseNames||['Groceries','Meal','Transport','Fuel','Rent','Electricity','Internet','Medicine','Shopping','Other'];
 db.quickActions=Array.isArray(db.quickActions)?db.quickActions:[];
-db.purchaseCategories=Array.isArray(db.purchaseCategories)&&db.purchaseCategories.length?db.purchaseCategories:['Assets','Staples','Fixed Ex.'];
-db.productTypes=Array.isArray(db.productTypes)&&db.productTypes.length?db.productTypes:['Food & Grocery','Medicine','Household','Personal Care','Clothing','Education','Utilities','Other'];
-db.productTypes=[...new Map(db.productTypes.map(n=>[String(n||'').trim().toLocaleLowerCase(),String(n||'').trim()]).filter(([key,value])=>key&&value))].map(([key,value])=>value);
+const DEFAULT_PURCHASE_CATEGORIES=['Assets','Staples','Grocery','Household','Personal Care','Medicine','Clothing','Education','Utilities','Transport','Fixed Ex.','Other','Uncategorised'];
+const DEFAULT_PRODUCT_TYPES=['Food & Grocery','Medicine','Household','Personal Care','Clothing','Education','Utilities','Asset','Transport','Other'];
+function mergeDefaultMasterValues(current,defaults){
+ const values=Array.isArray(current)?current:[],seen=new Set(),merged=[];
+ [...values,...defaults].forEach(value=>{const name=String(value||'').trim(),key=name.toLocaleLowerCase();if(name&&!seen.has(key)){seen.add(key);merged.push(name)}});
+ return merged;
+}
+db.purchaseCategories=mergeDefaultMasterValues(db.purchaseCategories,DEFAULT_PURCHASE_CATEGORIES);
+db.productTypes=mergeDefaultMasterValues(db.productTypes,DEFAULT_PRODUCT_TYPES);
 db.settings=db.settings&&typeof db.settings==='object'?db.settings:{};
 db.settings.notificationPreferences={dailyQuest:true,expenseDue:true,incomeDue:true,loanGiven:true,loanTaken:true,enabled:false,...(db.settings.notificationPreferences&&typeof db.settings.notificationPreferences==='object'?db.settings.notificationPreferences:{})};
 if(!/^#[0-9a-f]{6}$/i.test(String(db.settings.themeColor||'')))db.settings.themeColor='#263b5c';if(!/^#[0-9a-f]{6}$/i.test(String(db.settings.backgroundColor||'')))db.settings.backgroundColor='#f3f5f9';if(!/^#[0-9a-f]{6}$/i.test(String(db.settings.sideMenuColor||'')))db.settings.sideMenuColor='#111d30';if(!/^#[0-9a-f]{6}$/i.test(String(db.settings.topBarColor||'')))db.settings.topBarColor='#101827';if(!/^#[0-9a-f]{6}$/i.test(String(db.settings.quickButtonColor||'')))db.settings.quickButtonColor='#ee7d2f';
@@ -247,14 +253,61 @@ function resolvePurchaseProductName(value){
 function productMasterDefaults(value){
  const key=productMasterKey(resolvePurchaseProductName(value));return key?db.productDefaults[key]||null:null;
 }
-function ensureProductCatalogEntry(value,category='Uncategorised',productType='Other'){
+function inferProductClassification(product,bangla=''){
+ const text=(String(product||'')+' '+String(bangla||'')).toLocaleLowerCase();
+ const has=pattern=>pattern.test(text);
+ if(has(/medicine|medication|tablet|capsule|syrup|paracetamol|antibiotic|vitamin|napa|seclo|omeprazole|bandage|ওষুধ|ঔষধ|ট্যাবলেট|ক্যাপসুল|সিরাপ|ভিটামিন|মলম|ব্যান্ডেজ/))
+  return {category:'Medicine',productType:'Medicine',meal:false};
+ if(has(/shampoo|soap|toothpaste|toothbrush|face ?wash|lotion|skin ?care|cream|cosmetic|perfume|deodorant|sanitary|razor|body ?wash|সাবান|শ্যাম্পু|টুথপেস্ট|টুথব্রাশ|ফেসওয়াশ|লোশন|ক্রিম|প্রসাধনী|সুগন্ধি|স্যানিটারি/))
+  return {category:'Personal Care',productType:'Personal Care',meal:false};
+ if(has(/shirt|t-?shirt|pant|trouser|saree|lungi|salwar|kameez|dress|clothing|fabric|shoe|sandal|sock|জামা|শার্ট|প্যান্ট|শাড়ি|লুঙ্গি|সালোয়ার|কামিজ|কাপড়|জুতা|স্যান্ডেল|মোজা/))
+  return {category:'Clothing',productType:'Clothing',meal:false};
+ if(has(/book|notebook|exercise ?book|paper|pen|pencil|eraser|sharpener|school ?bag|stationery|খাতা|বই|কলম|পেন্সিল|রাবার|শার্পনার|স্কুল ব্যাগ|কাগজ/))
+  return {category:'Education',productType:'Education',meal:false};
+ if(has(/electricity bill|gas bill|water bill|internet bill|telephone bill|mobile recharge|recharge card|cable bill|utility|বিদ্যুৎ বিল|গ্যাস বিল|পানির বিল|ইন্টারনেট বিল|মোবাইল রিচার্জ/))
+  return {category:'Fixed Ex.',productType:'Utilities',meal:false};
+ if(has(/petrol|diesel|fuel|octane|transport|bus fare|rickshaw fare|cng fare|যাতায়াত|ভাড়া|পেট্রোল|ডিজেল|জ্বালানি/))
+  return {category:'Transport',productType:'Transport',meal:false};
+ if(has(/fridge|refrigerator|television|\btv\b|mobile phone|smartphone|laptop|computer|tablet device|fan|air conditioner|\bac\b|washing machine|microwave|rice cooker|pressure cooker|blender|mixer grinder|water filter|furniture|sofa|chair|table|bed|wardrobe|almirah|স্টিলের আলমারি|ফ্রিজ|টেলিভিশন|মোবাইল ফোন|ল্যাপটপ|কম্পিউটার|ফ্যান|এসি|ওয়াশিং মেশিন|মাইক্রোওয়েভ|রাইস কুকার|প্রেসার কুকার|ব্লেন্ডার|আসবাব|সোফা|চেয়ার|টেবিল|খাট|আলমারি/))
+  return {category:'Assets',productType:'Asset',meal:false};
+ if(has(/detergent|dish ?wash|dishwashing|floor cleaner|toilet cleaner|phenyl|bleach|broom|mop|bucket|dustbin|garbage bag|cleaning|scrubber|পাউডার সাবান|ডিটারজেন্ট|ডিশওয়াশ|ফ্লোর ক্লিনার|ফিনাইল|ব্লিচ|ঝাড়ু|মপ|বালতি|ডাস্টবিন|ময়লার ব্যাগ/))
+  return {category:'Household',productType:'Household',meal:false};
+ if(has(/rice|chira|muri|wheat flour|atta|maida|semolina|suji|vermicelli|shemai|lentil|dal|chhola|chickpea|soybean oil|mustard oil|palm oil|cooking oil|ghee|salt|sugar|jaggery|spice|masala|turmeric|chilli powder|coriander powder|cumin|চাল|চিড়া|মুড়ি|আটা|ময়দা|সুজি|সেমাই|ডাল|ছোলা|তেল|ঘি|লবণ|চিনি|গুড়|মসলা|মসুর|মুগ|হলুদ|মরিচ গুঁড়া|জিরা|ধনিয়া গুঁড়া/))
+  return {category:'Staples',productType:'Food & Grocery',meal:true};
+ if(has(/egg|chicken|beef|mutton|meat|fish|hilsa|rohu|tilapia|prawn|shrimp|dried fish|potato|onion|garlic|ginger|tomato|chilli|vegetable|fruit|apple|banana|milk|yogurt|butter|cheese|bread|biscuit|noodle|snack|tea|coffee|মাছ|ইলিশ|রুই|তেলাপিয়া|চিংড়ি|শুঁটকি|আলু|পেঁয়াজ|রসুন|আদা|টমেটো|মরিচ|সবজি|ফল|আপেল|কলা|দুধ|দই|মাখন|পনির|ডিম|মুরগি|গরুর মাংস|খাসির মাংস|পাউরুটি|বিস্কুট|নুডলস|চা|কফি/))
+  return {category:'Grocery',productType:'Food & Grocery',meal:true};
+ return {category:'Uncategorised',productType:'Other',meal:false};
+}
+function upsertProductDictionaryEntry(product,{bangla,meal,aliases}={}){
+ const name=resolvePurchaseProductName(product),key=productMasterKey(name);if(!key)return null;
+ let entry=db.productDictionary.find(item=>productMasterKey(item.english)===key);
+ if(!entry){
+  const inferred=inferProductClassification(name,bangla||'');
+  entry={english:name,bangla:String(bangla||''),meal:typeof meal==='boolean'?meal:inferred.meal,aliases:[]};
+  db.productDictionary.push(entry);
+ }else{
+  entry.english=name;
+  if(bangla!==undefined)entry.bangla=String(bangla||'').trim();
+  if(typeof meal==='boolean')entry.meal=meal;
+ }
+ if(Array.isArray(aliases))entry.aliases=[...new Set([...(entry.aliases||[]),...aliases.map(value=>String(value||'').trim()).filter(Boolean)])];
+ db.productDictionary=normalizeProductDictionary(db.productDictionary);
+ return db.productDictionary.find(item=>productMasterKey(item.english)===key)||null;
+}
+function ensureProductCatalogEntry(value,category=null,productType=null){
  const product=resolvePurchaseProductName(value),key=productMasterKey(product);if(!key)return null;
+ const dictionary=db.productDictionary.find(item=>productMasterKey(item.english)===key)||null;
+ const inferred=inferProductClassification(product,dictionary?.bangla||'');
  let existing=db.productDefaults[key];
  if(!db.productNames.some(name=>productMasterKey(name)===key))db.productNames.push(product);
  if(!existing){
-  existing={product,category:String(category||'Uncategorised').trim()||'Uncategorised',productType:String(productType||'Other').trim()||'Other',updatedAt:today()};
+  existing={product,category:String(category||inferred.category),productType:String(productType||inferred.productType),updatedAt:today()};
   db.productDefaults[key]=existing;
+ }else{
+  if(!existing.category||productMasterKey(existing.category)==='uncategorised')existing.category=String(category||inferred.category);
+  if(!existing.productType||productMasterKey(existing.productType)==='other')existing.productType=String(productType||inferred.productType);
  }
+ if(!dictionary)upsertProductDictionaryEntry(product,{bangla:'',meal:inferred.meal});
  return existing;
 }
 function latestPurchaseRateForProduct(value,unit){
@@ -319,6 +372,10 @@ function rememberPurchaseProductDefaults(lines){
 (function normalizeProductCatalog(){
  if(!db.purchaseCategories.some(name=>productMasterKey(name)==='uncategorised'))db.purchaseCategories.push('Uncategorised');
  if(!db.productTypes.some(name=>productMasterKey(name)==='other'))db.productTypes.push('Other');
+ db.productDictionary.forEach(item=>{
+  const product=resolvePurchaseProductName(item.english),key=productMasterKey(product);
+  if(key&&!db.productNames.some(name=>productMasterKey(name)===key))db.productNames.push(product);
+ });
  db.bazarLists.forEach(list=>(list.items||[]).forEach(item=>{
   const product=resolvePurchaseProductName(item.product),key=productMasterKey(product);
   if(key&&!db.productNames.some(name=>productMasterKey(name)===key))db.productNames.push(product);
@@ -326,13 +383,17 @@ function rememberPurchaseProductDefaults(lines){
  db.productNames=[...new Map(db.productNames.map(name=>{const product=resolvePurchaseProductName(name),key=productMasterKey(product);return [key,product]}).filter(([key,product])=>key&&product))].map(([,product])=>product);
  db.productNames.forEach(product=>{
   const key=productMasterKey(product);if(!key)return;
-  const existing=db.productDefaults[key]||{};
-  const category=String(existing.category||'Uncategorised').trim()||'Uncategorised';
-  const productType=String(existing.productType||existing.type||'Other').trim()||'Other';
+  const existing=db.productDefaults[key]||{},dictionary=db.productDictionary.find(item=>productMasterKey(item.english)===key)||null;
+  const inferred=inferProductClassification(product,dictionary?.bangla||'');
+  const storedCategory=String(existing.category||'').trim(),storedType=String(existing.productType||existing.type||'').trim();
+  const category=storedCategory&&productMasterKey(storedCategory)!=='uncategorised'?storedCategory:inferred.category;
+  const productType=storedType&&productMasterKey(storedType)!=='other'?storedType:inferred.productType;
   if(!db.purchaseCategories.some(name=>productMasterKey(name)===productMasterKey(category)))db.purchaseCategories.push(category);
   if(!db.productTypes.some(name=>productMasterKey(name)===productMasterKey(productType)))db.productTypes.push(productType);
   db.productDefaults[key]={...existing,product:String(existing.product||product),category,productType,updatedAt:String(existing.updatedAt||'')};
+  if(!dictionary)db.productDictionary.push({english:product,bangla:String(existing.bangla||''),meal:inferred.meal,aliases:[]});
  });
+ db.productDictionary=normalizeProductDictionary(db.productDictionary);
 })();
 db.supplierPayments.forEach(p=>{if(p.supplier&&!db.suppliers.includes(p.supplier))db.suppliers.push(p.supplier)});
 if(db.profile.name&&!db.familyMembers.some(n=>n.toLocaleLowerCase()===db.profile.name.toLocaleLowerCase()))db.familyMembers.unshift(db.profile.name);
