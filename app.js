@@ -2074,7 +2074,7 @@ function updatePurchaseBillNo(){
  if(editingPurchaseBillId&&date===purchaseBillOriginalDate){const original=db.purchaseBills.find(b=>b.id===editingPurchaseBillId);if(original&&original.billNo){field.value=original.billNo;return}}
  field.value=nextPurchaseBillNo(date,editingPurchaseBillId);
 }
-function resetPurchaseForm(){editingPurchaseBillId=null;purchaseBillOriginalDate='';if($('purchaseEditHint'))$('purchaseEditHint').hidden=true;if($('purchaseBazarSourceHint'))$('purchaseBazarSourceHint').hidden=true;$('purchaseBillForm').reset();$('purchaseAmountMode').value='rate';$('purchaseDate').value=today();$('purchaseBillNo').value='';updatePurchaseBillNo();$('purchaseCashPaid').value=0;$('purchaseBankPaid').value=0;if($('purchaseTransitCost'))$('purchaseTransitCost').value=0;if($('purchaseTransitPaidFrom'))$('purchaseTransitPaidFrom').value='Cash';if($('purchaseDiscount'))$('purchaseDiscount').value=0;$('purchaseBillSubmit').textContent='Save purchase bill';$('cancelPurchaseEdit').hidden=true;if($('purchaseBazarList')){$('purchaseBazarList').disabled=false;$('purchaseBazarList').dataset.loadedListId='';$('purchaseBazarList').value=''}if($('bazarPurchasePicker'))$('bazarPurchasePicker').hidden=true;if($('bazarReopenPicker'))$('bazarReopenPicker').hidden=true;purchaseLines=[defaultPurchaseLine()];renderPurchaseLines();fillChoices()}
+function resetPurchaseForm(){editingPurchaseBillId=null;purchaseBillOriginalDate='';if($('purchaseEditHint'))$('purchaseEditHint').hidden=true;if($('purchaseBazarSourceHint'))$('purchaseBazarSourceHint').hidden=true;$('purchaseBillForm').reset();$('purchaseAmountMode').value='rate';$('purchaseDate').value=today();$('purchaseBillNo').value='';updatePurchaseBillNo();$('purchaseCashPaid').value=0;$('purchaseBankPaid').value=0;if($('purchaseTransitCost'))$('purchaseTransitCost').value=0;if($('purchaseTransitPaidFrom'))$('purchaseTransitPaidFrom').value='Cash';if($('purchaseDiscount'))$('purchaseDiscount').value=0;$('purchaseBillSubmit').textContent='Save purchase bill';$('cancelPurchaseEdit').hidden=true;if($('purchaseBazarList')){$('purchaseBazarList').disabled=false;$('purchaseBazarList').dataset.loadedListId='';$('purchaseBazarList').value=''}if($('bazarPurchasePicker'))$('bazarPurchasePicker').hidden=true;purchaseLines=[defaultPurchaseLine()];renderPurchaseLines();fillChoices()}
 function purchaseFormNotice(message){
  if(editingPurchaseBillId&&$('purchaseEditHint')){$('purchaseEditHint').textContent=message;$('purchaseEditHint').hidden=false;return}
  alert(message);
@@ -2112,9 +2112,7 @@ function renderPurchaseBazarPicker(listId){
   const wasAdded=added.has(String(item.id));
   return '<label class="bazar-purchase-option"><input type="checkbox" data-bazar-purchase-item value="'+esc(item.id)+'" '+(wasAdded?'checked disabled':'')+'><span><strong>'+esc(item.product)+'</strong><small>Remaining '+numberText(remaining)+' '+esc(unit)+'</small></span>'+(wasAdded?'<em>Added</em>':'')+'</label>';
  }).join('')||empty('No products in this Bazar List.');
- panel.hidden=true;
- $('bazarReopenPicker').hidden=false;
- $('bazarReopenPicker').textContent='Items ▾';
+ panel.hidden=false;
  updateBazarPurchasePickerSelection();
  return true;
 }
@@ -2141,7 +2139,8 @@ function loadPurchaseLinesFromBazarList(listId){
  if($('purchaseGeneralBudget'))$('purchaseGeneralBudget').value=list.generalBudgetId||'';
  if($('purchaseNote')&&!String($('purchaseNote').value||'').trim())$('purchaseNote').value='Bazar List: '+String(list.name||'');
  renderPurchaseLines();updatePurchaseTotals();
- $('bazarPurchasePicker').hidden=true;$('bazarReopenPicker').hidden=false;$('bazarReopenPicker').textContent='Items ▾';
+ $('bazarPurchasePicker').hidden=false;
+ renderPurchaseBazarPicker(listId);
  return true;
 }
 async function startBazarPurchase(listId){
@@ -2162,7 +2161,7 @@ async function handlePurchaseBazarListChange(){
  }
  select.dataset.loadedListId=selected;
  if(!selected){
-  $('bazarPurchasePicker').hidden=true;$('bazarReopenPicker').hidden=true;
+  $('bazarPurchasePicker').hidden=true;
   updatePurchaseTotals();return;
  }
  renderPurchaseBazarPicker(selected);
@@ -2180,12 +2179,6 @@ async function addSelectedBazarProductsToPurchase(){
  }
 }
 $('purchaseBazarList').addEventListener('change',handlePurchaseBazarListChange);
-$('bazarReopenPicker').addEventListener('click',()=>{
- const listId=String($('purchaseBazarList').value||'');if(!listId)return;
- const panel=$('bazarPurchasePicker');
- if(panel.hidden){renderPurchaseBazarPicker(listId);panel.hidden=false;$('bazarReopenPicker').textContent='Items ▴'}
- else{panel.hidden=true;$('bazarReopenPicker').textContent='Items ▾'}
-});
 $('bazarPurchasePickerItems').addEventListener('change',updateBazarPurchasePickerSelection);
 $('bazarPurchaseSelectAll').addEventListener('change',()=>{
  $('bazarPurchasePickerItems').querySelectorAll('[data-bazar-purchase-item]:not(:disabled)').forEach(input=>input.checked=$('bazarPurchaseSelectAll').checked);
@@ -2990,7 +2983,7 @@ function editPurchaseBill(id){
  editingPurchaseBillId=id;purchaseBillOriginalDate=String(b.date||'');ensureOption($('purchaseSupplier'),b.supplier);$('purchaseSupplier').value=b.supplier;
  fillChoices();
  refreshPurchaseBazarListChoices(b.bazarListId||'');
- if($('purchaseBazarList')){$('purchaseBazarList').value=b.bazarListId||'';$('purchaseBazarList').dataset.loadedListId=b.bazarListId||'';$('purchaseBazarList').disabled=true}if($('bazarPurchasePicker'))$('bazarPurchasePicker').hidden=true;if($('bazarReopenPicker'))$('bazarReopenPicker').hidden=true
+ if($('purchaseBazarList')){$('purchaseBazarList').value=b.bazarListId||'';$('purchaseBazarList').dataset.loadedListId=b.bazarListId||'';$('purchaseBazarList').disabled=true}if($('bazarPurchasePicker'))$('bazarPurchasePicker').hidden=true
  if($('purchaseBazarSourceHint')){$('purchaseBazarSourceHint').hidden=!b.bazarListId;if(b.bazarListId){const source=db.bazarLists.find(list=>String(list.id)===String(b.bazarListId));$('purchaseBazarSourceHint').textContent='This bill is linked to '+(source?.name||'a Bazar List')+'. Its purchased quantity is recalculated when you update the bill.'}}
  $('purchaseBillNo').value=b.billNo||'';$('purchaseAmountMode').value='rate';$('purchaseDate').value=b.date||today();if($('purchaseGeneralBudget'))$('purchaseGeneralBudget').value=b.generalBudgetId||'';$('purchaseCashPaid').value=Number(b.cashPaid||0);$('purchaseBankPaid').value=Number(b.bankPaid||0);$('purchaseTransitCost').value=Number(b.transitCost||0);$('purchaseTransitPaidFrom').value=b.transitPaidFrom==='Bank'?'Bank':'Cash';$('purchaseDiscount').value=Number(b.discount||0);$('purchaseNote').value=b.note||'';
  purchaseLines=(b.lines||[]).map(l=>({lineId:l.id||null,product:l.product||'',category:l.category||b.category||db.purchaseCategories[0]||'Staples',productType:l.productType||'Other',spec:l.spec||'',quantity:Number(l.quantity||0),unit:l.unit||'pcs',rate:Number(l.rate||0),amount:Number(l.amount??(Number(l.quantity||0)*Number(l.rate||0))),amountMode:'rate',calcError:'',amountPending:false,costType:l.costType||'unassigned',costMember:l.costMember||'',costMembers:assignedMembers(l),bazarListId:l.bazarListId||b.bazarListId||'',bazarItemId:l.bazarItemId||''}));
