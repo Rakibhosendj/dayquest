@@ -3475,3 +3475,34 @@ body{color:var(--dq-font-color,#263b5c)}
 .bazar-shopping-product [data-bazar-extra-product]{width:100%}
 .bazar-shopping-product label{display:grid;gap:4px;min-width:0;font-size:11px;font-weight:700}
 .bazar-shopping-product [data-bazar-extra-last-rate]{font-weight:500}
+
+
+/* Product master catalogue: Category and Type are maintained in Settings, not on purchase rows. */
+.product-catalog-add-form{display:grid;grid-template-columns:minmax(150px,1.4fr) minmax(110px,.9fr) minmax(110px,.9fr) auto;gap:8px;align-items:end;margin:9px 0 12px}
+.product-catalog-add-form>label,.product-catalog-row>label{display:grid;gap:4px;min-width:0;font-size:10px;font-weight:750;color:#64748b}
+.product-catalog-add-form input,.product-catalog-add-form select,.product-catalog-row select{box-sizing:border-box;width:100%;min-width:0;min-height:37px;padding:7px 8px;border:1px solid #dfe5ed;border-radius:8px;background:#fff;color:#172033;font:inherit;font-size:12px}
+.product-catalog-add-form button{min-height:37px;padding:8px 10px;font-size:11px;white-space:nowrap}
+.product-catalog-list{display:grid;gap:7px}
+.product-catalog-row{display:grid;grid-template-columns:minmax(120px,1.2fr) minmax(110px,.9fr) minmax(110px,.9fr) auto;gap:8px;align-items:end;padding:9px;background:#f8fafc;border:1px solid #e6ebf2;border-radius:10px}
+.product-catalog-name{min-width:0;padding:7px 0;color:#293a54;font-size:12px;overflow-wrap:anywhere}
+.product-catalog-row>label{font-size:9px}
+.product-catalog-row select{min-height:34px;font-size:11px}
+.product-catalog-actions{display:flex;gap:4px;align-items:center}
+.product-catalog-actions button{min-height:32px;padding:6px 7px;font-size:9px;white-space:nowrap}
+.purchase-product-name-row{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
+.purchase-product-name-row>label{margin:0;min-width:0}
+.bazar-report-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;margin:8px 0 12px;padding:8px 10px;background:var(--card,#fff);border:1px solid var(--line,#dce2ea);border-radius:10px}
+.bazar-report-actions strong{margin-right:auto;font-size:11px;color:var(--text,#263b5c)}
+.bazar-report-actions button{min-height:33px;padding:7px 10px;font-size:10px}
+@media(max-width:680px){
+ .product-catalog-add-form{grid-template-columns:1fr 1fr}
+ .product-catalog-add-form>label:first-child{grid-column:1/-1}
+ .product-catalog-add-form button{grid-column:1/-1;width:100%}
+ .product-catalog-row{grid-template-columns:1fr 1fr;gap:7px}
+ .product-catalog-name{grid-column:1/-1;padding:0}
+ .product-catalog-actions{grid-column:1/-1;justify-content:flex-end}
+}
+@media(max-width:420px){
+ .bazar-report-actions{gap:5px;padding:7px}
+ .bazar-report-actions button{padding:6px 8px;font-size:9px}
+}
