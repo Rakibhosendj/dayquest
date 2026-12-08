@@ -2117,9 +2117,9 @@ function renderPurchaseBazarPicker(listId){
  updateBazarPurchasePickerSelection();
  return true;
 }
-function loadPurchaseLinesFromBazarList(listId,itemIds){
+function loadPurchaseLinesFromBazarList(listId){
  const list=db.bazarLists.find(item=>String(item.id)===String(listId));if(!list){alert('The selected Bazar List could not be found.');return false}
- const selected=new Set((Array.isArray(itemIds)?itemIds:[]).map(String));
+ const selected=new Set(String($('purchaseBazarList').dataset.selectedBazarItems||'').split('|').filter(Boolean));
  if(!selected.size){alert('Select at least one product.');return false}
  const existing=new Set(purchaseLines.filter(line=>String(line.bazarListId||'')===String(listId)&&line.bazarItemId).map(line=>String(line.bazarItemId)));
  const selectedItems=(Array.isArray(list.items)?list.items:[]).filter(item=>item&&selected.has(String(item.id))&&!existing.has(String(item.id)));
@@ -2170,7 +2170,10 @@ async function addSelectedBazarProductsToPurchase(){
  const listId=String($('purchaseBazarList').value||''),ids=[...$('bazarPurchasePickerItems').querySelectorAll('[data-bazar-purchase-item]:checked:not(:disabled)')].map(input=>input.value);
  if(!listId){alert('Select a Bazar List first.');return}
  if(!ids.length){alert('Select at least one product.');return}
- if(loadPurchaseLinesFromBazarList(listId,ids)){
+ $('purchaseBazarList').dataset.selectedBazarItems=ids.join('|');
+ const loaded=loadPurchaseLinesFromBazarList(listId);
+ delete $('purchaseBazarList').dataset.selectedBazarItems;
+ if(loaded){
   $('bazarPurchasePickerItems').querySelectorAll('[data-bazar-purchase-item]').forEach(input=>{if(ids.includes(input.value)){input.checked=true;input.disabled=true}});
   updateBazarPurchasePickerSelection();
  }
