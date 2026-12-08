@@ -503,7 +503,11 @@ test("Reports use Product List Category and Type and Bazar List exports include 
   assert.match(app, /type:String\(productMasterDefaults\(line\.product\)\?\.productType/);
   assert.match(app, /function bazarListReportDocumentHtml\(list\)/);
   assert.match(app, /<th>Category<\/th><th>Type<\/th>/);
-  assert.match(app, /function exportBazarListReport\(format\)/);
+  assert.match(app, /function exportBazarListReport\(format,listId=activeBazarListId\)/);
+  assert.match(app, /data-bazar-report-excel/);
+  assert.match(app, /data-bazar-report-pdf/);
+  assert.match(app, /exportBazarListReport\('excel',reportExcel\.dataset\.bazarReportExcel\)/);
+  assert.match(app, /exportBazarListReport\('pdf',reportPdf\.dataset\.bazarReportPdf\)/);
   assert.match(html, /id="bazarReportExcel"/);
   assert.match(html, /id="bazarReportPdf"/);
 });
