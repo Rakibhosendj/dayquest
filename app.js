@@ -364,7 +364,7 @@ function rememberPurchaseProductDefaults(lines){
   db.productDefaults[key]={product,category:String(line.category||bill.category||db.purchaseCategories[0]||'Staples'),productType:String(line.productType||'Other'),updatedAt:String(bill.date||'')};
  }));
 })();
-(function normalizeProductCatalog(){
+function normalizeUnifiedProductCatalog(){
  const firstUnifiedMigration=db.settings.productCatalogueUnifiedV1!==true;
  DEFAULT_PRODUCT_CATEGORIES.forEach(name=>{if(!db.purchaseCategories.some(value=>productMasterKey(value)===productMasterKey(name)))db.purchaseCategories.push(name)});
  DEFAULT_PRODUCT_TYPES.forEach(name=>{if(!db.productTypes.some(value=>productMasterKey(value)===productMasterKey(name)))db.productTypes.push(name)});
@@ -411,7 +411,8 @@ function rememberPurchaseProductDefaults(lines){
  }).sort((x,y)=>x.english.localeCompare(y.english,undefined,{sensitivity:'base'}));
  db.productNames=db.productDictionary.map(item=>item.english);
  db.settings.productCatalogueUnifiedV1=true;
-})();})();
+}
+normalizeUnifiedProductCatalog();})();
 db.supplierPayments.forEach(p=>{if(p.supplier&&!db.suppliers.includes(p.supplier))db.suppliers.push(p.supplier)});
 if(db.profile.name&&!db.familyMembers.some(n=>n.toLocaleLowerCase()===db.profile.name.toLocaleLowerCase()))db.familyMembers.unshift(db.profile.name);
 db.memberProfiles=db.memberProfiles&&typeof db.memberProfiles==='object'&&!Array.isArray(db.memberProfiles)?db.memberProfiles:{};
@@ -5976,6 +5977,8 @@ db.quickSuppliers=Array.isArray(db.quickSuppliers)?[...new Set(db.quickSuppliers
  db.quickActions=db.quickActions.filter(a=>a&&typeof a==='object'&&String(a.name||'').trim()&&Number(a.rate)>0);
  db.quickActions.forEach(a=>{a.id=String(a.id||crypto.randomUUID());a.name=String(a.name||'').trim();a.type=a.type==='income'?'income':'expense';a.rate=Number(a.rate||0);a.paymentType=a.paymentType==='Bank'?'Bank':'Cash';if(a.type==='income'){a.incomeType=String(a.incomeType||'Other');a.incomeBy=String(a.incomeBy||'Unassigned');if(!db.incomeHeads.includes(a.incomeType))db.incomeHeads.push(a.incomeType);if(!db.incomePeople.includes(a.incomeBy))db.incomePeople.push(a.incomeBy)}else{a.category=String(a.category||'Other');a.costMembers=uniquePeople(a.costMembers||[]);if(!db.expenseNames.some(n=>n.toLocaleLowerCase()===a.name.toLocaleLowerCase()))db.expenseNames.push(a.name)}});
  normalizePurchaseBillNumbers();normalizePurchaseInventory();normalizeMemberAssignments();
+ db.productDefaults=db.productDefaults&&typeof db.productDefaults==='object'&&!Array.isArray(db.productDefaults)?db.productDefaults:{};
+ normalizeUnifiedProductCatalog();
  db.familyMembers.forEach(n=>{if(!db.incomePeople.includes(n))db.incomePeople.push(n)});
  db.incomes.forEach(x=>{x.incomeBy=String(x.incomeBy||'Unassigned').trim()||'Unassigned';if(!db.incomePeople.includes(x.incomeBy))db.incomePeople.push(x.incomeBy)});
  if(db.profile.name&&!db.incomePeople.includes(db.profile.name))db.incomePeople.unshift(db.profile.name);if(!db.incomePeople.includes('Unassigned'))db.incomePeople.push('Unassigned');
