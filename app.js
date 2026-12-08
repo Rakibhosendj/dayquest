@@ -29,6 +29,7 @@ function defaultProductClassification(english,bangla=''){
  if(has(/\b(rice|chira|muri|wheat flour|atta|maida|semolina|suji|vermicelli|shemai)\b|চাল|চিড়া|মুড়ি|আটা|ময়দা|সুজি|সেমাই/))return {category:'Staples',productType:'Grains & Flour',meal:true};
  if(has(/\b(lentil|dal|chickpea|chhola|black gram|mashkalai|moong|split pea|peas)\b|ডাল|ছোলা|মটরশুঁটি/))return {category:'Staples',productType:'Pulses & Legumes',meal:true};
  if(has(/\b(soybean oil|mustard oil|palm oil|cooking oil|ghee)\b|সয়াবিন তেল|সরিষার তেল|পাম তেল|ঘি/))return {category:'Staples',productType:'Cooking Oils & Fats',meal:true};
+ if(has(/\b(coriander leaves)\b|ধনেপাতা/))return {category:'Vegetables',productType:'Vegetables',meal:true};
  if(has(/\b(salt|sugar|jaggery|red chilli powder|turmeric powder|cumin|coriander|cinnamon|cardamom|cloves|bay leaf|black pepper)\b|লবণ|চিনি|গুড়|মরিচ গুঁড়া|হলুদ গুঁড়া|জিরা|ধনিয়া|দারুচিনি|এলাচ|লবঙ্গ|তেজপাতা|গোলমরিচ/))return {category:'Spices & Condiments',productType:'Spices & Seasonings',meal:true};
  if(has(/\b(tea|coffee|drinking water|soft drink|juice)\b|চা|কফি|পানীয় জল/))return {category:'Beverages',productType:'Beverages',meal:true};
  if(has(/\b(milk|powdered milk|yogurt|butter|cheese)\b|দুধ|দই|মাখন|পনির/))return {category:'Dairy & Bakery',productType:'Dairy',meal:true};
@@ -364,6 +365,7 @@ function rememberPurchaseProductDefaults(lines){
  }));
 })();
 (function normalizeProductCatalog(){
+ const firstUnifiedMigration=db.settings.productCatalogueUnifiedV1!==true;
  DEFAULT_PRODUCT_CATEGORIES.forEach(name=>{if(!db.purchaseCategories.some(value=>productMasterKey(value)===productMasterKey(name)))db.purchaseCategories.push(name)});
  DEFAULT_PRODUCT_TYPES.forEach(name=>{if(!db.productTypes.some(value=>productMasterKey(value)===productMasterKey(name)))db.productTypes.push(name)});
  const names=[...(Array.isArray(db.productNames)?db.productNames:[])];
@@ -379,10 +381,28 @@ function rememberPurchaseProductDefaults(lines){
    merged.set(key,{english:product,bangla:'',aliases:[],meal:guessed.meal,category:String(legacy.category||guessed.category),productType:String(legacy.productType||guessed.productType)});
   }
  });
+ const historyFor=product=>{
+  let category='',productType='';
+  const bills=[...db.purchaseBills].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+  for(const bill of bills){
+   for(const line of (bill.lines||[])){
+    if(productMasterKey(resolvePurchaseProductName(line.product))!==productMasterKey(product))continue;
+    const candidateCategory=String(line.category||bill.category||'').trim(),candidateType=String(line.productType||'').trim();
+    if(!category&&candidateCategory&&productMasterKey(candidateCategory)!=='uncategorised')category=candidateCategory;
+    if(!productType&&candidateType&&productMasterKey(candidateType)!=='other')productType=candidateType;
+    if(category&&productType)break;
+   }
+   if(category&&productType)break;
+  }
+  return {category,productType};
+ };
  db.productDictionary=[...merged.values()].map(item=>{
-  const key=productMasterKey(item.english),legacy=db.productDefaults[key]||{},guessed=defaultProductClassification(item.english,item.bangla);
-  const category=String(legacy.category||item.category||guessed.category||'Other');
-  const productType=String(legacy.productType||item.productType||guessed.productType||'Other');
+  const key=productMasterKey(item.english),legacy=db.productDefaults[key]||{},history=historyFor(item.english),guessed=defaultProductClassification(item.english,item.bangla);
+  const legacyCategory=String(legacy.category||'').trim(),legacyType=String(legacy.productType||'').trim();
+  const savedCategory=legacyCategory&&(!firstUnifiedMigration||productMasterKey(legacyCategory)!=='uncategorised')?legacyCategory:'';
+  const savedType=legacyType&&(!firstUnifiedMigration||productMasterKey(legacyType)!=='other')?legacyType:'';
+  const category=String(savedCategory||history.category||item.category||guessed.category||'Other');
+  const productType=String(savedType||history.productType||item.productType||guessed.productType||'Other');
   const entry={...item,category,productType,meal:typeof item.meal==='boolean'?item.meal:guessed.meal};
   if(!db.purchaseCategories.some(value=>productMasterKey(value)===productMasterKey(category)))db.purchaseCategories.push(category);
   if(!db.productTypes.some(value=>productMasterKey(value)===productMasterKey(productType)))db.productTypes.push(productType);
@@ -390,6 +410,7 @@ function rememberPurchaseProductDefaults(lines){
   return entry;
  }).sort((x,y)=>x.english.localeCompare(y.english,undefined,{sensitivity:'base'}));
  db.productNames=db.productDictionary.map(item=>item.english);
+ db.settings.productCatalogueUnifiedV1=true;
 })();})();
 db.supplierPayments.forEach(p=>{if(p.supplier&&!db.suppliers.includes(p.supplier))db.suppliers.push(p.supplier)});
 if(db.profile.name&&!db.familyMembers.some(n=>n.toLocaleLowerCase()===db.profile.name.toLocaleLowerCase()))db.familyMembers.unshift(db.profile.name);
