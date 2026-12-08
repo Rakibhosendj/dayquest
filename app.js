@@ -12,16 +12,44 @@ function normalizeSideMenuOrder(value){
 }
 const DEFAULT_PRODUCT_DICTIONARY=[{"english":"Rice","bangla":"চাল"},{"english":"Miniket Rice","bangla":"মিনিকেট চাল"},{"english":"Nazirshail Rice","bangla":"নাজিরশাইল চাল"},{"english":"Basmati Rice","bangla":"বাসমতী চাল"},{"english":"Brown Rice","bangla":"লাল চাল"},{"english":"Flattened Rice (Chira)","bangla":"চিড়া"},{"english":"Puffed Rice (Muri)","bangla":"মুড়ি"},{"english":"Wheat Flour (Atta)","bangla":"আটা"},{"english":"All-purpose Flour (Maida)","bangla":"ময়দা"},{"english":"Semolina (Suji)","bangla":"সুজি"},{"english":"Vermicelli (Shemai)","bangla":"সেমাই"},{"english":"Lentils (Dal)","bangla":"ডাল"},{"english":"Red Lentils (Masoor Dal)","bangla":"মসুর ডাল"},{"english":"Yellow Split Peas (Moong Dal)","bangla":"মুগ ডাল"},{"english":"Chickpeas (Chhola)","bangla":"ছোলা"},{"english":"Black Gram (Mashkalai Dal)","bangla":"মাষকলাই ডাল"},{"english":"Peas","bangla":"মটরশুঁটি"},{"english":"Soybean Oil","bangla":"সয়াবিন তেল"},{"english":"Mustard Oil","bangla":"সরিষার তেল"},{"english":"Palm Oil","bangla":"পাম তেল"},{"english":"Ghee","bangla":"ঘি"},{"english":"Salt","bangla":"লবণ"},{"english":"Sugar","bangla":"চিনি"},{"english":"Jaggery","bangla":"গুড়"},{"english":"Tea","bangla":"চা"},{"english":"Coffee","bangla":"কফি"},{"english":"Milk","bangla":"দুধ"},{"english":"Powdered Milk","bangla":"গুঁড়া দুধ"},{"english":"Yogurt","bangla":"দই"},{"english":"Butter","bangla":"মাখন"},{"english":"Cheese","bangla":"পনির"},{"english":"Eggs","bangla":"ডিম"},{"english":"Chicken","bangla":"মুরগি"},{"english":"Beef","bangla":"গরুর মাংস"},{"english":"Mutton","bangla":"খাসির মাংস"},{"english":"Fish","bangla":"মাছ"},{"english":"Hilsa Fish","bangla":"ইলিশ মাছ"},{"english":"Rohu Fish","bangla":"রুই মাছ"},{"english":"Tilapia Fish","bangla":"তেলাপিয়া মাছ"},{"english":"Prawns","bangla":"চিংড়ি"},{"english":"Dried Fish","bangla":"শুঁটকি"},{"english":"Potato","bangla":"আলু"},{"english":"Onion","bangla":"পেঁয়াজ"},{"english":"Garlic","bangla":"রসুন"},{"english":"Ginger","bangla":"আদা"},{"english":"Tomato","bangla":"টমেটো"},{"english":"Green Chilli","bangla":"কাঁচা মরিচ"},{"english":"Red Chilli Powder","bangla":"মরিচ গুঁড়া"},{"english":"Turmeric Powder","bangla":"হলুদ গুঁড়া"},{"english":"Cumin","bangla":"জিরা"},{"english":"Coriander","bangla":"ধনিয়া"},{"english":"Cinnamon","bangla":"দারুচিনি"},{"english":"Cardamom","bangla":"এলাচ"},{"english":"Cloves","bangla":"লবঙ্গ"},{"english":"Bay Leaf","bangla":"তেজপাতা"},{"english":"Black Pepper","bangla":"গোলমরিচ"},{"english":"Brinjal (Eggplant)","bangla":"বেগুন"},{"english":"Cucumber","bangla":"শসা"},{"english":"Carrot","bangla":"গাজর"},{"english":"Cauliflower","bangla":"ফুলকপি"},{"english":"Cabbage","bangla":"বাঁধাকপি"},{"english":"Pumpkin","bangla":"মিষ্টি কুমড়া"},{"english":"Bottle Gourd","bangla":"লাউ"},{"english":"Spinach","bangla":"পালং শাক"},{"english":"Red Amaranth","bangla":"লাল শাক"},{"english":"Coriander Leaves","bangla":"ধনেপাতা"},{"english":"Lemon","bangla":"লেবু"},{"english":"Green Banana","bangla":"কাঁচা কলা"},{"english":"Banana","bangla":"কলা"},{"english":"Mango","bangla":"আম"},{"english":"Jackfruit","bangla":"কাঁঠাল"},{"english":"Apple","bangla":"আপেল"},{"english":"Orange","bangla":"কমলা"},{"english":"Papaya","bangla":"পেঁপে"},{"english":"Bread","bangla":"পাউরুটি"},{"english":"Biscuits","bangla":"বিস্কুট"},{"english":"Noodles","bangla":"নুডলস"},{"english":"Pasta","bangla":"পাস্তা"},{"english":"Tomato Sauce","bangla":"টমেটো সস"},{"english":"Chips","bangla":"চিপস"},{"english":"Dates","bangla":"খেজুর"},{"english":"Peanuts","bangla":"চিনাবাদাম"},{"english":"Bathing Soap","bangla":"গোসলের সাবান"},{"english":"Laundry Detergent","bangla":"কাপড় কাচার ডিটারজেন্ট"},{"english":"Dishwashing Liquid","bangla":"বাসন ধোয়ার তরল"},{"english":"Dishwashing Bar","bangla":"বাসন ধোয়ার সাবান"},{"english":"Shampoo","bangla":"শ্যাম্পু"},{"english":"Toothpaste","bangla":"টুথপেস্ট"},{"english":"Toothbrush","bangla":"টুথব্রাশ"},{"english":"Tissue Paper","bangla":"টিস্যু পেপার"},{"english":"Toilet Cleaner","bangla":"টয়লেট ক্লিনার"},{"english":"Floor Cleaner","bangla":"মেঝে পরিষ্কারের তরল"},{"english":"Phenyl","bangla":"ফিনাইল"},{"english":"Drinking Water","bangla":"পানীয় জল"},{"english":"LPG Gas","bangla":"এলপিজি গ্যাস"},{"english":"Matchbox","bangla":"দেশলাই"},{"english":"Mosquito Coil","bangla":"মশার কয়েল"},{"english":"Light Bulb","bangla":"বৈদ্যুতিক বাল্ব"},{"english":"Battery","bangla":"ব্যাটারি"},{"english":"Candle","bangla":"মোমবাতি"},{"english":"Baby Diaper","bangla":"শিশুর ডায়াপার"},{"english":"Sanitary Napkin","bangla":"স্যানিটারি ন্যাপকিন"},{"english":"Garbage Bag","bangla":"ময়লার ব্যাগ"}];
 function normalizeProductIdentity(value){return String(value??'').normalize('NFC').replace(/\s+/g,' ').trim()}
+const DEFAULT_PRODUCT_CATEGORIES=['Staples','Vegetables','Fruits','Fish & Meat','Dairy & Bakery','Beverages','Spices & Condiments','Household','Personal Care','Health & Medicine','Baby Care','Education & Stationery','Clothing','Utilities','Assets','Fixed Ex.','Other','Uncategorised'];
+const DEFAULT_PRODUCT_TYPES=['Grains & Flour','Pulses & Legumes','Cooking Oils & Fats','Spices & Seasonings','Vegetables','Fruits','Fish & Seafood','Meat & Eggs','Dairy','Bakery & Snacks','Beverages','Cleaning Supplies','Personal Care','Health & Medicine','Baby Care','Sanitary Care','Fuel & Utilities','Household Supplies','Stationery','Clothing','Assets','Other'];
+function defaultProductClassification(english,bangla=''){
+ const name=(normalizeProductIdentity(english)+' '+normalizeProductIdentity(bangla)).toLocaleLowerCase();
+ const has=pattern=>pattern.test(name);
+ if(has(/\b(diaper|baby wipe|baby formula)\b|ডায়াপার|ডায়াপার|শিশুর/))return {category:'Baby Care',productType:'Baby Care',meal:false};
+ if(has(/\b(sanitary napkin|sanitary pad|menstrual|period pad)\b|স্যানিটারি ন্যাপকিন/))return {category:'Personal Care',productType:'Sanitary Care',meal:false};
+ if(has(/\b(paracetamol|medicine|tablet|capsule|syrup|antacid|bandage|antiseptic)\b|ওষুধ|ঔষধ/))return {category:'Health & Medicine',productType:'Health & Medicine',meal:false};
+ if(has(/\b(lpg gas|cooking gas|gas cylinder|electricity|water bill|utility)\b|এলপিজি|গ্যাস/))return {category:'Utilities',productType:'Fuel & Utilities',meal:false};
+ if(has(/\b(laundry detergent|dishwashing|toilet cleaner|floor cleaner|phenyl|bleach|detergent|cleaner|cleaning liquid)\b|ডিটারজেন্ট|ক্লিনার|ফিনাইল/))return {category:'Household',productType:'Cleaning Supplies',meal:false};
+ if(has(/\b(bathing soap|shampoo|toothpaste|toothbrush|tissue paper|face wash|lotion|deodorant)\b|শ্যাম্পু|টুথপেস্ট|টুথব্রাশ|সাবান|টিস্যু/))return {category:'Personal Care',productType:'Personal Care',meal:false};
+ if(has(/\b(matchbox|mosquito coil|light bulb|battery|candle|garbage bag|dustbin|plastic bucket)\b|দেশলাই|কয়েল|কয়েল|বাল্ব|ব্যাটারি|মোমবাতি|ময়লার ব্যাগ/))return {category:'Household',productType:'Household Supplies',meal:false};
+ if(has(/\b(notebook|exercise book|pen|pencil|eraser|school bag|stationery|paper)\b|খাতা|কলম|পেন্সিল/))return {category:'Education & Stationery',productType:'Stationery',meal:false};
+ if(has(/\b(shirt|trouser|pants|clothing|dress|saree|lungi|shoe|sandal|sock)\b|শার্ট|পোশাক|জুতা|স্যান্ডেল/))return {category:'Clothing',productType:'Clothing',meal:false};
+ if(has(/\b(rice|chira|muri|wheat flour|atta|maida|semolina|suji|vermicelli|shemai)\b|চাল|চিড়া|মুড়ি|আটা|ময়দা|সুজি|সেমাই/))return {category:'Staples',productType:'Grains & Flour',meal:true};
+ if(has(/\b(lentil|dal|chickpea|chhola|black gram|mashkalai|moong|split pea|peas)\b|ডাল|ছোলা|মটরশুঁটি/))return {category:'Staples',productType:'Pulses & Legumes',meal:true};
+ if(has(/\b(soybean oil|mustard oil|palm oil|cooking oil|ghee)\b|সয়াবিন তেল|সরিষার তেল|পাম তেল|ঘি/))return {category:'Staples',productType:'Cooking Oils & Fats',meal:true};
+ if(has(/\b(salt|sugar|jaggery|red chilli powder|turmeric powder|cumin|coriander|cinnamon|cardamom|cloves|bay leaf|black pepper)\b|লবণ|চিনি|গুড়|মরিচ গুঁড়া|হলুদ গুঁড়া|জিরা|ধনিয়া|দারুচিনি|এলাচ|লবঙ্গ|তেজপাতা|গোলমরিচ/))return {category:'Spices & Condiments',productType:'Spices & Seasonings',meal:true};
+ if(has(/\b(tea|coffee|drinking water|soft drink|juice)\b|চা|কফি|পানীয় জল/))return {category:'Beverages',productType:'Beverages',meal:true};
+ if(has(/\b(milk|powdered milk|yogurt|butter|cheese)\b|দুধ|দই|মাখন|পনির/))return {category:'Dairy & Bakery',productType:'Dairy',meal:true};
+ if(has(/\b(chicken|beef|mutton|egg|eggs)\b|মুরগি|গরুর মাংস|খাসির মাংস|ডিম/))return {category:'Fish & Meat',productType:'Meat & Eggs',meal:true};
+ if(has(/\b(fish|hilsa|rohu|tilapia|prawn|shrimp|dried fish)\b|মাছ|ইলিশ|রুই|তেলাপিয়া|চিংড়ি|শুঁটকি/))return {category:'Fish & Meat',productType:'Fish & Seafood',meal:true};
+ if(has(/\b(potato|onion|garlic|ginger|tomato|green chilli|brinjal|eggplant|cucumber|carrot|cauliflower|cabbage|pumpkin|bottle gourd|spinach|amaranth|coriander leaves|lemon|green banana)\b|আলু|পেঁয়াজ|রসুন|আদা|টমেটো|মরিচ|বেগুন|শসা|গাজর|ফুলকপি|বাঁধাকপি|কুমড়া|লাউ|শাক|ধনেপাতা|লেবু|কাঁচা কলা/))return {category:'Vegetables',productType:'Vegetables',meal:true};
+ if(has(/\b(banana|mango|jackfruit|apple|orange|papaya|dates|grapes|guava|watermelon)\b|কলা|আম|কাঁঠাল|আপেল|কমলা|পেঁপে|খেজুর/))return {category:'Fruits',productType:'Fruits',meal:true};
+ if(has(/\b(bread|biscuits|noodles|pasta|tomato sauce|chips|peanuts)\b|পাউরুটি|বিস্কুট|নুডলস|পাস্তা|সস|চিপস|চিনাবাদাম/))return {category:'Dairy & Bakery',productType:'Bakery & Snacks',meal:true};
+ return {category:'Other',productType:'Other',meal:false};
+}
 function normalizeProductDictionary(entries){
  const source=Array.isArray(entries)?entries:DEFAULT_PRODUCT_DICTIONARY;
  const seen=new Set();
  return source.map(item=>{
   const english=normalizeProductIdentity(item?.english??item?.en??''),bangla=normalizeProductIdentity(item?.bangla??item?.bn??'');
   const aliases=Array.isArray(item?.aliases)?item.aliases.map(normalizeProductIdentity).filter(Boolean):[];
+  const defaults=defaultProductClassification(english,bangla);
   if(english.toLocaleLowerCase()==='coriander leaves')aliases.push('ধনিয়া পাতা','ধনিয়া পাতা');
-  return {english,bangla,aliases:[...new Map(aliases.map(alias=>[productMasterKey(alias),alias])).values()],meal:item?.meal!==false};
+  return {english,bangla,aliases:[...new Map(aliases.map(alias=>[productMasterKey(alias),alias])).values()],meal:typeof item?.meal==='boolean'?item.meal:defaults.meal,category:normalizeProductIdentity(item?.category||defaults.category),productType:normalizeProductIdentity(item?.productType||item?.type||defaults.productType)};
  }).filter(item=>{
-  if(!item.english||!item.bangla)return false;
+  if(!item.english)return false;
   const key=productMasterKey(item.english);if(seen.has(key))return false;seen.add(key);return true;
  });
 }
@@ -36,12 +64,14 @@ db.quickActions=Array.isArray(db.quickActions)?db.quickActions:[];
 db.purchaseCategories=Array.isArray(db.purchaseCategories)&&db.purchaseCategories.length?db.purchaseCategories:['Assets','Staples','Fixed Ex.'];
 db.productTypes=Array.isArray(db.productTypes)&&db.productTypes.length?db.productTypes:['Food & Grocery','Medicine','Household','Personal Care','Clothing','Education','Utilities','Other'];
 db.productTypes=[...new Map(db.productTypes.map(n=>[String(n||'').trim().toLocaleLowerCase(),String(n||'').trim()]).filter(([key,value])=>key&&value))].map(([key,value])=>value);
+DEFAULT_PRODUCT_CATEGORIES.forEach(name=>{if(!db.purchaseCategories.some(value=>productMasterKey(value)===productMasterKey(name)))db.purchaseCategories.push(name)});
+DEFAULT_PRODUCT_TYPES.forEach(name=>{if(!db.productTypes.some(value=>productMasterKey(value)===productMasterKey(name)))db.productTypes.push(name)});
 db.settings=db.settings&&typeof db.settings==='object'?db.settings:{};
 db.settings.notificationPreferences={dailyQuest:true,expenseDue:true,incomeDue:true,loanGiven:true,loanTaken:true,enabled:false,...(db.settings.notificationPreferences&&typeof db.settings.notificationPreferences==='object'?db.settings.notificationPreferences:{})};
 if(!/^#[0-9a-f]{6}$/i.test(String(db.settings.themeColor||'')))db.settings.themeColor='#263b5c';if(!/^#[0-9a-f]{6}$/i.test(String(db.settings.backgroundColor||'')))db.settings.backgroundColor='#f3f5f9';if(!/^#[0-9a-f]{6}$/i.test(String(db.settings.sideMenuColor||'')))db.settings.sideMenuColor='#111d30';if(!/^#[0-9a-f]{6}$/i.test(String(db.settings.topBarColor||'')))db.settings.topBarColor='#101827';if(!/^#[0-9a-f]{6}$/i.test(String(db.settings.quickButtonColor||'')))db.settings.quickButtonColor='#ee7d2f';
 if(!/^#[0-9a-f]{6}$/i.test(String(db.settings.quickButtonColor||'')))db.settings.quickButtonColor='#ee7d2f';
 if(typeof db.settings.quickButtonVibration!=='boolean')db.settings.quickButtonVibration=true;
-db.productDictionary=normalizeProductDictionary(db.productDictionary);if(!db.settings.mealDictionaryDefaultsApplied){db.productDictionary.forEach(item=>item.meal=true);db.settings.mealDictionaryDefaultsApplied=true;}
+db.productDictionary=normalizeProductDictionary(db.productDictionary);db.settings.mealDictionaryDefaultsApplied=true;
 if(typeof db.settings.requireSupplierForDuePurchase!=='boolean')db.settings.requireSupplierForDuePurchase=true;if(typeof db.settings.allowPurchaseBillEdits!=='boolean')db.settings.allowPurchaseBillEdits=true;if(typeof db.settings.bankCreditOption!=='boolean')db.settings.bankCreditOption=false;
 db.units=Array.isArray(db.units)&&db.units.length?db.units:['pcs','kg','g','litre','ml','hour','day','packet','box','trip','month'];
 db.units=[...new Map(db.units.map(n=>[String(n||'').trim().toLocaleLowerCase(),String(n||'').trim()]).filter(([key,value])=>key&&value))].map(([key,value])=>value);
@@ -245,17 +275,32 @@ function resolvePurchaseProductName(value){
  return existing||raw;
 }
 function productMasterDefaults(value){
- const key=productMasterKey(resolvePurchaseProductName(value));return key?db.productDefaults[key]||null:null;
+ const key=productMasterKey(resolvePurchaseProductName(value));if(!key)return null;
+ const dictionary=productDictionaryMatch(value),legacy=db.productDefaults[key]||{};
+ return {product:dictionary?.english||legacy.product||resolvePurchaseProductName(value),category:String(dictionary?.category||legacy.category||'Other'),productType:String(dictionary?.productType||legacy.productType||'Other'),meal:dictionary?.meal!==false,bangla:String(dictionary?.bangla||'')};
 }
-function ensureProductCatalogEntry(value,category='Uncategorised',productType='Other'){
- const product=resolvePurchaseProductName(value),key=productMasterKey(product);if(!key)return null;
- let existing=db.productDefaults[key];
+function syncProductCatalogEntry(entry){
+ if(!entry?.english)return null;
+ const product=normalizeProductIdentity(entry.english),key=productMasterKey(product);if(!key)return null;
+ entry.english=product;entry.bangla=normalizeProductIdentity(entry.bangla||'');
+ entry.category=String(entry.category||'Other');entry.productType=String(entry.productType||'Other');entry.meal=entry.meal!==false;
+ if(!Array.isArray(entry.aliases))entry.aliases=[];
  if(!db.productNames.some(name=>productMasterKey(name)===key))db.productNames.push(product);
- if(!existing){
-  existing={product,category:String(category||'Uncategorised').trim()||'Uncategorised',productType:String(productType||'Other').trim()||'Other',updatedAt:today()};
-  db.productDefaults[key]=existing;
+ else db.productNames=db.productNames.map(name=>productMasterKey(name)===key?product:name);
+ db.productDefaults[key]={...(db.productDefaults[key]||{}),product,category:entry.category,productType:entry.productType,updatedAt:today()};
+ return db.productDefaults[key];
+}
+function ensureProductCatalogEntry(value,category='',productType=''){
+ const product=resolvePurchaseProductName(value),key=productMasterKey(product);if(!key)return null;
+ let entry=db.productDictionary.find(item=>productMasterKey(item.english)===key);
+ if(!entry){
+  const defaults=defaultProductClassification(product);
+  entry={english:product,bangla:'',aliases:[],meal:defaults.meal,category:category||defaults.category,productType:productType||defaults.productType};
+  db.productDictionary.push(entry);
  }
- return existing;
+ if(category)entry.category=String(category);
+ if(productType)entry.productType=String(productType);
+ return syncProductCatalogEntry(entry);
 }
 function latestPurchaseRateForProduct(value,unit){
  const key=productMasterKey(resolvePurchaseProductName(value));if(!key)return null;
@@ -300,13 +345,15 @@ function updateProductLastRatePopup(input,index){
 }
 function rememberPurchaseProductDefaults(lines){
  lines.forEach(line=>{
-  const product=resolvePurchaseProductName(line.product),key=productMasterKey(product);
-  if(!key)return;
-  const existing=db.productDefaults[key];
-  if(!existing)ensureProductCatalogEntry(product,line.category||'Uncategorised',line.productType||'Other');
-  else if(!db.productNames.some(name=>productMasterKey(name)===key))db.productNames.push(product);
+  const product=resolvePurchaseProductName(line.product),key=productMasterKey(product);if(!key)return;
+  let entry=db.productDictionary.find(item=>productMasterKey(item.english)===key);
+  if(!entry){const defaults=defaultProductClassification(product);entry={english:product,bangla:'',aliases:[],meal:defaults.meal,category:defaults.category,productType:defaults.productType};db.productDictionary.push(entry)}
+  const category=String(line.category||''),productType=String(line.productType||'');
+  if(category&&category!=='Uncategorised')entry.category=category;
+  if(productType&&productType!=='Other')entry.productType=productType;
+  syncProductCatalogEntry(entry);
  });
- db.productNames=[...new Map(db.productNames.map(name=>[productMasterKey(name),String(name||'').trim()]).filter(([key,name])=>key&&name))].map(([,name])=>name);
+ db.productNames=[...new Map(db.productDictionary.map(item=>[productMasterKey(item.english),String(item.english||'').trim()]).filter(([key,name])=>key&&name))].map(([,name])=>name);
 }
 (function seedProductMasterDefaults(){
  const bills=[...db.purchaseBills].sort((x,y)=>String(y.date||'').localeCompare(String(x.date||'')));
@@ -317,23 +364,33 @@ function rememberPurchaseProductDefaults(lines){
  }));
 })();
 (function normalizeProductCatalog(){
- if(!db.purchaseCategories.some(name=>productMasterKey(name)==='uncategorised'))db.purchaseCategories.push('Uncategorised');
- if(!db.productTypes.some(name=>productMasterKey(name)==='other'))db.productTypes.push('Other');
- db.bazarLists.forEach(list=>(list.items||[]).forEach(item=>{
-  const product=resolvePurchaseProductName(item.product),key=productMasterKey(product);
-  if(key&&!db.productNames.some(name=>productMasterKey(name)===key))db.productNames.push(product);
- }));
- db.productNames=[...new Map(db.productNames.map(name=>{const product=resolvePurchaseProductName(name),key=productMasterKey(product);return [key,product]}).filter(([key,product])=>key&&product))].map(([,product])=>product);
- db.productNames.forEach(product=>{
-  const key=productMasterKey(product);if(!key)return;
-  const existing=db.productDefaults[key]||{};
-  const category=String(existing.category||'Uncategorised').trim()||'Uncategorised';
-  const productType=String(existing.productType||existing.type||'Other').trim()||'Other';
-  if(!db.purchaseCategories.some(name=>productMasterKey(name)===productMasterKey(category)))db.purchaseCategories.push(category);
-  if(!db.productTypes.some(name=>productMasterKey(name)===productMasterKey(productType)))db.productTypes.push(productType);
-  db.productDefaults[key]={...existing,product:String(existing.product||product),category,productType,updatedAt:String(existing.updatedAt||'')};
+ DEFAULT_PRODUCT_CATEGORIES.forEach(name=>{if(!db.purchaseCategories.some(value=>productMasterKey(value)===productMasterKey(name)))db.purchaseCategories.push(name)});
+ DEFAULT_PRODUCT_TYPES.forEach(name=>{if(!db.productTypes.some(value=>productMasterKey(value)===productMasterKey(name)))db.productTypes.push(name)});
+ const names=[...(Array.isArray(db.productNames)?db.productNames:[])];
+ db.bazarLists.forEach(list=>(list.items||[]).forEach(item=>{if(item?.product)names.push(item.product)}));
+ db.productions.forEach(item=>{if(item?.product)names.push(item.product);(item?.inputs||[]).forEach(line=>{if(line?.product)names.push(line.product)})});
+ db.incomes.forEach(item=>(item.salesMemo?.items||[]).forEach(line=>{if(line?.product)names.push(line.product)}));
+ const merged=new Map();
+ db.productDictionary.forEach(item=>merged.set(productMasterKey(item.english),{...item}));
+ names.forEach(raw=>{
+  const match=productDictionaryMatch(raw),product=match?.english||resolvePurchaseProductName(raw),key=productMasterKey(product);if(!key)return;
+  if(!merged.has(key)){
+   const guessed=defaultProductClassification(product,match?.bangla||''),legacy=db.productDefaults[key]||{};
+   merged.set(key,{english:product,bangla:'',aliases:[],meal:guessed.meal,category:String(legacy.category||guessed.category),productType:String(legacy.productType||guessed.productType)});
+  }
  });
-})();
+ db.productDictionary=[...merged.values()].map(item=>{
+  const key=productMasterKey(item.english),legacy=db.productDefaults[key]||{},guessed=defaultProductClassification(item.english,item.bangla);
+  const category=String(legacy.category||item.category||guessed.category||'Other');
+  const productType=String(legacy.productType||item.productType||guessed.productType||'Other');
+  const entry={...item,category,productType,meal:typeof item.meal==='boolean'?item.meal:guessed.meal};
+  if(!db.purchaseCategories.some(value=>productMasterKey(value)===productMasterKey(category)))db.purchaseCategories.push(category);
+  if(!db.productTypes.some(value=>productMasterKey(value)===productMasterKey(productType)))db.productTypes.push(productType);
+  db.productDefaults[key]={...legacy,product:entry.english,category,productType,updatedAt:String(legacy.updatedAt||'')};
+  return entry;
+ }).sort((x,y)=>x.english.localeCompare(y.english,undefined,{sensitivity:'base'}));
+ db.productNames=db.productDictionary.map(item=>item.english);
+})();})();
 db.supplierPayments.forEach(p=>{if(p.supplier&&!db.suppliers.includes(p.supplier))db.suppliers.push(p.supplier)});
 if(db.profile.name&&!db.familyMembers.some(n=>n.toLocaleLowerCase()===db.profile.name.toLocaleLowerCase()))db.familyMembers.unshift(db.profile.name);
 db.memberProfiles=db.memberProfiles&&typeof db.memberProfiles==='object'&&!Array.isArray(db.memberProfiles)?db.memberProfiles:{};
