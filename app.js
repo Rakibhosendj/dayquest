@@ -56,7 +56,7 @@ function normalizeProductDictionary(entries){
  });
 }
 const load=()=>{try{return JSON.parse(localStorage.getItem('dayquest_v1'))||{expenses:[],quests:[],checks:{}}}catch{return{expenses:[],quests:[],checks:{}}}};
-let settlingOpeningBalance=null,db=load(),deferredInstall=null,editingExpenseId=null,editingIncomeId=null,collectingIncomeId=null,settlingExpenseId=null,activeSupplierName=null,payingSupplierName=null,purchaseLines=[],editingPurchaseBillId=null,purchaseBillOriginalDate='',salesMemoLines=[],editingSalesMemoId=null,editingQuickActionId=null,editingLoanId=null,settlingLoanId=null;
+let settlingOpeningBalance=null,db=load(),deferredInstall=null,editingExpenseId=null,editingIncomeId=null,collectingIncomeId=null,settlingExpenseId=null,activeSupplierName=null,payingSupplierName=null,editingPaymentHistoryTarget=null,purchaseLines=[],editingPurchaseBillId=null,purchaseBillOriginalDate='',salesMemoLines=[],editingSalesMemoId=null,editingQuickActionId=null,editingLoanId=null,settlingLoanId=null;
 db.sideMenuOrder=normalizeSideMenuOrder(db.sideMenuOrder);
 let quickActionMode='add',activeBazarListId=null,activeGeneralBudgetId=null;
 db.expenses=Array.isArray(db.expenses)?db.expenses:[];
@@ -568,7 +568,7 @@ function billCredit(b){
  if(Number(b.transitCost||0)>0)return calculated;
  return b.credit!==undefined&&b.credit!==null&&Number.isFinite(stored)?Math.max(0,stored):calculated;
 }
-const supplierOutstanding=name=>supplierBillBalances(name).reduce((t,row)=>t+row.remaining,0);
+const supplierOutstanding=(name,excludePayment=null)=>supplierBillBalances(name,excludePayment).reduce((t,row)=>t+row.remaining,0);
 function purchaseLineBaseAmount(line){return Math.max(0,Number(line.amount??(Number(line.quantity||0)*Number(line.rate||0)))||0)}
 function billLineSubtotal(bill){return (bill.lines||[]).reduce((total,line)=>total+purchaseLineBaseAmount(line),0)}
 function billTotal(bill){
@@ -647,6 +647,108 @@ function paymentBalanceError(method,amount,addBack=0){
  const balances=calculateBalances(),available=Math.max(0,Number(balances[account.toLowerCase()]||0)+(Number(addBack)||0));
  return value>available+0.000001?`Insufficient ${account} balance. Available balance: ${money(available)}.`:'';
 }
+function paymentHistoryBalanceChangeError(oldMethod,oldAmount,effectSign,newMethod,newAmount){
+ const delta={Cash:0,Bank:0};
+ const oldAccount=oldMethod==='Bank'?'Bank':'Cash',newAccount=newMethod==='Bank'?'Bank':'Cash';
+ delta[oldAccount]-=(Number(oldAmount)||0)*effectSign;
+ delta[newAccount]+=(Number(newAmount)||0)*effectSign;
+ const current=calculateBalances();
+ for(const account of ['Cash','Bank']){
+  if(delta[account]>=-0.000001)continue;
+  if(account==='Bank'&&db.settings.bankCreditOption===true)continue;
+  const projected=Number(current[account.toLowerCase()]||0)+delta[account];
+  if(projected< -0.000001)return `This change would make ${account} negative. Available balance: ${money(Math.max(0,Number(current[account.toLowerCase()]||0)))}.`;
+ }
+ return '';
+}
+function paymentHistoryActionMarkup(kind,parentId,index){
+ return `<span class="payment-history-actions"><button type="button" class="secondary" data-payment-edit="${esc(kind)}" data-payment-parent="${esc(parentId||'')}" data-payment-index="${Number(index)}">Edit</button><button type="button" class="delete" data-payment-delete="${esc(kind)}" data-payment-parent="${esc(parentId||'')}" data-payment-index="${Number(index)}">Delete</button></span>`;
+}
+function resolvePaymentHistoryRecord(target){
+ if(!target||!Number.isInteger(Number(target.index)))return null;
+ const index=Number(target.index);
+ switch(target.kind){
+  case 'loanSettlement':{
+   const parent=db.loans.find(item=>String(item.id)===String(target.parentId));const record=parent?.settlements?.[index];if(!parent||!record)return null;
+   const oldAmount=Math.max(0,Number(record.amount)||0),installment=parent.installments?.find(item=>String(item.id)===String(record.installmentId));
+   const generalLimit=loanOutstanding(parent)+oldAmount,installmentLimit=installment?loanInstallmentOutstanding(parent,installment)+oldAmount:generalLimit;
+   return {kind:target.kind,parent,record,index,container:parent.settlements,effectSign:parent.type==='taken'?-1:1,label:parent.type==='taken'?'Loan repayment':'Loan collection',limit:Math.max(0,Math.min(generalLimit,installmentLimit)),discountEnabled:false};
+  }
+  case 'supplierPayment':{
+   const record=db.supplierPayments[index];if(!record)return null;
+   const currentSettlement=Math.max(0,Number(record.amount)||0)+Math.max(0,Number(record.discount)||0);
+   const dueWithoutRecord=supplierOutstanding(record.supplier,record);
+   return {kind:target.kind,parent:null,record,index,container:db.supplierPayments,effectSign:-1,label:'Supplier repayment',limit:Math.max(dueWithoutRecord,currentSettlement),discountEnabled:true};
+  }
+  case 'openingCreditor':
+  case 'openingDebtor':{
+   const key=target.kind==='openingCreditor'?'openingCreditors':'openingDebtors';
+   const parent=(db.profile?.[key]||[]).find(item=>String(item.id)===String(target.parentId));const record=parent?.settlements?.[index];if(!parent||!record)return null;
+   const outstandingWithoutRecord=Math.max(0,Number(parent.amount||0)-(parent.settlements||[]).reduce((total,item,i)=>total+(i===index?0:Math.max(0,Number(item.amount)||0)),0));
+   return {kind:target.kind,parent,record,index,container:parent.settlements,effectSign:target.kind==='openingCreditor'?-1:1,label:target.kind==='openingCreditor'?'Opening creditor repayment':'Opening debtor collection',limit:outstandingWithoutRecord,discountEnabled:false};
+  }
+  case 'expenseSettlement':{
+   const parent=db.expenses.find(item=>String(item.id)===String(target.parentId));const record=parent?.settlements?.[index];if(!parent||!record)return null;
+   return {kind:target.kind,parent,record,index,container:parent.settlements,effectSign:parent.dueDirection==='i_owe'?-1:1,label:parent.dueDirection==='i_owe'?'Expense creditor repayment':'Expense debtor collection',limit:expenseOutstanding(parent)+Math.max(0,Number(record.amount)||0),discountEnabled:false};
+  }
+  case 'incomeCollection':{
+   const parent=db.incomes.find(item=>String(item.id)===String(target.parentId));const record=parent?.collections?.[index];if(!parent||!record)return null;
+   return {kind:target.kind,parent,record,index,container:parent.collections,effectSign:1,label:'Income due collection',limit:incomeOutstanding(parent)+Math.max(0,Number(record.amount)||0),discountEnabled:false};
+  }
+  default:return null;
+ }
+}
+function openPaymentHistoryEditor(target){
+ const info=resolvePaymentHistoryRecord(target);if(!info){alert('This payment record could not be found. Refresh the history and try again.');return}
+ editingPaymentHistoryTarget={...target};
+ $('paymentHistoryEditTitle').textContent='Edit '+info.label;
+ $('paymentHistoryEditCaption').textContent=info.kind==='supplierPayment'?'Cash/Bank paid and discount are edited separately.':info.label+' · update the saved amount and account.';
+ $('paymentHistoryEditAmount').value=Number(info.record.amount||0).toFixed(2);
+ $('paymentHistoryEditAmount').max=info.limit.toFixed(2);
+ $('paymentHistoryEditDiscountWrap').hidden=!info.discountEnabled;
+ $('paymentHistoryEditDiscount').value=Number(info.record.discount||0).toFixed(2);
+ $('paymentHistoryEditDate').value=String(info.record.date||today());
+ $('paymentHistoryEditMethod').value=info.record.method==='Bank'?'Bank':'Cash';
+ $('paymentHistoryEditNote').value=String(info.record.note||'');
+ $('paymentHistoryEditDialog').showModal();
+}
+function closePaymentHistoryEditor(){
+ editingPaymentHistoryTarget=null;
+ const dialog=$('paymentHistoryEditDialog');if(dialog?.open)dialog.close();
+}
+$('paymentHistoryEditCancel').onclick=closePaymentHistoryEditor;
+$('paymentHistoryEditForm').onsubmit=event=>{
+ event.preventDefault();
+ const info=resolvePaymentHistoryRecord(editingPaymentHistoryTarget);if(!info){alert('This payment record no longer exists. Refresh the history and try again.');closePaymentHistoryEditor();return}
+ const amount=Number($('paymentHistoryEditAmount').value),discount=info.discountEnabled?Number($('paymentHistoryEditDiscount').value||0):0;
+ const settlement=amount+discount,date=$('paymentHistoryEditDate').value,method=$('paymentHistoryEditMethod').value==='Bank'?'Bank':'Cash',note=$('paymentHistoryEditNote').value.trim();
+ if(!date||!Number.isFinite(amount)||!Number.isFinite(discount)||amount<0||discount<0||settlement<=0.000001||(info.discountEnabled?settlement:amount)>info.limit+0.000001){
+  alert('Enter a valid payment amount within the remaining balance of '+money(info.limit)+'.');return;
+ }
+ if(!info.discountEnabled&&amount<=0){alert('Payment amount must be greater than zero.');return}
+ const balanceError=paymentHistoryBalanceChangeError(info.record.method==='Bank'?'Bank':'Cash',Number(info.record.amount||0),info.effectSign,method,amount);
+ if(balanceError){alert(balanceError);return}
+ info.record.amount=amount;info.record.date=date;info.record.method=method;info.record.note=note;
+ if(info.discountEnabled)info.record.discount=discount;
+ const supplierName=info.kind==='supplierPayment'?String(info.record.supplier||''):'';
+ closePaymentHistoryEditor();save();
+ if(supplierName&&activeSupplierName===supplierName)openSupplierAccount(supplierName);
+};
+async function deletePaymentHistoryRecord(target){
+ const info=resolvePaymentHistoryRecord(target);if(!info){alert('This payment record could not be found. Refresh the history and try again.');return}
+ if(!await window.dayQuestConfirm('Delete this '+info.label.toLowerCase()+'? The related outstanding balance and Cash/Bank/Total will be recalculated.'))return;
+ const amount=Math.max(0,Number(info.record.amount)||0),balanceError=paymentHistoryBalanceChangeError(info.record.method==='Bank'?'Bank':'Cash',amount,info.effectSign,'Cash',0);
+ if(balanceError){alert(balanceError+' Record was not deleted.');return}
+ const supplierName=info.kind==='supplierPayment'?String(info.record.supplier||''):'';
+ info.container.splice(info.index,1);save();
+ if(supplierName&&activeSupplierName===supplierName)openSupplierAccount(supplierName);
+}
+document.addEventListener('click',event=>{
+ const edit=event.target?.closest?.('[data-payment-edit]');
+ if(edit){event.preventDefault();openPaymentHistoryEditor({kind:edit.dataset.paymentEdit,parentId:edit.dataset.paymentParent||'',index:Number(edit.dataset.paymentIndex)});return}
+ const del=event.target?.closest?.('[data-payment-delete]');
+ if(del){event.preventDefault();deletePaymentHistoryRecord({kind:del.dataset.paymentDelete,parentId:del.dataset.paymentParent||'',index:Number(del.dataset.paymentIndex)});}
+});
 let activeReportSectionKey='members';
 let latestCreditorOutstandingTotal=0;
 function updatePageBalanceTitle(tab){
@@ -2769,9 +2871,9 @@ $('productionForm').onsubmit=e=>{
  resetProductionForm();save();
 };
 
-function supplierBillBalances(supplier){
+function supplierBillBalances(supplier,excludePayment=null){
  const rows=db.purchaseBills.filter(b=>b.supplier===supplier).slice().sort((a,b)=>a.date.localeCompare(b.date)||String(a.id).localeCompare(String(b.id))).map(b=>({bill:b,credit:billCredit(b),paid:0,remaining:billCredit(b)}));
- const payments=db.supplierPayments.filter(p=>p.supplier===supplier).slice().sort((a,b)=>a.date.localeCompare(b.date)||String(a.id).localeCompare(String(b.id)));
+ const payments=db.supplierPayments.filter(p=>p.supplier===supplier&&p!==excludePayment).slice().sort((a,b)=>a.date.localeCompare(b.date)||String(a.id).localeCompare(String(b.id)));
  // Apply each payment only to bills that already existed on that payment date (oldest first).
  payments.forEach(payment=>{let amount=Number(payment.amount||0)+Number(payment.discount||0);rows.filter(r=>r.bill.date<=payment.date&&r.remaining>0).forEach(r=>{if(amount<=0)return;const applied=Math.min(r.remaining,amount);r.paid+=applied;r.remaining-=applied;amount-=applied})});
  return rows;
@@ -2839,7 +2941,7 @@ function renderLoans(){
   const pendingInstallments=(loan.installments||[]).filter(item=>loanInstallmentOutstanding(loan,item)>0.000001).sort((a,b)=>String(a.dueDate).localeCompare(String(b.dueDate)));
   const nextInstallment=pendingInstallments[0];
   const dateLabel=nextInstallment?(given?'Next collection ':'Next payment ')+fmt(nextInstallment.dueDate):(given?'Collection completed':'Repayment completed');
-  const history=(loan.settlements||[]).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).map(item=>`<div class="loan-history-row"><span>${given?'Collected':'Repaid'} · ${fmt(item.date)} · ${esc(item.method||'Cash')}</span><strong>${money(item.amount)}</strong></div>`).join('');
+  const history=(loan.settlements||[]).map((item,index)=>({...item,_historyIndex:index})).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).map(item=>`<div class="loan-history-row"><span>${given?'Collected':'Repaid'} · ${fmt(item.date)} · ${esc(item.method||'Cash')}</span><strong>${money(item.amount)}</strong>${paymentHistoryActionMarkup('loanSettlement',loan.id,item._historyIndex)}</div>`).join('');
   return `<article class="loan-card" data-loan-id="${esc(loan.id)}">
    <details class="loan-details-disclosure">
     <summary class="loan-register-summary" aria-label="Show loan register details">
@@ -2975,8 +3077,8 @@ function openSupplierAccount(name){
  const bills=db.purchaseBills.filter(b=>b.supplier===name).slice().sort((a,b)=>b.date.localeCompare(a.date)),billed=bills.reduce((t,b)=>t+billTotal(b),0),due=supplierOutstanding(name),allocations=supplierBillBalances(name);
  $('supplierBilledTotal').textContent=money(billed);$('supplierDueTotal').textContent=money(due);$('paySupplierBtn').hidden=due<=0.000001;
  $('supplierAccountBills').innerHTML=bills.length?allocations.slice().reverse().map(({bill,credit,paid,remaining})=>`<article class="supplier-bill"><div class="supplier-bill-head"><div><strong>${fmt(bill.date)}${bill.billNo?` · Bill #${esc(bill.billNo)}`:''}</strong><small>${esc(bill.supplier)} · ${esc(bill.category||'Uncategorised')}</small></div><strong>${money(billTotal(bill))}</strong></div><div class="supplier-product-table"><div class="supplier-product-head"><span>Product</span><span>Qty</span><span>Rate</span><span>Amount</span></div>${(bill.lines||[]).map(l=>`<div class="supplier-product-row"><span><strong>${esc(l.product)}</strong><small>${esc(l.productType||'Other')}${l.spec?` · ${esc(l.spec)}`:''}</small></span><span>${numberText(l.quantity)} ${esc(l.unit)}</span><span>${money(l.rate)}</span><strong>${money(purchaseLineCost(bill,l))}</strong></div>`).join('')}</div><div class="supplier-bill-foot"><span>Cash ${money(bill.cashPaid)} · Bank ${money(bill.bankPaid)} · Transit ${money(bill.transitCost)} · Discount ${money(bill.discount)} · Credit ${money(credit)}</span><strong>Credit remaining ${money(remaining)}</strong></div>${bill.note?`<p class="item-sub">${esc(bill.note)}</p>`:''}</article>`).join(''):empty('No bills for this supplier.');
- const payments=db.supplierPayments.filter(p=>p.supplier===name).slice().sort((a,b)=>b.date.localeCompare(a.date));
- $('supplierAccountPayments').innerHTML=payments.length?payments.map(p=>`<div class="breakrow"><span>${fmt(p.date)} · ${esc(p.method||'Cash')} paid ${money(p.amount)} · Discount ${money(p.discount||0)}${p.note?` · ${esc(p.note)}`:''}</span><strong>${money(Number(p.amount||0)+Number(p.discount||0))} settled</strong></div>`).join(''):empty('No supplier payments recorded yet.');
+ const payments=db.supplierPayments.map((p,index)=>({...p,_historyIndex:index})).filter(p=>p.supplier===name).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+ $('supplierAccountPayments').innerHTML=payments.length?payments.map(p=>`<div class="breakrow"><span>${fmt(p.date)} · ${esc(p.method||'Cash')} paid ${money(p.amount)} · Discount ${money(p.discount||0)}${p.note?` · ${esc(p.note)}`:''}</span><strong>${money(Number(p.amount||0)+Number(p.discount||0))} settled</strong>${paymentHistoryActionMarkup('supplierPayment','',p._historyIndex)}</div>`).join(''):empty('No supplier payments recorded yet.');
  $('supplierAccountPanel').scrollIntoView({behavior:'smooth',block:'start'});
 }
 $('closeSupplierAccount').onclick=()=>{$('supplierAccountPanel').hidden=true;activeSupplierName=null;$('supplierPaymentForm').hidden=true};
@@ -5710,41 +5812,42 @@ function renderCreditorsPage(){
 
  // Build transaction history from saved records; only this section uses From + To.
  const history=[];
- const addHistory=(date,name,activity,method,amount,detail='')=>{
+ const addHistory=(date,name,activity,method,amount,detail='',action=null)=>{
   const when=String(date||''),value=Number(amount||0);
   if(!inRange(when)||!Number.isFinite(value)||value<=0.000001)return;
-  history.push({date:when,name:String(name||'Unknown creditor'),activity,method,amount:value,detail});
+  history.push({date:when,name:String(name||'Unknown creditor'),activity,method,amount:value,detail,action});
  };
  (Array.isArray(db.purchaseBills)?db.purchaseBills:[]).forEach(bill=>{
   if(!bill.supplier||String(bill.date||'')>asOf)return;
   addHistory(bill.date,bill.supplier,'Purchase credit','Credit',billCredit(bill),bill.billNo?'Bill #'+bill.billNo:'');
  });
- (Array.isArray(db.supplierPayments)?db.supplierPayments:[]).forEach(payment=>{
+ (Array.isArray(db.supplierPayments)?db.supplierPayments:[]).forEach((payment,index)=>{
   if(String(payment.date||'')>asOf)return;
-  addHistory(payment.date,payment.supplier,'Repayment',payment.method||'Cash',payment.amount,payment.note||'');
+  addHistory(payment.date,payment.supplier,'Repayment',payment.method||'Cash',payment.amount,payment.note||'',{kind:'supplierPayment',parentId:'',index});
   addHistory(payment.date,payment.supplier,'Discount','Discount',payment.discount,payment.note||'');
  });
  openingCreditors.forEach(item=>{
   if(item.date&&String(item.date)>asOf)return;
   const name=item.party||item.name||'Unknown creditor';
   addHistory(item.date||asOf,name,'Starting balance','Opening',item.amount,'');
-  (Array.isArray(item.settlements)?item.settlements:[]).forEach(settlement=>{
+  (Array.isArray(item.settlements)?item.settlements:[]).forEach((settlement,index)=>{
    const when=settlement.date||item.date||asOf;if(String(when)>asOf)return;
-   addHistory(when,name,'Repayment',settlement.method||'Cash',settlement.amount,settlement.note||'');
+   addHistory(when,name,'Repayment',settlement.method||'Cash',settlement.amount,settlement.note||'',{kind:'openingCreditor',parentId:item.id,index});
   });
  });
  (Array.isArray(db.expenses)?db.expenses:[]).filter(item=>item.paymentType==='Due'&&item.dueDirection==='i_owe'&&String(item.date||'')<=asOf).forEach(item=>{
   const name=item.duePerson||'Unknown creditor';
   addHistory(item.date,name,'Expense due','Due',item.amount,item.name||item.category||'');
-  expenseSettlements(item).forEach(settlement=>{
+  expenseSettlements(item).forEach((settlement,index)=>{
    const when=settlement.date||item.date||asOf;if(String(when)>asOf)return;
-   addHistory(when,name,'Repayment',settlement.method||'Cash',settlement.amount,settlement.note||item.name||'');
+   addHistory(when,name,'Repayment',settlement.method||'Cash',settlement.amount,settlement.note||item.name||'',{kind:'expenseSettlement',parentId:item.id,index});
   });
  });
  history.sort((a,b)=>b.date.localeCompare(a.date)||a.name.localeCompare(b.name)||a.activity.localeCompare(b.activity));
  historyList.innerHTML=history.map(row=>`<article class="creditor-history-row">
   <div class="creditor-history-main"><strong>${esc(row.name)}</strong><small>${fmt(row.date)} · ${esc(row.activity)}${row.detail?' · '+esc(row.detail):''}</small></div>
   <div class="creditor-history-amount"><span>${esc(row.method||'')}</span><strong>${money(row.amount)}</strong></div>
+  ${row.action?paymentHistoryActionMarkup(row.action.kind,row.action.parentId,row.action.index):''}
  </article>`).join('')||empty('No creditor transactions from '+fmt(from)+' to '+fmt(to)+'.');
 
  // A historical balance may have been repaid later; prevent a silent no-op.
@@ -5819,34 +5922,35 @@ function renderDebtorsPage(){
   </button>`);
  starting.innerHTML=startingRows.join('')||empty('No unpaid starting debtor balances as of '+fmt(asOf)+'.');
  const history=[];
- const addHistory=(date,name,activity,method,amount,detail='')=>{
+ const addHistory=(date,name,activity,method,amount,detail='',action=null)=>{
   const when=String(date||''),value=Number(amount||0);
   if(!inRange(when)||!Number.isFinite(value)||value<=0.000001)return;
-  history.push({date:when,name:String(name||'Unknown debtor'),activity,method,amount:value,detail});
+  history.push({date:when,name:String(name||'Unknown debtor'),activity,method,amount:value,detail,action});
  };
  expenses.filter(item=>item.paymentType==='Due'&&item.dueDirection==='owed_to_me'&&String(item.date||'')<=asOf).forEach(item=>{
   const name=item.duePerson||'Unknown debtor';
   addHistory(item.date,name,'Receivable expense','Due',item.amount,item.name||item.category||'');
-  expenseSettlements(item).forEach(settlement=>addHistory(settlement.date||item.date,name,'Collection',settlement.method||'Cash',settlement.amount,settlement.note||item.name||''));
+  expenseSettlements(item).forEach((settlement,index)=>addHistory(settlement.date||item.date,name,'Collection',settlement.method||'Cash',settlement.amount,settlement.note||item.name||'',{kind:'expenseSettlement',parentId:item.id,index}));
  });
  incomes.filter(item=>item.paymentType==='Due'&&String(item.date||'')<=asOf).forEach(item=>{
   const name=item.duePerson||'Unknown customer';
   addHistory(item.date,name,item.salesMemo?'Sales due':'Income due','Due',item.amount,item.salesMemo?.memoNo||item.source||'');
-  incomeCollections(item).forEach(collection=>addHistory(collection.date||item.date,name,'Collection',collection.method||'Cash',collection.amount,collection.note||item.source||''));
+  incomeCollections(item).forEach((collection,index)=>addHistory(collection.date||item.date,name,'Collection',collection.method||'Cash',collection.amount,collection.note||item.source||'',{kind:'incomeCollection',parentId:item.id,index}));
  });
  openingDebtors.forEach(item=>{
   if(item.date&&String(item.date)>asOf)return;
   const name=item.party||item.name||'Unknown debtor';
   addHistory(item.date||asOf,name,'Starting balance','Opening',item.amount,'');
-  (Array.isArray(item.settlements)?item.settlements:[]).forEach(settlement=>{
+  (Array.isArray(item.settlements)?item.settlements:[]).forEach((settlement,index)=>{
    const when=settlement.date||item.date||asOf;if(String(when)>asOf)return;
-   addHistory(when,name,'Collection',settlement.method||'Cash',settlement.amount,settlement.note||'');
+   addHistory(when,name,'Collection',settlement.method||'Cash',settlement.amount,settlement.note||'',{kind:'openingDebtor',parentId:item.id,index});
   });
  });
  history.sort((a,b)=>b.date.localeCompare(a.date)||a.name.localeCompare(b.name)||a.activity.localeCompare(b.activity));
  historyList.innerHTML=history.map(row=>`<article class="creditor-history-row">
   <div class="creditor-history-main"><strong>${esc(row.name)}</strong><small>${fmt(row.date)} · ${esc(row.activity)}${row.detail?' · '+esc(row.detail):''}</small></div>
   <div class="creditor-history-amount"><span>${esc(row.method||'')}</span><strong>${money(row.amount)}</strong></div>
+  ${row.action?paymentHistoryActionMarkup(row.action.kind,row.action.parentId,row.action.index):''}
  </article>`).join('')||empty('No debtor transactions from '+fmt(from)+' to '+fmt(to)+'.');
  recent.querySelectorAll('[data-debtor-income]').forEach(button=>button.onclick=()=>{
   const item=db.incomes.find(row=>row.id===button.dataset.debtorIncome);
