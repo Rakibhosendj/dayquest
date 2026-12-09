@@ -468,7 +468,7 @@ test("Budget Hub routes to Bazar List and both Other Budget planning tools", () 
   assert.match(html, /data-go="generalBudgetPage"/);
   assert.match(app, /const budgetChildPages=\[[^;]*'otherBudgetHub'[^;]*'bazarCheckoutPage'/);
 });
-test("Bazar List checklist stays visible below the dropdown and sends only checked products to Purchase Form", () => {
+test("Bazar List is optional, adds checked products without clearing manual lines, and then collapses", () => {
   assert.match(html, /id="purchaseBazarList"/);
   assert.match(html, /<label>Bazar List <select id="purchaseBazarList"><option value="">Bazar List<\/option><\/select><\/label>/);
   assert.doesNotMatch(html, /Manual purchase/);
@@ -487,7 +487,7 @@ test("Bazar List checklist stays visible below the dropdown and sends only check
   assert.doesNotMatch(app.match(/async function handlePurchaseBazarListChange\(\)[\s\S]*?\n\}/)?.[0]||'', /Replace the current purchase lines|purchaseLines=\[defaultPurchaseLine\(\)\]/);
   assert.match(app, /bazarListId:sourceBazarList\?\.id\|\|linkedBazarListIds\[0\]/);
   assert.match(app, /renderPurchaseBazarPicker\(listId\)/);
-  assert.match(app, /syncBazarListPurchaseProgress\(values\.bazarListId\)/);
+  assert.match(app, /new Set\(\[previousBazarListId,values\.bazarListId,\.\.\.lines\.map\(line=>String\(line\.bazarListId\|\|''\)\)\]\.filter\(Boolean\)\)\.forEach\(listId=>syncBazarListPurchaseProgress\(listId\)\)/);
   assert.match(app, /syncBazarListPurchaseProgress\(b\.bazarListId\)/);
   assert.match(app, /data-bazar-purchase/);
   assert.doesNotMatch(app, /if\(sourceBazarList&&!supplierInput\)/);
