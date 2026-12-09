@@ -109,7 +109,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261209-expense-instant-entry-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261209-menu-layout-v1'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -267,7 +267,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-expense-instant-entry-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-menu-layout-v1'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -760,10 +760,45 @@ test("Expenses use an amount-first form, collapsed details and no instructional 
   assert.ok(app.includes("expenseSettledAmount(existing)"));
   assert.ok(app.includes("amount<settled"));
 });
-test("Expense entry assets and service worker cache versions match", () => {
+test("Menu Layout defaults to the requested groups and pages and supports independent visibility", () => {
+  const navStart = html.indexOf('<nav id="sideNav"');
+  const navEnd = html.indexOf('</nav>', navStart);
+  const nav = navStart >= 0 && navEnd >= navStart ? html.slice(navStart, navEnd) : "";
+  assert.ok(nav.includes('data-menu-section="overview"'));
+  assert.ok(nav.includes('data-menu-item="overview-dashboard" data-tab="home"'));
+  assert.ok(nav.includes('data-menu-item="transactions-expenses" data-tab="expenseEntries"'));
+  assert.ok(nav.includes('data-menu-item="transactions-income" data-tab="income"'));
+  assert.ok(nav.includes('data-menu-item="transactions-sales" data-tab="sales"'));
+  assert.ok(nav.includes('data-menu-item="setup-profile" data-tab="profile"'));
+  assert.ok(nav.includes('data-menu-item="setup-settings" data-tab="settings"'));
+  assert.ok(nav.includes('Profile &amp; Setting</span>'));
+  assert.ok(nav.includes('data-menu-item="operations-inventory" data-tab="inventory"'));
+  assert.ok(nav.includes('data-menu-item="operations-budget" data-tab="budget"'));
+  assert.ok(nav.includes('data-menu-item="reports-all" data-report-go="all"'));
+  for (const key of ["accounts","family"]) assert.ok(nav.includes('data-menu-section="'+key+'"'));
+  assert.ok(html.includes('id="menuLayoutSettingsList"'));
+  assert.ok(html.includes('id="menuLayoutShowAll"'));
+  assert.ok(html.includes('id="menuLayoutReset"'));
+  assert.match(app, /const SIDE_MENU_DEFAULT_ORDER=\['overview','transactions','setup','operations','reports','accounts','family'\]/);
+  assert.match(app, /const MENU_LAYOUT_SECTIONS=\[/);
+  assert.match(app, /function menuLayoutDefaults\(\)/);
+  assert.match(app, /groups:\{overview:true,transactions:true,setup:true,operations:true,reports:true,accounts:false,family:false\}/);
+  assert.match(app, /'transactions-purchase','transactions-quick-expenses','operations-production'/);
+  assert.match(app, /'reports-members','reports-production','reports-cost','reports-income','reports-sales','reports-creditors','reports-debitors','reports-assets','reports-purchase'/);
+  assert.match(app, /items\['reports-all'\]/);
+  assert.match(app, /function applyMenuLayoutVisibility\(/);
+  assert.match(app, /function renderMenuLayoutSettings\(/);
+  assert.match(app, /function saveMenuLayoutVisibility\(/);
+  assert.match(app, /function setupMenuLayoutSettings\(/);
+  assert.match(app, /dayquest_menu_layout_v1/);
+  assert.match(app, /setupMenuLayoutSettings\(\);applyMenuLayoutVisibility\(\)/);
+  assert.match(css, /\.menu-layout-settings-list\{display:grid/);
+  assert.match(css, /#sideNav \[data-menu-item\]\[hidden\]\{display:none!important\}/);
+});
+test("Menu and Expense entry assets and service worker cache versions match", () => {
   const cssAsset=html.match(/style\.css\?v=([^"']+)/)?.[1];
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-expense-instant-entry-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-menu-layout-v1'\)/);
 });
