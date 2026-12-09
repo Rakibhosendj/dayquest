@@ -495,19 +495,22 @@ test("Bazar List is optional, adds checked products without clearing manual line
   assert.doesNotMatch(app, /bazarReopenPicker/);
   assert.doesNotMatch(html.match(/<section id="bazar" class="panel">[\s\S]*?<\/section>/)?.[0]||"", /Back to Budget/);
 });
-test("Bazar List shows purchased product-line progress and sorts Pending, Partly Purchased, Completed", () => {
-  const source=app.match(/function bazarListProgress\(list\)\{[\s\S]*?\n\}/)?.[0];
-  assert.ok(source, "bazarListProgress helper exists");
-  const progress=runInNewContext("(" + source + ")");
-  const pending=progress({items:[{plannedQty:5,purchasedQty:0},{plannedQty:2,purchasedQty:0}]});
-  const partial=progress({items:[{plannedQty:10,purchasedQty:5},{plannedQty:4,purchasedQty:0}]});
-  const completed=progress({items:[{plannedQty:10,purchasedQty:10},{plannedQty:4,purchasedQty:4}]});
-  assert.equal(pending.statusLabel, "Pending");
-  assert.equal(partial.statusLabel, "1/2 purchased");
-  assert.equal(completed.statusLabel, "Completed");
-  assert.ok(pending.statusRank < partial.statusRank);
-  assert.ok(partial.statusRank < completed.statusRank);
-  assert.match(app, /progressA\.statusRank-progressB\.statusRank/);
+test("Bazar List overview and Purchase Form dropdown share Pending-first ordering", () => {
+  const progressSource=app.match(/function bazarListProgress\\(list\\)\\{[\\s\\S]*?\\n\\}/)?.[0];
+  const sortSource=app.match(/function sortBazarListsByProgress\\(lists\\)\\{[\\s\\S]*?\\n\\}/)?.[0];
+  assert.ok(progressSource, "bazarListProgress helper exists");
+  assert.ok(sortSource, "shared Bazar List sorting helper exists");
+  const progress=runInNewContext("(" + progressSource + ")");
+  const sort=runInNewContext("(" + sortSource + ")", {bazarListProgress:progress});
+  const pendingOld={id:"pending-old",updatedAt:"2026-12-01",items:[{plannedQty:5,purchasedQty:0}]};
+  const pendingNew={id:"pending-new",updatedAt:"2026-12-03",items:[{plannedQty:2,purchasedQty:0}]};
+  const partial={id:"partial",updatedAt:"2026-12-09",items:[{plannedQty:10,purchasedQty:5},{plannedQty:4,purchasedQty:0}]};
+  const completed={id:"completed",updatedAt:"2026-12-10",items:[{plannedQty:10,purchasedQty:10}]};
+  assert.equal(progress(partial).statusLabel, "1/2 purchased");
+  assert.deepEqual(Array.from(sort([completed,partial,pendingOld,pendingNew])).map(item=>item.id), ["pending-new","pending-old","partial","completed"]);
+  assert.match(app, /const lists=sortBazarListsByProgress\\(db\\.bazarLists\\.filter/);
+  assert.match(app, /const lists=sortBazarListsByProgress\\(db\\.bazarLists\\)/);
+  assert.match(app, /progress\\.statusRank===0\\?progress\\.pending\\.length\\+' pending':progress\\.statusLabel/);
 });
 test("Purchase Form hides Category and Type and reads classification from the Product List", () => {
   const template=app.match(/function purchaseLineTemplate\(line,index\)\{[\s\S]*?function applyPurchaseLineAmount/);
