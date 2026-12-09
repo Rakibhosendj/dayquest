@@ -2358,7 +2358,7 @@ $('bazarAddSelectedProducts').addEventListener('click',addSelectedBazarProductsT
 
 $('bazarNewBtn').addEventListener('click',createBazarList);
 $('bazarCreateForm').addEventListener('submit',saveBazarList);
-$('bazarAddPlannedRow').addEventListener('click',()=>{$('bazarCreateItems').insertAdjacentHTML('beforeend',bazarPlanRow());});
+$('bazarAddPlannedRow').addEventListener('click',()=>{$('bazarCreateItems').insertAdjacentHTML('afterbegin',bazarPlanRow());});
 $('bazarCreateItems').addEventListener('click',event=>{const button=event.target.closest('[data-bazar-plan-remove]');if(button){button.closest('.bazar-plan-row')?.remove();}});
 ['input','change'].forEach(type=>$('bazarCreateItems').addEventListener(type,event=>{
  if(event.target.matches('[data-bazar-plan-product],[data-bazar-plan-unit]'))updateBazarPlanPreviousRate(event.target.closest('.bazar-plan-row'));
@@ -2392,15 +2392,17 @@ $('bazarShoppingBack').addEventListener('click',()=>{
  collectBazarShoppingValues();save();setTab('bazar');
 });
 $('bazarAddExtraRow').addEventListener('click',()=>{
- const list=db.bazarLists.find(item=>item.id===activeBazarListId);if(!list)return;
- list.items.push({id:crypto.randomUUID(),product:'',plannedQty:0,purchasedQty:0,actualQty:0,unit:'kg',rate:0,shop:'',cashPaid:0,bankPaid:0,status:'pending',isExtra:true});
- const extra=list.items[list.items.length-1];
- $('bazarShoppingItems').insertAdjacentHTML('beforeend',bazarShoppingRow(extra));
- const row=$('bazarShoppingItems').querySelector('[data-bazar-shop-row="'+extra.id+'"]');
- row.querySelector('.bazar-shopping-product').innerHTML='<label>Extra Product<input data-bazar-extra-product list="productNameSuggestions" maxlength="80" placeholder="Product name"><small class="bazar-previous-rate" data-bazar-extra-last-rate hidden></small></label><label>Planned Q<input data-bazar-extra-planned type="number" min="0" step="any" value="0"></label><label>Unit<input data-bazar-extra-unit value="kg" maxlength="15"></label>';
- row.querySelector('[data-bazar-actual]').value='';
- row.querySelector('[data-bazar-shop-name]').value=String($('bazarCurrentShopName')?.value||'').trim();
-});
+  const list=db.bazarLists.find(item=>item.id===activeBazarListId);if(!list)return;
+  const extra={id:crypto.randomUUID(),product:'',plannedQty:0,purchasedQty:0,actualQty:0,unit:'kg',rate:0,shop:'',cashPaid:0,bankPaid:0,status:'pending',isExtra:true};
+  list.items.unshift(extra);
+  const host=$('bazarShoppingItems');
+  host.querySelector('.empty')?.remove();
+  host.insertAdjacentHTML('afterbegin',bazarShoppingRow(extra));
+  const row=host.querySelector('[data-bazar-shop-row="'+extra.id+'"]');
+  row.querySelector('.bazar-shopping-product').innerHTML='<label>Extra Product<input data-bazar-extra-product list="productNameSuggestions" maxlength="80" placeholder="Product name"><small class="bazar-previous-rate" data-bazar-extra-last-rate hidden></small></label><label>Planned Q<input data-bazar-extra-planned type="number" min="0" step="any" value="0"></label><label>Unit<input data-bazar-extra-unit value="kg" maxlength="15"></label>';
+  row.querySelector('[data-bazar-actual]').value='';
+  row.querySelector('[data-bazar-shop-name]').value=String($('bazarCurrentShopName')?.value||'').trim();
+ });
 $('bazarCheckoutBtn').addEventListener('click',()=>{
  const list=db.bazarLists.find(item=>item.id===activeBazarListId);
  if(list)list.currentShop=String($('bazarCurrentShopName').value||'').trim();
