@@ -2253,7 +2253,7 @@ function refreshPurchaseBazarListChoices(preferredId){
  const select=$('purchaseBazarList');if(!select)return;
  const selected=preferredId!==undefined?String(preferredId||''):String(select.value||'');
  const lists=db.bazarLists.filter(list=>bazarPendingItems(list).length||String(list.id)===selected);
- select.innerHTML='<option value="">Manual purchase</option>'+lists.map(list=>'<option value="'+esc(list.id)+'">'+esc(list.name||'Bazar List')+' · '+bazarPendingItems(list).length+' pending</option>').join('');
+ select.innerHTML='<option value="">Bazar List</option>'+lists.map(list=>'<option value="'+esc(list.id)+'">'+esc(list.name||'Bazar List')+' · '+bazarPendingItems(list).length+' pending</option>').join('');
  select.value=lists.some(list=>String(list.id)===selected)?selected:'';
 }
 function purchaseFormHasEntries(){
@@ -2323,11 +2323,10 @@ async function startBazarPurchase(listId){
 async function handlePurchaseBazarListChange(){
  const select=$('purchaseBazarList'),selected=String(select.value||''),previous=String(select.dataset.loadedListId||'');
  if(selected===previous){if(selected)renderPurchaseBazarPicker(selected);return}
- if(purchaseFormHasEntries()){
-  const confirmed=await window.dayQuestConfirm(selected?'Replace the current purchase lines with products from the selected Bazar List?':'Clear the current Bazar List products and switch to manual purchase?');
-  if(!confirmed){select.value=previous;return}
-  purchaseLines=[defaultPurchaseLine()];renderPurchaseLines();
-  if($('purchaseNote'))$('purchaseNote').value='';
+ const linkedBazarListIds=new Set(purchaseLines.filter(line=>line.bazarItemId&&line.bazarListId).map(line=>String(line.bazarListId)));
+ if(selected&&[...linkedBazarListIds].some(id=>id!==selected)){
+  alert('This purchase already contains products from another Bazar List. Save this purchase before selecting a different list.');
+  select.value=previous;return;
  }
  select.dataset.loadedListId=selected;
  if(!selected){
@@ -2346,6 +2345,11 @@ async function addSelectedBazarProductsToPurchase(){
  if(loaded){
   $('bazarPurchasePickerItems').querySelectorAll('[data-bazar-purchase-item]').forEach(input=>{if(ids.includes(input.value)){input.checked=true;input.disabled=true}});
   updateBazarPurchasePickerSelection();
+  // Manual purchase is the implicit default: reset the Bazar List selector after importing
+  // lines, while retaining each imported line's list/item IDs for purchase-progress updates.
+  $('bazarPurchasePicker').hidden=true;
+  $('purchaseBazarList').value='';
+  $('purchaseBazarList').dataset.loadedListId='';
  }
 }
 $('purchaseBazarList').addEventListener('change',handlePurchaseBazarListChange);
@@ -2585,7 +2589,9 @@ $('purchaseBillForm').onsubmit=async e=>{
  const billNo=old&&date===purchaseBillOriginalDate?String(old.billNo||'').trim():nextPurchaseBillNo(date,editingPurchaseBillId);
  if(!billNo){purchaseFormNotice('Could not generate a bill number. Check the purchase date and try again.');return}
  if(db.purchaseBills.some(b=>b.id!==editingPurchaseBillId&&String(b.billNo||'').trim().toLocaleLowerCase()===billNo.toLocaleLowerCase())){purchaseFormNotice('This bill number already exists. A new unique number has been generated; review it and update again.');updatePurchaseBillNo();return}
- const categories=uniquePeople(lines.map(line=>line.category));const values={supplier,category:categories.length===1?categories[0]:'Multiple categories',billNo,date,lines,subtotal,transitCost,transitPaidFrom,discount,total,cashPaid,bankPaid,credit:unpaid,note:$('purchaseNote').value.trim(),generalBudgetId:$('purchaseGeneralBudget')?.value||'',bazarListId:sourceBazarList?.id||old?.bazarListId||''};
+ const linkedBazarListIds=[...new Set(lines.map(line=>String(line.bazarListId||'').trim()).filter(Boolean))];
+ if(linkedBazarListIds.length>1){purchaseFormNotice('A single purchase bill can include products from only one Bazar List. Save separate purchases for different lists.');return}
+ const categories=uniquePeople(lines.map(line=>line.category));const values={supplier,category:categories.length===1?categories[0]:'Multiple categories',billNo,date,lines,subtotal,transitCost,transitPaidFrom,discount,total,cashPaid,bankPaid,credit:unpaid,note:$('purchaseNote').value.trim(),generalBudgetId:$('purchaseGeneralBudget')?.value||'',bazarListId:sourceBazarList?.id||linkedBazarListIds[0]||old?.bazarListId||''};
  const previousBazarListId=String(old?.bazarListId||'');
  if(editingPurchaseBillId){
   if(!old){purchaseFormNotice('The original purchase bill could not be found. Refresh the page and reopen the bill.');return}
@@ -2615,8 +2621,7 @@ $('purchaseBillForm').onsubmit=async e=>{
  }
  else db.purchaseBills.unshift({id:crypto.randomUUID(),...values});
  if(sourceBazarList&&newBazarItems.length)sourceBazarList.items.push(...newBazarItems);
- if(previousBazarListId&&previousBazarListId!==values.bazarListId)syncBazarListPurchaseProgress(previousBazarListId);
- if(values.bazarListId)syncBazarListPurchaseProgress(values.bazarListId);
+ new Set([previousBazarListId,values.bazarListId,...lines.map(line=>String(line.bazarListId||''))].filter(Boolean)).forEach(listId=>syncBazarListPurchaseProgress(listId));
  if(supplier&&!db.suppliers.includes(supplier))db.suppliers.push(supplier);lines.forEach(l=>{if(!db.productNames.some(name=>productMasterKey(name)===productMasterKey(l.product)))db.productNames.push(l.product);if(!db.purchaseCategories.includes(l.category))db.purchaseCategories.push(l.category);if(!db.productTypes.some(type=>type.toLocaleLowerCase()===l.productType.toLocaleLowerCase()))db.productTypes.push(l.productType);if(!db.units.includes(l.unit))db.units.push(l.unit)});rememberPurchaseProductDefaults(lines);
  const wasEditing=!!editingPurchaseBillId;resetPurchaseForm();pendingSaveAction=null;save();clearPurchaseDraft();await showDayQuestSuccess(wasEditing?'Purchase bill updated successfully.':'Purchase bill saved successfully.');
 };
