@@ -109,7 +109,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261209-menu-layout-v3'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261209-menu-layout-v4'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -267,7 +267,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-menu-layout-v3'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-menu-layout-v4'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -783,6 +783,16 @@ test("Menu Layout defaults to the requested groups and pages and supports indepe
   assert.ok(html.includes('id="menuLayoutSettingsList"'));
   assert.ok(html.includes('id="menuLayoutShowAll"'));
   assert.ok(html.includes('id="menuLayoutReset"'));
+  assert.ok(html.includes('class="settings-card menu-layout-settings-card"'));
+  assert.match(css, /\.menu-layout-settings-card>summary::after\\{content:'＋'/);
+  assert.match(css, /\.menu-layout-settings-card\[open\]>summary::after\\{content:'−'/);
+  assert.match(css, /\.menu-layout-group-summary::after\\{content:'＋'/);
+  assert.match(css, /\.menu-layout-group-details\[open\]>\.menu-layout-group-summary::after\\{content:'−'/);
+  assert.match(app, /const expandedGroups=new Set/);
+  assert.match(app, /data-menu-layout-group-details=/);
+  assert.match(app, /data-menu-group-toggle=/);
+  assert.match(app, /data-menu-item-toggle=/);
+  assert.match(app, /aria-label="Show \$\{esc\(section\.label\)\} in menu"/);
   assert.match(app, /const SIDE_MENU_DEFAULT_ORDER=\['overview','transactions','setup','operations','reports','accounts','family'\]/);
   assert.match(app, /const MENU_LAYOUT_SECTIONS=\[/);
   assert.match(app, /function menuLayoutDefaults\(\)/);
@@ -809,5 +819,5 @@ test("Menu and Expense entry assets and service worker cache versions match", ()
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-menu-layout-v3'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-menu-layout-v4'\)/);
 });
