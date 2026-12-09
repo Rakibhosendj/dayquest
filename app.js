@@ -4654,7 +4654,7 @@ function renderMealPersonDates(){
  }).join('');
  host.innerHTML='<div class="meal-person-date-group"><h4>Members</h4>'+(rows||'<p class="muted meal-person-date-empty">No family members added.</p>')+'</div><div class="meal-person-date-group"><h4>Guests</h4>'+(guests||'<p class="muted meal-person-date-empty">No guests added.</p>')+'</div>';
 }
-let memberLongPressTimer=null,selectedMemberProfileName='';let memberLongPressTimer=null,selectedMemberProfileName='';
+let memberLongPressTimer=null,selectedMemberProfileName='';
 function updateMemberProfilePhotoPreview(){
  const p=ensureMemberProfile(selectedMemberProfileName),photo=p?.photoData||'';
  const image=$('memberProfilePhotoPreview'),fallback=$('memberProfilePhotoFallback');
