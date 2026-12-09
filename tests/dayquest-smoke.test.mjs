@@ -470,7 +470,8 @@ test("Budget Hub routes to Bazar List and both Other Budget planning tools", () 
 });
 test("Bazar List checklist stays visible below the dropdown and sends only checked products to Purchase Form", () => {
   assert.match(html, /id="purchaseBazarList"/);
-  assert.match(html, /From Bazar List/);
+  assert.match(html, /<label>Bazar List <select id="purchaseBazarList"><option value="">Bazar List<\/option><\/select><\/label>/);
+  assert.doesNotMatch(html, /Manual purchase/);
   assert.match(html, /id="bazarPurchasePicker"[^>]*hidden/);
   assert.doesNotMatch(html, /id="bazarReopenPicker"/);
   assert.match(html, /id="bazarPurchaseSelectAll"/);
@@ -482,6 +483,9 @@ test("Bazar List checklist stays visible below the dropdown and sends only check
   assert.match(app, /selectedBazarItems/);
   assert.match(app, /bazarRemainingQty:remaining/);
   assert.match(app, /function addSelectedBazarProductsToPurchase\(\)/);
+  assert.match(app, /\$\('bazarPurchasePicker'\)\.hidden=true;[\s\S]*?\$\('purchaseBazarList'\)\.value='';[\s\S]*?\$\('purchaseBazarList'\)\.dataset\.loadedListId='';/);
+  assert.doesNotMatch(app.match(/async function handlePurchaseBazarListChange\(\)[\s\S]*?\n\}/)?.[0]||'', /Replace the current purchase lines|purchaseLines=\[defaultPurchaseLine\(\)\]/);
+  assert.match(app, /bazarListId:sourceBazarList\?\.id\|\|linkedBazarListIds\[0\]/);
   assert.match(app, /renderPurchaseBazarPicker\(listId\)/);
   assert.match(app, /syncBazarListPurchaseProgress\(values\.bazarListId\)/);
   assert.match(app, /syncBazarListPurchaseProgress\(b\.bazarListId\)/);
