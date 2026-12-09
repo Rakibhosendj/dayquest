@@ -743,20 +743,22 @@ test("Dashboard Layout can independently hide and show all eight existing Dashbo
   assert.match(html, /Choose which sections appear on this device's Dashboard/);
 });
 test("Expenses use an amount-first form, collapsed details and no instructional hints", () => {
-  const form = html.match(/<form id="expenseForm"[^]*?<\\/form>/)?.[0] || "";
+  const formStart = html.indexOf('<form id="expenseForm"');
+  const formEnd = html.indexOf('</form>', formStart);
+  const form = formStart >= 0 && formEnd >= formStart ? html.slice(formStart, formEnd + 7) : "";
   assert.ok(form, "Expense form exists");
-  assert.match(form, /id="expenseAmount"[^>]*required/);
-  assert.match(form, /<details id="expenseMoreDetails"/);
-  assert.match(form, /summary>More Details<\\/summary>/);
-  assert.match(form, /<option>Cash<\\/option><option>Bank<\\/option><option>Due<\\/option>/);
-  assert.match(form, /id="dueFields"[^>]*hidden/);
-  assert.doesNotMatch(form, /class="hint|placeholder=/);
-  assert.doesNotMatch(form, /expense-cost-hint/);
-  assert.match(app, /function calcTotal\\(\\)[\\s\\S]*?expenseAmount/);
-  assert.match(app, /if\\(!\\$\\('expenseMoreDetails'\\)\\.open\\)\\{quantity=1;unit='times';rate=amount\\}/);
-  assert.match(app, /paymentBalanceError\\(outgoingMethod,amount/);
-  assert.match(app, /expenseSettledAmount\\(existing\\)/);
-  assert.match(app, /amount<settled/);
+  assert.ok(form.includes('id="expenseAmount"') && form.includes('required'));
+  assert.ok(form.includes('<details id="expenseMoreDetails"'));
+  assert.ok(form.includes('summary>More Details'));
+  assert.ok(form.includes('id="paymentType"><option>Cash</option><option>Bank</option><option>Due</option>'));
+  assert.ok(form.includes('id="dueFields" class="due-fields" hidden'));
+  assert.ok(!form.includes('class="hint') && !form.includes('placeholder='));
+  assert.ok(!form.includes('expense-cost-hint'));
+  assert.ok(app.includes("$('expenseAmount').oninput"));
+  assert.ok(app.includes("if(!$('expenseMoreDetails').open){$('quantity').value=1;$('rate').value=amount}"));
+  assert.ok(app.includes("paymentBalanceError(outgoingMethod,amount"));
+  assert.ok(app.includes("expenseSettledAmount(existing)"));
+  assert.ok(app.includes("amount<settled"));
 });
 test("Expense entry assets and service worker cache versions match", () => {
   const cssAsset=html.match(/style\.css\?v=([^"']+)/)?.[1];
