@@ -4944,15 +4944,25 @@ function renderGeneralBudgets(){
   return '<article class="general-budget-card"><div class="general-budget-card-head"><div><strong>'+esc(plan.name)+'</strong><small>'+esc([plan.category,plan.from&&plan.to?fmt(plan.from)+' – '+fmt(plan.to):''].filter(Boolean).join(' · '))+'</small></div><strong>'+money(planned)+'</strong></div><div class="general-budget-meter"><span style="width:'+progress.toFixed(1)+'%"></span></div><div class="general-budget-actual"><span>Actual '+money(actual.total)+'</span><span>Remaining '+money(remaining)+'</span></div><small class="muted">Expense '+money(actual.expenses)+' · Purchase '+money(actual.purchases)+'</small><div class="general-budget-actions"><button type="button" class="secondary" data-general-budget-edit="'+esc(plan.id)+'">Edit</button><button type="button" class="delete" data-general-budget-delete="'+esc(plan.id)+'">Delete</button></div></article>';
  }).join(''):empty('No General Budgets yet. Create your first plan.');
 }
+function bazarListProgress(list){
+ const items=Array.isArray(list?.items)?list.items:[];
+ const pending=items.filter(item=>Math.max(0,Number(item.plannedQty||0)-Number(item.purchasedQty||0))>0);
+ const purchasedProducts=items.filter(item=>Number(item.purchasedQty||0)>0).length;
+ const statusRank=items.length&&pending.length===0?2:(purchasedProducts>0?1:0);
+ const statusLabel=statusRank===1?(`${purchasedProducts}/${items.length} purchased`):(statusRank===2?'Completed':'Pending');
+ return {items,pending,purchasedProducts,statusRank,statusLabel};
+}
 function renderBazarList(){
  const host=$('bazarRecentList');if(!host)return;
- const lists=db.bazarLists.slice().sort((a,b)=>String(b.updatedAt||b.createdAt||'').localeCompare(String(a.updatedAt||a.createdAt||'')));
+ const lists=db.bazarLists.slice().sort((a,b)=>{
+  const progressA=bazarListProgress(a),progressB=bazarListProgress(b);
+  return progressA.statusRank-progressB.statusRank||String(b.updatedAt||b.createdAt||'').localeCompare(String(a.updatedAt||a.createdAt||''));
+ });
  if($('bazarListCount'))$('bazarListCount').textContent=lists.length+' lists';
  host.innerHTML=lists.length?lists.map(list=>{
-  const items=Array.isArray(list.items)?list.items:[],pending=items.filter(item=>Math.max(0,Number(item.plannedQty||0)-Number(item.purchasedQty||0))>0);
-  const purchased=items.reduce((sum,item)=>sum+Math.max(0,Number(item.purchasedQty)||0),0);
-  const status=pending.length?(purchased?'Partly purchased':'Pending'):'Completed';
-  return '<article class="bazar-list-card"><button type="button" class="bazar-list-open" data-bazar-open="'+esc(list.id)+'"><span><strong>'+esc(list.name||'Bazar List')+'</strong><small>'+esc(fmt(list.date||''))+' · '+pending.length+' pending · '+status+'</small></span><span class="bazar-list-count">'+items.length+' items</span></button><div class="bazar-list-actions"><button type="button" class="primary" data-bazar-purchase="'+esc(list.id)+'" '+(pending.length?'':'disabled')+'>'+(pending.length?'Purchase':'Completed')+'</button><button type="button" class="secondary" data-bazar-report-excel="'+esc(list.id)+'">Excel</button><button type="button" class="secondary" data-bazar-report-pdf="'+esc(list.id)+'">PDF</button><button type="button" class="delete" data-bazar-delete="'+esc(list.id)+'">Delete</button></div></article>';
+  const {items,pending,statusLabel}=bazarListProgress(list);
+  const progressText=statusLabel==='Pending'?`${pending.length} pending · Pending`:statusLabel==='Completed'?'Completed':statusLabel;
+  return '<article class="bazar-list-card"><button type="button" class="bazar-list-open" data-bazar-open="'+esc(list.id)+'"><span><strong>'+esc(list.name||'Bazar List')+'</strong><small>'+esc(fmt(list.date||''))+' · '+progressText+'</small></span><span class="bazar-list-count">'+items.length+' items</span></button><div class="bazar-list-actions"><button type="button" class="primary" data-bazar-purchase="'+esc(list.id)+'" '+(pending.length?'':'disabled')+'>'+(pending.length?'Purchase':'Completed')+'</button><button type="button" class="secondary" data-bazar-report-excel="'+esc(list.id)+'">Excel</button><button type="button" class="secondary" data-bazar-report-pdf="'+esc(list.id)+'">PDF</button><button type="button" class="delete" data-bazar-delete="'+esc(list.id)+'">Delete</button></div></article>';
  }).join(''):empty('No Bazar Lists yet. Create a list of products you plan to buy.');
 }
 function bazarPlanRow(item={}){
