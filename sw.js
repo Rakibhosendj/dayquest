@@ -1,10 +1,10 @@
-const CACHE = 'dayquest-cache-v303-bazar-collapse-on-select-v1';
+const CACHE = 'dayquest-cache-v304-bazar-dropdown-close-fix-v1';
 const SUPABASE_SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js';
 const FILES = [
   './',
   './index.html',
-  './style.css?v=20261209-bazar-collapse-on-select-v1',
-  './app.js?v=20261209-bazar-collapse-on-select-v1',
+  './style.css?v=20261209-bazar-dropdown-close-fix-v1',
+  './app.js?v=20261209-bazar-dropdown-close-fix-v1',
   './manifest.json',
   './icons/icon-192.png?v=20261121-admin-password-gate',
   './icons/icon-512.svg',
