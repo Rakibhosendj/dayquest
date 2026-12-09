@@ -613,8 +613,15 @@ function calculateBalances(){
  });
  // Purchase bills reduce only the portions actually paid from cash or bank.
  db.purchaseBills.forEach(b=>{add('Cash',-Number(b.cashPaid||0));add('Bank',-Number(b.bankPaid||0));add(b.transitPaidFrom==='Bank'?'Bank':'Cash',-Number(b.transitCost||0))});
+ // Repayments of opening creditors reduce the account used; collections of opening debtors increase it.
+ (Array.isArray(db.profile?.openingCreditors)?db.profile.openingCreditors:[]).forEach(item=>{
+  (Array.isArray(item.settlements)?item.settlements:[]).forEach(settlement=>add(settlement.method==='Bank'?'Bank':'Cash',-Math.max(0,Number(settlement.amount)||0)));
+ });
+ (Array.isArray(db.profile?.openingDebtors)?db.profile.openingDebtors:[]).forEach(item=>{
+  (Array.isArray(item.settlements)?item.settlements:[]).forEach(settlement=>add(settlement.method==='Bank'?'Bank':'Cash',Math.max(0,Number(settlement.amount)||0)));
+ });
  // Supplier credit reduces balances only when a later payment is recorded.
- db.supplierPayments.forEach(p=>add(p.method||'Cash',-Number(p.amount||0)));
+ db.supplierPayments.forEach(p=>add(p.method==='Bank'?'Bank':'Cash',-Math.max(0,Number(p.amount)||0)));
  // Loan advances change cash/bank when issued or received; settlements reverse that movement.
  db.loans.forEach(loan=>{
   const given=loan.type!=='taken';if(!loan.openingBalance)add(loan.method||'Cash',given?-Number(loan.amount||0):Number(loan.amount||0));
@@ -637,7 +644,7 @@ function paymentBalanceError(method,amount,addBack=0){
  const value=Number(amount||0);
  if(!Number.isFinite(value)||value<0)return 'Enter a valid payment amount.';
  if(account==='Bank'&&db.settings.bankCreditOption===true)return '';
- const balances=calculateBalances(),available=Math.max(0,Number(balances[account.toLowerCase()]||0)+Math.max(0,Number(addBack)||0));
+ const balances=calculateBalances(),available=Math.max(0,Number(balances[account.toLowerCase()]||0)+(Number(addBack)||0));
  return value>available+0.000001?`Insufficient ${account} balance. Available balance: ${money(available)}.`:'';
 }
 let activeReportSectionKey='members';
@@ -2818,7 +2825,7 @@ function loanInstallmentBalances(loan){
 }
 function loanInstallmentOutstanding(loan,installment){return loanInstallmentBalances(loan).get(installment.id)||0}
 function resetLoanForm(){
- editingLoanId=null;$('loanForm').reset();$('loanDate').value=today();$('loanDueDate').value='';$('loanInstallmentCount').value=1;$('loanInstallmentFrequency').value='monthly';$('loanMethod').value='Cash';
+ editingLoanId=null;$('loanForm').reset();$('loanType').disabled=false;$('loanMethod').disabled=false;$('loanType').title='';$('loanMethod').title='';$('loanDate').value=today();$('loanDueDate').value='';$('loanInstallmentCount').value=1;$('loanInstallmentFrequency').value='monthly';$('loanMethod').value='Cash';
  $('loanType').value='given';$('loanDueDateLabel').textContent='First installment date';$('loanFormTitle').textContent='Add loan';
  $('loanSaveButton').textContent='Save loan';$('loanCancelEdit').hidden=true;
 }
@@ -2857,7 +2864,7 @@ function renderLoans(){
 }
 function editLoan(id){
  const loan=db.loans.find(item=>item.id===id);if(!loan)return;
- editingLoanId=id;$('loanType').value=loan.type;$('loanParty').value=loan.party;$('loanAmount').value=Number(loan.amount||0);$('loanMethod').value=loan.method||'Cash';$('loanDate').value=loan.date||today();$('loanDueDate').value=loan.installments&&loan.installments.length?loan.installments[0].dueDate:loan.dueDate||'';$('loanInstallmentCount').value=loan.installments&&loan.installments.length?loan.installments.length:(loan.installmentCount||1);$('loanInstallmentFrequency').value=loan.installmentFrequency||'monthly';$('loanNote').value=loan.note||'';
+ editingLoanId=id;const hasSettlements=loanSettledAmount(loan)>0.000001;$('loanType').value=loan.type;$('loanType').disabled=hasSettlements;$('loanType').title=hasSettlements?'Loan type is locked after a repayment or collection.':'';$('loanParty').value=loan.party;$('loanAmount').value=Number(loan.amount||0);$('loanMethod').value=loan.method||'Cash';$('loanMethod').disabled=hasSettlements;$('loanMethod').title=hasSettlements?'Cash/Bank account is locked after a repayment or collection.':'';$('loanDate').value=loan.date||today();$('loanDueDate').value=loan.installments&&loan.installments.length?loan.installments[0].dueDate:loan.dueDate||'';$('loanInstallmentCount').value=loan.installments&&loan.installments.length?loan.installments.length:(loan.installmentCount||1);$('loanInstallmentFrequency').value=loan.installmentFrequency||'monthly';$('loanNote').value=loan.note||'';
  $('loanDueDateLabel').textContent='First installment date';$('loanFormTitle').textContent='Edit loan';$('loanSaveButton').textContent='Update loan';$('loanCancelEdit').hidden=false;$('loanForm').scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function deleteLoan(id){
@@ -2900,9 +2907,13 @@ $('loanForm').onsubmit=event=>{
  event.preventDefault();const type=$('loanType').value==='taken'?'taken':'given',party=$('loanParty').value.trim(),amount=Number($('loanAmount').value),method=$('loanMethod').value==='Bank'?'Bank':'Cash',date=$('loanDate').value,firstDueDate=$('loanDueDate').value,installmentCount=Math.max(1,Math.min(120,Math.floor(Number($('loanInstallmentCount').value)||1))),installmentFrequency=$('loanInstallmentFrequency').value,note=$('loanNote').value.trim();
  if(!party||!date||!Number.isFinite(amount)||amount<=0){alert('Enter a person or bank name, loan date and a valid amount.');return}
  const existingLoan=editingLoanId?db.loans.find(item=>item.id===editingLoanId):null;
+ if(existingLoan&&loanSettledAmount(existingLoan)>0.000001&&(type!==existingLoan.type||method!==(existingLoan.method==='Bank'?'Bank':'Cash'))){
+  alert('Loan type and Cash/Bank account cannot be changed after a repayment or collection has been recorded.');
+  $('loanType').value=existingLoan.type;$('loanMethod').value=existingLoan.method==='Bank'?'Bank':'Cash';return;
+ }
  if(type==='given'){
-  const previousOutflow=existingLoan&&existingLoan.type!=='taken'&&existingLoan.method===method?Number(existingLoan.amount||0):0;
-  const balanceError=paymentBalanceError(method,amount,previousOutflow);
+  const previousBalanceEffect=existingLoan&&existingLoan.method===method?(existingLoan.type==='taken'?-Number(existingLoan.amount||0):Number(existingLoan.amount||0)):0;
+  const balanceError=paymentBalanceError(method,amount,previousBalanceEffect);
   if(balanceError){alert(balanceError);return}
  }
  if(installmentCount>1&&!firstDueDate){alert('Choose the first installment date when you add more than one installment.');return}
