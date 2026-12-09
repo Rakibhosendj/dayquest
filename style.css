@@ -3559,3 +3559,12 @@ body{color:var(--dq-font-color,#263b5c)}
  .bazar-purchase-picker{padding:8px}
  .bazar-purchase-option{padding:8px}
 }
+
+/* Payment history Edit/Delete controls */
+.payment-history-actions{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;margin-left:auto;flex-wrap:wrap}
+.payment-history-actions button{min-height:28px;padding:4px 8px;font-size:10px;line-height:1.1}
+.loan-history-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.creditor-history-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.creditor-history-main{flex:1 1 150px;min-width:120px}
+.creditor-history-amount{flex:0 0 auto}
+@media(max-width:480px){.payment-history-actions{width:100%;margin-left:0;justify-content:flex-end}.payment-history-actions button{flex:0 0 auto;min-width:52px}.creditor-history-row{gap:6px}}
