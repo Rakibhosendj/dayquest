@@ -491,7 +491,7 @@ test("Bazar List is optional, adds checked products without clearing manual line
   assert.match(html, /id="purchaseBazarListOptions"/);
   assert.match(html, /id="purchaseBazarList"[^>]*hidden/);
   assert.match(html, /purchase-bazar-dropdown-arrow/);
-  assert.match(app, /setPurchaseBazarDropdownOpen\\(open\\)/);
+  assert.match(app, /function setPurchaseBazarDropdownOpen\\(open\\)/);
   assert.match(app, /purchaseBazarDropdownToggle.*aria-expanded/);
   assert.doesNotMatch(html, /Manual purchase/);
   assert.match(html, /id="bazarPurchasePicker"[^>]*hidden/);
