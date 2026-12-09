@@ -3587,7 +3587,7 @@ function renderMeals(){
  if($('mealRangeTotal'))$('mealRangeTotal').textContent='Meal Count: '+numberText(totalMeals)+' · Meal Cost: '+money(mealProductCost)+' · Cost per meal '+money(costPerMeal);
 }
 
-function saveMealDefault(){function saveMealDefault(){const n=Number($('mealDefaultCount').value);if(!Number.isInteger(n)||n<0){alert('Enter a whole number of meals, zero or more.');return}db.mealPlan.defaultCount=n;save();renderMeals()}
+function saveMealDefault(){const n=Number($('mealDefaultCount').value);if(!Number.isInteger(n)||n<0){alert('Enter a whole number of meals, zero or more.');return}db.mealPlan.defaultCount=n;save();renderMeals()}
 
 function renderQuickActionManager(){
  const list=$('quickActionManagerList');if(!list)return;
