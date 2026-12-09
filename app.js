@@ -3,11 +3,13 @@ const appPageHistory=[];
 let outstandingReturnReport='';
 let adminCloudUnlocked=false;
 const ADMIN_PASSWORD_ITERATIONS=310000;
-const SIDE_MENU_DEFAULT_ORDER=['overview','transactions','operations','accounts','family','reports','setup'];
+const SIDE_MENU_DEFAULT_ORDER=['overview','transactions','setup','operations','reports','accounts','family'];
+const SIDE_MENU_PREVIOUS_DEFAULT_ORDER=['overview','transactions','operations','accounts','family','reports','setup'];
 const SIDE_MENU_LEGACY_SECTION_MAP={home:'overview',expenses:'transactions',income:'transactions',sales:'transactions',inventory:'operations',production:'operations',budget:'operations',supplierAccounts:'accounts',accounts:'accounts',loans:'accounts',meals:'family',quests:'family',reports:'reports',profile:'setup',settings:'setup'};
 function normalizeSideMenuOrder(value){
  const valid=new Set(SIDE_MENU_DEFAULT_ORDER);
  const picked=Array.isArray(value)?value.map(key=>SIDE_MENU_LEGACY_SECTION_MAP[key]||key).filter(key=>valid.has(key)):[];
+ if(picked.length===SIDE_MENU_PREVIOUS_DEFAULT_ORDER.length&&picked.every((key,index)=>key===SIDE_MENU_PREVIOUS_DEFAULT_ORDER[index]))return [...SIDE_MENU_DEFAULT_ORDER];
  return [...new Set([...picked,...SIDE_MENU_DEFAULT_ORDER])];
 }
 const DEFAULT_PRODUCT_DICTIONARY=[{"english":"Rice","bangla":"চাল"},{"english":"Miniket Rice","bangla":"মিনিকেট চাল"},{"english":"Nazirshail Rice","bangla":"নাজিরশাইল চাল"},{"english":"Basmati Rice","bangla":"বাসমতী চাল"},{"english":"Brown Rice","bangla":"লাল চাল"},{"english":"Flattened Rice (Chira)","bangla":"চিড়া"},{"english":"Puffed Rice (Muri)","bangla":"মুড়ি"},{"english":"Wheat Flour (Atta)","bangla":"আটা"},{"english":"All-purpose Flour (Maida)","bangla":"ময়দা"},{"english":"Semolina (Suji)","bangla":"সুজি"},{"english":"Vermicelli (Shemai)","bangla":"সেমাই"},{"english":"Lentils (Dal)","bangla":"ডাল"},{"english":"Red Lentils (Masoor Dal)","bangla":"মসুর ডাল"},{"english":"Yellow Split Peas (Moong Dal)","bangla":"মুগ ডাল"},{"english":"Chickpeas (Chhola)","bangla":"ছোলা"},{"english":"Black Gram (Mashkalai Dal)","bangla":"মাষকলাই ডাল"},{"english":"Peas","bangla":"মটরশুঁটি"},{"english":"Soybean Oil","bangla":"সয়াবিন তেল"},{"english":"Mustard Oil","bangla":"সরিষার তেল"},{"english":"Palm Oil","bangla":"পাম তেল"},{"english":"Ghee","bangla":"ঘি"},{"english":"Salt","bangla":"লবণ"},{"english":"Sugar","bangla":"চিনি"},{"english":"Jaggery","bangla":"গুড়"},{"english":"Tea","bangla":"চা"},{"english":"Coffee","bangla":"কফি"},{"english":"Milk","bangla":"দুধ"},{"english":"Powdered Milk","bangla":"গুঁড়া দুধ"},{"english":"Yogurt","bangla":"দই"},{"english":"Butter","bangla":"মাখন"},{"english":"Cheese","bangla":"পনির"},{"english":"Eggs","bangla":"ডিম"},{"english":"Chicken","bangla":"মুরগি"},{"english":"Beef","bangla":"গরুর মাংস"},{"english":"Mutton","bangla":"খাসির মাংস"},{"english":"Fish","bangla":"মাছ"},{"english":"Hilsa Fish","bangla":"ইলিশ মাছ"},{"english":"Rohu Fish","bangla":"রুই মাছ"},{"english":"Tilapia Fish","bangla":"তেলাপিয়া মাছ"},{"english":"Prawns","bangla":"চিংড়ি"},{"english":"Dried Fish","bangla":"শুঁটকি"},{"english":"Potato","bangla":"আলু"},{"english":"Onion","bangla":"পেঁয়াজ"},{"english":"Garlic","bangla":"রসুন"},{"english":"Ginger","bangla":"আদা"},{"english":"Tomato","bangla":"টমেটো"},{"english":"Green Chilli","bangla":"কাঁচা মরিচ"},{"english":"Red Chilli Powder","bangla":"মরিচ গুঁড়া"},{"english":"Turmeric Powder","bangla":"হলুদ গুঁড়া"},{"english":"Cumin","bangla":"জিরা"},{"english":"Coriander","bangla":"ধনিয়া"},{"english":"Cinnamon","bangla":"দারুচিনি"},{"english":"Cardamom","bangla":"এলাচ"},{"english":"Cloves","bangla":"লবঙ্গ"},{"english":"Bay Leaf","bangla":"তেজপাতা"},{"english":"Black Pepper","bangla":"গোলমরিচ"},{"english":"Brinjal (Eggplant)","bangla":"বেগুন"},{"english":"Cucumber","bangla":"শসা"},{"english":"Carrot","bangla":"গাজর"},{"english":"Cauliflower","bangla":"ফুলকপি"},{"english":"Cabbage","bangla":"বাঁধাকপি"},{"english":"Pumpkin","bangla":"মিষ্টি কুমড়া"},{"english":"Bottle Gourd","bangla":"লাউ"},{"english":"Spinach","bangla":"পালং শাক"},{"english":"Red Amaranth","bangla":"লাল শাক"},{"english":"Coriander Leaves","bangla":"ধনেপাতা"},{"english":"Lemon","bangla":"লেবু"},{"english":"Green Banana","bangla":"কাঁচা কলা"},{"english":"Banana","bangla":"কলা"},{"english":"Mango","bangla":"আম"},{"english":"Jackfruit","bangla":"কাঁঠাল"},{"english":"Apple","bangla":"আপেল"},{"english":"Orange","bangla":"কমলা"},{"english":"Papaya","bangla":"পেঁপে"},{"english":"Bread","bangla":"পাউরুটি"},{"english":"Biscuits","bangla":"বিস্কুট"},{"english":"Noodles","bangla":"নুডলস"},{"english":"Pasta","bangla":"পাস্তা"},{"english":"Tomato Sauce","bangla":"টমেটো সস"},{"english":"Chips","bangla":"চিপস"},{"english":"Dates","bangla":"খেজুর"},{"english":"Peanuts","bangla":"চিনাবাদাম"},{"english":"Bathing Soap","bangla":"গোসলের সাবান"},{"english":"Laundry Detergent","bangla":"কাপড় কাচার ডিটারজেন্ট"},{"english":"Dishwashing Liquid","bangla":"বাসন ধোয়ার তরল"},{"english":"Dishwashing Bar","bangla":"বাসন ধোয়ার সাবান"},{"english":"Shampoo","bangla":"শ্যাম্পু"},{"english":"Toothpaste","bangla":"টুথপেস্ট"},{"english":"Toothbrush","bangla":"টুথব্রাশ"},{"english":"Tissue Paper","bangla":"টিস্যু পেপার"},{"english":"Toilet Cleaner","bangla":"টয়লেট ক্লিনার"},{"english":"Floor Cleaner","bangla":"মেঝে পরিষ্কারের তরল"},{"english":"Phenyl","bangla":"ফিনাইল"},{"english":"Drinking Water","bangla":"পানীয় জল"},{"english":"LPG Gas","bangla":"এলপিজি গ্যাস"},{"english":"Matchbox","bangla":"দেশলাই"},{"english":"Mosquito Coil","bangla":"মশার কয়েল"},{"english":"Light Bulb","bangla":"বৈদ্যুতিক বাল্ব"},{"english":"Battery","bangla":"ব্যাটারি"},{"english":"Candle","bangla":"মোমবাতি"},{"english":"Baby Diaper","bangla":"শিশুর ডায়াপার"},{"english":"Sanitary Napkin","bangla":"স্যানিটারি ন্যাপকিন"},{"english":"Garbage Bag","bangla":"ময়লার ব্যাগ"}];
@@ -992,6 +994,97 @@ function setupDashboardLayoutSettings(){
  $('dashboardLayoutShowAll')?.addEventListener('click',()=>saveDashboardLayoutVisibility(dashboardLayoutDefaults()));
  $('dashboardLayoutReset')?.addEventListener('click',()=>saveDashboardLayoutVisibility(dashboardLayoutDefaults()));
 }
+
+const MENU_LAYOUT_SECTIONS=[
+ {key:'overview',label:'Overview',items:[{key:'overview-dashboard',label:'Dashboard'}]},
+ {key:'transactions',label:'Transactions',items:[{key:'transactions-purchase',label:'Purchase'},{key:'transactions-expenses',label:'Expenses'},{key:'transactions-quick-expenses',label:'Quick Expenses'},{key:'transactions-income',label:'Income'},{key:'transactions-sales',label:'Sales'}]},
+ {key:'setup',label:'Profile & Setting',items:[{key:'setup-profile',label:'Profile'},{key:'setup-settings',label:'Settings'}]},
+ {key:'operations',label:'Operations',items:[{key:'operations-inventory',label:'Inventory'},{key:'operations-production',label:'Production'},{key:'operations-budget',label:'Budget'}]},
+ {key:'reports',label:'Reports',items:[{key:'reports-members',label:'Members Report'},{key:'reports-production',label:'Production Report'},{key:'reports-cost',label:'Cost Report'},{key:'reports-income',label:'Income Report'},{key:'reports-sales',label:'Sales Report'},{key:'reports-creditors',label:'Creditors Report'},{key:'reports-debitors',label:'Debtors Report'},{key:'reports-assets',label:'Assets'},{key:'reports-purchase',label:'Purchase Reports'},{key:'reports-all',label:'All Reports'}]},
+ {key:'accounts',label:'Accounts',items:[{key:'accounts-supplier-accounts',label:'Supplier Accounts'},{key:'accounts-creditors',label:'Creditors'},{key:'accounts-debitors',label:'Debtors'},{key:'accounts-loans',label:'Loans'},{key:'accounts-outstanding',label:'Outstanding'}]},
+ {key:'family',label:'Family',items:[{key:'family-meals',label:'Meals'},{key:'family-daily-quest',label:'Daily Quest'}]}
+];
+function menuLayoutStorageKey(){
+ const userId=String(cloudUser?.id||'').trim();
+ return 'dayquest_menu_layout_v1'+(userId?':'+userId:':local');
+}
+function menuLayoutDefaults(){
+ const groups={overview:true,transactions:true,setup:true,operations:true,reports:true,accounts:false,family:false};
+ const items=Object.fromEntries(MENU_LAYOUT_SECTIONS.flatMap(section=>section.items.map(item=>[item.key,true])));
+ ['transactions-purchase','transactions-quick-expenses','operations-production','reports-members','reports-production','reports-cost','reports-income','reports-sales','reports-creditors','reports-debitors','reports-assets','reports-purchase'].forEach(key=>{items[key]=false});
+ return {groups,items};
+}
+function menuLayoutAllVisible(){
+ const groups=Object.fromEntries(MENU_LAYOUT_SECTIONS.map(section=>[section.key,true]));
+ const items=Object.fromEntries(MENU_LAYOUT_SECTIONS.flatMap(section=>section.items.map(item=>[item.key,true])));
+ return {groups,items};
+}
+function normalizeMenuLayoutVisibility(prefs){
+ const defaults=menuLayoutDefaults(),source=prefs&&typeof prefs==='object'?prefs:{};
+ return {
+  groups:Object.fromEntries(MENU_LAYOUT_SECTIONS.map(section=>[section.key,typeof source.groups?.[section.key]==='boolean'?source.groups[section.key]:defaults.groups[section.key]])),
+  items:Object.fromEntries(MENU_LAYOUT_SECTIONS.flatMap(section=>section.items.map(item=>[item.key,typeof source.items?.[item.key]==='boolean'?source.items[item.key]:defaults.items[item.key]])))
+ };
+}
+function menuLayoutVisibility(){
+ try{return normalizeMenuLayoutVisibility(JSON.parse(localStorage.getItem(menuLayoutStorageKey())||'null'))}
+ catch(error){console.warn('Could not read Menu Layout preferences:',error);return menuLayoutDefaults()}
+}
+function applyMenuLayoutVisibility(prefs=menuLayoutVisibility()){
+ MENU_LAYOUT_SECTIONS.forEach(section=>{
+  const node=document.querySelector('#sideNav [data-menu-section="'+section.key+'"]');if(!node)return;
+  const groupVisible=prefs.groups[section.key]!==false;
+  node.hidden=!groupVisible;node.setAttribute('aria-hidden',String(!groupVisible));
+  section.items.forEach(item=>{
+   const link=node.querySelector('[data-menu-item="'+item.key+'"]');if(!link)return;
+   const visible=groupVisible&&prefs.items[item.key]!==false;
+   link.hidden=!visible;link.setAttribute('aria-hidden',String(!visible));
+  });
+ });
+}
+function renderMenuLayoutSettings(prefs=menuLayoutVisibility()){
+ const host=$('menuLayoutSettingsList');if(!host)return;
+ host.innerHTML=MENU_LAYOUT_SECTIONS.map(section=>{
+  const groupVisible=prefs.groups[section.key]!==false;
+  return `<section class="menu-layout-setting-group">
+   <label class="settings-toggle-row menu-layout-group-toggle">
+    <input type="checkbox" data-menu-group-toggle="${section.key}" ${groupVisible?'checked':''}>
+    <span>${esc(section.label)}</span><strong class="menu-layout-state" data-menu-layout-state="${groupVisible?'on':'off'}">${groupVisible?'ON':'OFF'}</strong>
+   </label>
+   <div class="menu-layout-page-list">
+    ${section.items.map(item=>{
+     const visible=prefs.items[item.key]!==false;
+     return `<label class="settings-toggle-row menu-layout-item-toggle">
+      <input type="checkbox" data-menu-item-toggle="${item.key}" ${visible?'checked':''}>
+      <span>${esc(item.label)}</span><strong class="menu-layout-state" data-menu-layout-state="${visible?'on':'off'}">${visible?'ON':'OFF'}</strong>
+     </label>`;
+    }).join('')}
+   </div>
+  </section>`;
+ }).join('');
+}
+function saveMenuLayoutVisibility(prefs){
+ const normalized=normalizeMenuLayoutVisibility(prefs);
+ try{localStorage.setItem(menuLayoutStorageKey(),JSON.stringify(normalized))}
+ catch(error){console.warn('Could not save Menu Layout preferences:',error)}
+ applyMenuLayoutVisibility(normalized);renderMenuLayoutSettings(normalized);
+}
+function setupMenuLayoutSettings(){
+ const host=$('menuLayoutSettingsList');if(!host||host.dataset.menuLayoutBound==='true')return;
+ host.dataset.menuLayoutBound='true';
+ host.addEventListener('change',event=>{
+  const groupInput=event.target.closest('[data-menu-group-toggle]');
+  const itemInput=event.target.closest('[data-menu-item-toggle]');
+  if(!groupInput&&!itemInput)return;
+  const prefs=menuLayoutVisibility();
+  if(groupInput)prefs.groups[groupInput.dataset.menuGroupToggle]=groupInput.checked;
+  if(itemInput)prefs.items[itemInput.dataset.menuItemToggle]=itemInput.checked;
+  saveMenuLayoutVisibility(prefs);
+ });
+ $('menuLayoutShowAll')?.addEventListener('click',()=>saveMenuLayoutVisibility(menuLayoutAllVisible()));
+ $('menuLayoutReset')?.addEventListener('click',()=>saveMenuLayoutVisibility(menuLayoutDefaults()));
+}
+
 function setupOverviewSectionReordering(){
  const home=$('home');if(!home||home.dataset.overviewSortBound==='true')return;
  home.dataset.overviewSortBound='true';
@@ -1169,6 +1262,7 @@ window.addEventListener('popstate',event=>{
 
 function setTab(t,options={}){
  const currentPage=document.querySelector('.panel.active')?.id;
+ if(t==='settings')renderMenuLayoutSettings();
  if(t==='payExpenseDue'&&currentPage==='reports')outstandingReturnReport=document.querySelector('[data-report-go].active')?.dataset.reportGo||'';
  if(t==='payExpenseDue'&&['creditors','debitors'].includes(currentPage))outstandingReturnReport=currentPage;
  if(!options.skipHistory&&currentPage&&currentPage!==t){
@@ -1234,7 +1328,7 @@ function setTab(t,options={}){
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 $('backButton').onclick=goBackToPreviousPage;
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>setTab(b.dataset.go));
-setupSideMenuSectionToggles();setupSideMenuReordering();applySideMenuOrder();setupOverviewSectionReordering();setupDashboardLayoutSettings();applyOverviewSectionOrder();setupOverviewButtonSorting();
+setupSideMenuSectionToggles();setupSideMenuReordering();applySideMenuOrder();setupOverviewSectionReordering();setupDashboardLayoutSettings();setupMenuLayoutSettings();applyMenuLayoutVisibility();applyOverviewSectionOrder();setupOverviewButtonSorting();
 $('menuToggle').onclick=()=>{
  if(window.innerWidth>=760){
   const hidden=$('appLayout').classList.toggle('sidebar-collapsed');
@@ -5494,7 +5588,7 @@ function render(){
  // Balances are global navigation data; refresh them before page-specific rendering.
  showBalances();
  refreshGeneralBudgetSelectors();
- applySideMenuOrder();applyOverviewSectionOrder();
+ applySideMenuOrder();applyMenuLayoutVisibility();applyOverviewSectionOrder();
  let d=today(),questDate=questLocalDate(),exToday=db.expenses.filter(x=>x.date===d),billsToday=db.purchaseBills.filter(x=>x.date===d),qToday=dayQuestsForNow(questDate),done=qToday.filter(q=>completed(q,q._occurrenceDate||questDate)).length;
  $('todayTotal').textContent=money(sum(exToday)+billsToday.reduce((t,b)=>t+billTotal(b),0));$('questProgress').textContent=`${done}/${qToday.length}`;$('questBar').style.width=(qToday.length?done/qToday.length*100:0)+'%';$('todayQuestLabel').textContent=`${done} quests done`;
  let ws=startWeek(d),ms=d.slice(0,7);$('weekTotal').textContent=money(sum(db.expenses.filter(x=>x.date>=ws&&x.date<=d))+db.purchaseBills.filter(b=>b.date>=ws&&b.date<=d).reduce((t,b)=>t+billTotal(b),0));$('monthTotal').textContent=money(sum(db.expenses.filter(x=>x.date.startsWith(ms)))+db.purchaseBills.filter(b=>b.date.startsWith(ms)).reduce((t,b)=>t+billTotal(b),0));
@@ -6260,7 +6354,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261209-expense-instant-entry-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261209-menu-layout-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
