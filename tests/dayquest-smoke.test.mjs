@@ -109,7 +109,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261209-menu-layout-v2'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261209-menu-layout-v3'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -267,7 +267,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-menu-layout-v2'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-menu-layout-v3'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -765,6 +765,8 @@ test("Menu Layout defaults to the requested groups and pages and supports indepe
   const navEnd = html.indexOf('</nav>', navStart);
   const nav = navStart >= 0 && navEnd >= navStart ? html.slice(navStart, navEnd) : "";
   assert.ok(nav.includes('data-menu-section="overview"'));
+  assert.doesNotMatch(nav, /side-menu-section-number|>0[1-7]<\\/span>/);
+  assert.doesNotMatch(app, /side-menu-section-number|number\.textContent=String\(index\+1\)/);
   assert.ok(nav.includes('data-menu-item="overview-dashboard" data-tab="home"'));
   assert.ok(nav.includes('data-menu-item="transactions-expenses" data-tab="expenseEntries"'));
   assert.ok(nav.includes('data-menu-item="transactions-income" data-tab="income"'));
@@ -805,5 +807,5 @@ test("Menu and Expense entry assets and service worker cache versions match", ()
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-menu-layout-v2'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-menu-layout-v3'\)/);
 });
