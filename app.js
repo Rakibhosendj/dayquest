@@ -929,6 +929,69 @@ function applyOverviewSectionOrder(){
  order.forEach(key=>{const node=byKey.get(key);if(node)home.appendChild(node)});
  db.settings.overviewSectionOrder=order;
 }
+const DASHBOARD_LAYOUT_SECTIONS=[
+ {key:'quickExpenses',label:'Quick Expenses',elementId:'overviewSectionQuickExpenses'},
+ {key:'accountTotals',label:'Accounts Summary',elementId:'overviewSectionAccountTotals'},
+ {key:'incomeTotals',label:'Income',elementId:'overviewSectionIncomeTotals'},
+ {key:'quickSuppliers',label:'Quick Suppliers',elementId:'overviewQuickSuppliersPanel'},
+ {key:'todayActivity',label:"Today's Activity",elementId:'overviewSectionActivity'},
+ {key:'quickActions',label:'Quick Actions',elementId:'overviewSectionQuickActions'},
+ {key:'recentExpenses',label:'Recent Expenses',elementId:'overviewSectionRecentExpenses'},
+ {key:'todayQuests',label:"Today's Quests",elementId:'overviewSectionTodayQuests'}
+];
+function dashboardLayoutStorageKey(){
+ const userId=String(cloudUser?.id||'').trim();
+ return 'dayquest_dashboard_layout_v1'+(userId?':'+userId:':local');
+}
+function dashboardLayoutDefaults(){
+ return Object.fromEntries(DASHBOARD_LAYOUT_SECTIONS.map(section=>[section.key,true]));
+}
+function dashboardLayoutVisibility(){
+ const defaults=dashboardLayoutDefaults();
+ try{
+  const saved=JSON.parse(localStorage.getItem(dashboardLayoutStorageKey())||'null');
+  if(saved&&typeof saved==='object')return Object.fromEntries(DASHBOARD_LAYOUT_SECTIONS.map(section=>[section.key,saved[section.key]!==false]));
+ }catch(error){console.warn('Could not read Dashboard Layout preferences:',error)}
+ return defaults;
+}
+function applyDashboardSectionVisibility(prefs=dashboardLayoutVisibility()){
+ DASHBOARD_LAYOUT_SECTIONS.forEach(section=>{
+  const node=$(section.elementId);if(!node)return;
+  const visible=prefs[section.key]!==false;
+  node.hidden=!visible;
+  node.setAttribute('aria-hidden',String(!visible));
+ });
+}
+function renderDashboardLayoutSettings(prefs=dashboardLayoutVisibility()){
+ const host=$('dashboardLayoutSettingsList');if(!host)return;
+ host.innerHTML=DASHBOARD_LAYOUT_SECTIONS.map(section=>{
+  const visible=prefs[section.key]!==false;
+  return `<label class="settings-toggle-row dashboard-layout-toggle">
+   <input type="checkbox" data-dashboard-section-toggle="${section.key}" ${visible?'checked':''}>
+   <span>${esc(section.label)}</span><strong class="dashboard-layout-state" data-dashboard-state="${visible?'on':'off'}">${visible?'ON':'OFF'}</strong>
+  </label>`;
+ }).join('');
+}
+function saveDashboardLayoutVisibility(prefs){
+ const normalized=Object.fromEntries(DASHBOARD_LAYOUT_SECTIONS.map(section=>[section.key,prefs?.[section.key]!==false]));
+ try{localStorage.setItem(dashboardLayoutStorageKey(),JSON.stringify(normalized))}
+ catch(error){console.warn('Could not save Dashboard Layout preferences:',error)}
+ applyDashboardSectionVisibility(normalized);
+ renderDashboardLayoutSettings(normalized);
+}
+function setupDashboardLayoutSettings(){
+ const host=$('dashboardLayoutSettingsList');if(!host||host.dataset.dashboardLayoutBound==='true')return;
+ host.dataset.dashboardLayoutBound='true';
+ host.addEventListener('change',event=>{
+  const input=event.target.closest('[data-dashboard-section-toggle]');
+  if(!input||!host.contains(input))return;
+  const prefs=dashboardLayoutVisibility();
+  prefs[input.dataset.dashboardSectionToggle]=input.checked;
+  saveDashboardLayoutVisibility(prefs);
+ });
+ $('dashboardLayoutShowAll')?.addEventListener('click',()=>saveDashboardLayoutVisibility(dashboardLayoutDefaults()));
+ $('dashboardLayoutReset')?.addEventListener('click',()=>saveDashboardLayoutVisibility(dashboardLayoutDefaults()));
+}
 function setupOverviewSectionReordering(){
  const home=$('home');if(!home||home.dataset.overviewSortBound==='true')return;
  home.dataset.overviewSortBound='true';
@@ -1143,7 +1206,7 @@ function setTab(t,options={}){
    activateReportSection('members');
   }
  }
- if(t==='settings'){renderPurchaseCategorySettings();renderMasterLists();renderProductCatalogSettings();renderMealPersonDates();renderNotificationSettings();$('quickButtonColorInput').value=db.settings.quickButtonColor||'#ee7d2f';$('quickButtonColorValue').textContent=(db.settings.quickButtonColor||'#ee7d2f').toUpperCase();if($('quickButtonVibration'))$('quickButtonVibration').checked=db.settings.quickButtonVibration!==false;if($('overviewSortingEnabled'))$('overviewSortingEnabled').checked=db.settings.overviewSortingEnabled!==false;$('requireSupplierForDuePurchase').checked=db.settings.requireSupplierForDuePurchase!==false;$('allowPurchaseBillEdits').checked=db.settings.allowPurchaseBillEdits!==false;$('bankCreditOption').checked=db.settings.bankCreditOption===true;fillQuickActionOptions($('quickActionIncomeType')?.value||'', $('quickActionIncomeBy')?.value||'');renderQuickMemberOptions(quickSelectedMembers());updateQuickActionTypeFields();renderQuickActionManager();}
+ if(t==='settings'){renderPurchaseCategorySettings();renderMasterLists();renderProductCatalogSettings();renderMealPersonDates();renderNotificationSettings();renderDashboardLayoutSettings();$('quickButtonColorInput').value=db.settings.quickButtonColor||'#ee7d2f';$('quickButtonColorValue').textContent=(db.settings.quickButtonColor||'#ee7d2f').toUpperCase();if($('quickButtonVibration'))$('quickButtonVibration').checked=db.settings.quickButtonVibration!==false;if($('overviewSortingEnabled'))$('overviewSortingEnabled').checked=db.settings.overviewSortingEnabled!==false;$('requireSupplierForDuePurchase').checked=db.settings.requireSupplierForDuePurchase!==false;$('allowPurchaseBillEdits').checked=db.settings.allowPurchaseBillEdits!==false;$('bankCreditOption').checked=db.settings.bankCreditOption===true;fillQuickActionOptions($('quickActionIncomeType')?.value||'', $('quickActionIncomeBy')?.value||'');renderQuickMemberOptions(quickSelectedMembers());updateQuickActionTypeFields();renderQuickActionManager();}
  if(t==='payExpenseDue')renderExpenseDueList();
  if(t==='loans'){if(!$('loanDate').value)$('loanDate').value=today();renderLoans();}
  if(t==='quickExpenses'){renderQuickMemberOptions(quickSelectedMembers());fillQuickActionOptions($('quickActionIncomeType')?.value||'', $('quickActionIncomeBy')?.value||'');renderQuickActions();}
@@ -1171,7 +1234,7 @@ function setTab(t,options={}){
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 $('backButton').onclick=goBackToPreviousPage;
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>setTab(b.dataset.go));
-setupSideMenuSectionToggles();setupSideMenuReordering();applySideMenuOrder();setupOverviewSectionReordering();applyOverviewSectionOrder();setupOverviewButtonSorting();
+setupSideMenuSectionToggles();setupSideMenuReordering();applySideMenuOrder();setupOverviewSectionReordering();setupDashboardLayoutSettings();applyOverviewSectionOrder();setupOverviewButtonSorting();
 $('menuToggle').onclick=()=>{
  if(window.innerWidth>=760){
   const hidden=$('appLayout').classList.toggle('sidebar-collapsed');
@@ -5382,7 +5445,7 @@ function render(){
  let filtered=db.expenses.filter(x=>( $('expenseFilter').value==='all'||x.category===$('expenseFilter').value)&&(`${x.note} ${x.category}`).toLowerCase().includes($('expenseSearch').value.toLowerCase())).sort((a,b)=>b.date.localeCompare(a.date));
  $('expenseList').innerHTML=expenseHTML(filtered,true);$('questList').innerHTML=questTileHTML(dayQuestsForNow(questDate));if($('questSetupList'))$('questSetupList').innerHTML=questHTML(dayQuests(questDate),true);renderQuickActions();renderQuickSuppliers();renderQuickActionManager();renderSupplierAccounts();renderInventory();renderProductionList();renderExpenseDueList();renderGuestReport();
  $('questSummary').textContent=`${done}/${qToday.length} completed`;$('incomeCount').textContent=`${db.incomes.filter(x=>!x.salesMemo).length} entries`;if($('salesPageCount'))$('salesPageCount').textContent=`${db.incomes.filter(x=>x.salesMemo).length} memos`;
- const incomeFilter=$('incomeDateFilter').value,incomeHead=$('incomeHeadFilter').value,incomePerson=$('incomePersonFilter').value;const incomes=[...db.incomes].filter(x=>!x.salesMemo&&(!incomeFilter||x.date===incomeFilter)&&(incomeHead==='all'||(x.source||'Other')===incomeHead)&&(incomePerson==='all'||(x.incomeBy||'Unassigned')===incomePerson)).sort((a,b)=>b.date.localeCompare(a.date));$('incomeList').innerHTML=incomeHTML(incomes,true);renderSalesMemoList();
+ const incomeFilter=$('incomeDateFilter').value,incomeHead=$('incomeHeadFilter').value,incomePerson=$('incomePersonFilter').value;const incomes=[...db.incomes].filter(x=>!x.salesMemo&&(!incomeFilter||x.date===incomeFilter)&&(incomeHead==='all'||(x.source||'Other')===incomeHead)&&(incomePerson==='all'||(x.incomeBy||'Unassigned')===incomePerson)).sort((a,b)=>b.date.localeCompare(a.date));$('incomeList').innerHTML=incomeHTML(incomes,true);renderSalesMemoList();applyDashboardSectionVisibility();
 }
 async function bazarDeleteList(id){
  const list=db.bazarLists.find(item=>item.id===id);if(!list)return;
