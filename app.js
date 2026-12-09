@@ -2244,19 +2244,20 @@ function restorePurchaseDraft(){
  }catch(error){console.warn('DayQuest could not restore the purchase draft:',error);return false}
  finally{purchaseDraftRestoreInProgress=false}
 }
-function resetPurchaseForm(){editingPurchaseBillId=null;purchaseBillOriginalDate='';if($('purchaseEditHint'))$('purchaseEditHint').hidden=true;if($('purchaseBazarSourceHint'))$('purchaseBazarSourceHint').hidden=true;$('purchaseBillForm').reset();$('purchaseAmountMode').value='rate';$('purchaseDate').value=today();$('purchaseBillNo').value='';updatePurchaseBillNo();$('purchaseCashPaid').value=0;$('purchaseBankPaid').value=0;if($('purchaseTransitCost'))$('purchaseTransitCost').value=0;if($('purchaseTransitPaidFrom'))$('purchaseTransitPaidFrom').value='Cash';if($('purchaseDiscount'))$('purchaseDiscount').value=0;$('purchaseBillSubmit').textContent='Save purchase bill';$('cancelPurchaseEdit').hidden=true;if($('purchaseBazarList')){$('purchaseBazarList').disabled=false;$('purchaseBazarList').dataset.loadedListId='';$('purchaseBazarList').value=''}if($('bazarPurchasePicker'))$('bazarPurchasePicker').hidden=true;purchaseLines=[defaultPurchaseLine()];renderPurchaseLines();fillChoices()}
+function resetPurchaseForm(){editingPurchaseBillId=null;purchaseBillOriginalDate='';if($('purchaseEditHint'))$('purchaseEditHint').hidden=true;if($('purchaseBazarSourceHint'))$('purchaseBazarSourceHint').hidden=true;$('purchaseBillForm').reset();$('purchaseAmountMode').value='rate';$('purchaseDate').value=today();$('purchaseBillNo').value='';updatePurchaseBillNo();$('purchaseCashPaid').value=0;$('purchaseBankPaid').value=0;if($('purchaseTransitCost'))$('purchaseTransitCost').value=0;if($('purchaseTransitPaidFrom'))$('purchaseTransitPaidFrom').value='Cash';if($('purchaseDiscount'))$('purchaseDiscount').value=0;$('purchaseBillSubmit').textContent='Save purchase bill';$('cancelPurchaseEdit').hidden=true;if($('purchaseBazarList')){$('purchaseBazarList').disabled=false;$('purchaseBazarList').dataset.loadedListId='';$('purchaseBazarList').value=''}if($('purchaseBazarDropdownToggle')){$('purchaseBazarDropdownToggle').disabled=false;$('purchaseBazarDropdownToggle').setAttribute('aria-expanded','false')}if($('purchaseBazarListMenu'))$('purchaseBazarListMenu').hidden=true;if($('bazarPurchasePicker'))$('bazarPurchasePicker').hidden=true;purchaseLines=[defaultPurchaseLine()];renderPurchaseLines();fillChoices()}
 function purchaseFormNotice(message){
  if(editingPurchaseBillId&&$('purchaseEditHint')){$('purchaseEditHint').textContent=message;$('purchaseEditHint').hidden=false;return}
  alert(message);
 }
 function refreshPurchaseBazarListChoices(preferredId){
- const select=$('purchaseBazarList');if(!select)return;
+ const select=$('purchaseBazarList'),options=$('purchaseBazarListOptions');if(!select||!options)return;
  const selected=preferredId!==undefined?String(preferredId||''):String(select.value||'');
  const lists=sortBazarListsByProgress(db.bazarLists.filter(list=>bazarPendingItems(list).length||String(list.id)===selected));
- select.innerHTML='<option value="">Bazar List</option>'+lists.map(list=>{
+ select.innerHTML='<option value="">Bazar List</option>'+lists.map(list=>'<option value="'+esc(list.id)+'">'+esc(list.name||'Bazar List')+'</option>').join('');
+ options.innerHTML=lists.length?lists.map(list=>{
   const progress=bazarListProgress(list),status=progress.statusRank===0?progress.pending.length+' pending':progress.statusLabel;
-  return '<option value="'+esc(list.id)+'">'+esc(list.name||'Bazar List')+' · '+esc(status)+'</option>';
- }).join('');
+  return '<button type="button" class="purchase-bazar-list-option" data-purchase-bazar-list="'+esc(list.id)+'"><strong>'+esc(list.name||'Bazar List')+'</strong><small>'+esc(status)+'</small></button>';
+ }).join(''):'<div class="purchase-bazar-list-empty">No pending Bazar Lists.</div>';
  select.value=lists.some(list=>String(list.id)===selected)?selected:'';
 }
 function purchaseFormHasEntries(){
@@ -2351,10 +2352,27 @@ async function addSelectedBazarProductsToPurchase(){
   // Manual purchase is the implicit default: reset the Bazar List selector after importing
   // lines, while retaining each imported line's list/item IDs for purchase-progress updates.
   $('bazarPurchasePicker').hidden=true;
+  $('purchaseBazarListMenu').hidden=true;
+  $('purchaseBazarDropdownToggle').setAttribute('aria-expanded','false');
   $('purchaseBazarList').value='';
   $('purchaseBazarList').dataset.loadedListId='';
  }
 }
+$('purchaseBazarDropdownToggle').addEventListener('click',()=>{
+ const menu=$('purchaseBazarListMenu'),button=$('purchaseBazarDropdownToggle'),opening=menu.hidden;
+ if(opening)refreshPurchaseBazarListChoices();
+ menu.hidden=!opening;button.setAttribute('aria-expanded',String(opening));
+});
+$('purchaseBazarListOptions').addEventListener('click',async event=>{
+ const option=event.target.closest('[data-purchase-bazar-list]');if(!option)return;
+ const selected=String(option.dataset.purchaseBazarList||''),select=$('purchaseBazarList');
+ select.value=selected;
+ await handlePurchaseBazarListChange();
+ if(String(select.value||'')===selected){
+  $('purchaseBazarListMenu').hidden=true;
+  $('purchaseBazarDropdownToggle').setAttribute('aria-expanded','false');
+ }
+});
 $('purchaseBazarList').addEventListener('change',handlePurchaseBazarListChange);
 $('bazarPurchasePickerItems').addEventListener('change',updateBazarPurchasePickerSelection);
 $('bazarPurchaseSelectAll').addEventListener('change',()=>{
@@ -3171,7 +3189,7 @@ function editPurchaseBill(id){
  editingPurchaseBillId=id;purchaseBillOriginalDate=String(b.date||'');ensureOption($('purchaseSupplier'),b.supplier);$('purchaseSupplier').value=b.supplier;
  fillChoices();
  refreshPurchaseBazarListChoices(b.bazarListId||'');
- if($('purchaseBazarList')){$('purchaseBazarList').value=b.bazarListId||'';$('purchaseBazarList').dataset.loadedListId=b.bazarListId||'';$('purchaseBazarList').disabled=true}if($('bazarPurchasePicker'))$('bazarPurchasePicker').hidden=true
+ if($('purchaseBazarList')){$('purchaseBazarList').value=b.bazarListId||'';$('purchaseBazarList').dataset.loadedListId=b.bazarListId||'';$('purchaseBazarList').disabled=true}if($('purchaseBazarDropdownToggle')){$('purchaseBazarDropdownToggle').disabled=true;$('purchaseBazarDropdownToggle').setAttribute('aria-expanded','false')}if($('purchaseBazarListMenu'))$('purchaseBazarListMenu').hidden=true;if($('bazarPurchasePicker'))$('bazarPurchasePicker').hidden=true
  if($('purchaseBazarSourceHint')){$('purchaseBazarSourceHint').hidden=!b.bazarListId;if(b.bazarListId){const source=db.bazarLists.find(list=>String(list.id)===String(b.bazarListId));$('purchaseBazarSourceHint').textContent='This bill is linked to '+(source?.name||'a Bazar List')+'. Its purchased quantity is recalculated when you update the bill.'}}
  $('purchaseBillNo').value=b.billNo||'';$('purchaseAmountMode').value='rate';$('purchaseDate').value=b.date||today();if($('purchaseGeneralBudget'))$('purchaseGeneralBudget').value=b.generalBudgetId||'';$('purchaseCashPaid').value=Number(b.cashPaid||0);$('purchaseBankPaid').value=Number(b.bankPaid||0);$('purchaseTransitCost').value=Number(b.transitCost||0);$('purchaseTransitPaidFrom').value=b.transitPaidFrom==='Bank'?'Bank':'Cash';$('purchaseDiscount').value=Number(b.discount||0);$('purchaseNote').value=b.note||'';
  purchaseLines=(b.lines||[]).map(l=>({lineId:l.id||null,product:l.product||'',category:l.category||b.category||db.purchaseCategories[0]||'Staples',productType:l.productType||'Other',spec:l.spec||'',quantity:Number(l.quantity||0),unit:l.unit||'pcs',rate:Number(l.rate||0),amount:Number(l.amount??(Number(l.quantity||0)*Number(l.rate||0))),amountMode:'rate',calcError:'',amountPending:false,costType:l.costType||'unassigned',costMember:l.costMember||'',costMembers:assignedMembers(l),bazarListId:l.bazarListId||b.bazarListId||'',bazarItemId:l.bazarItemId||''}));
