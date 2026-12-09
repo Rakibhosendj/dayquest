@@ -109,7 +109,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261208-unified-product-catalog-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261209-dashboard-layout-v1'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -267,7 +267,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261208-unified-product-catalog-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-dashboard-layout-v1'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -681,10 +681,38 @@ test("General Budgets can link regular expenses, purchase bills and Bazar checko
   assert.match(app, /generalBudgetId:list\.generalBudgetId\|\|''/);
   assert.match(app, /function generalBudgetActual\(plan\)/);
 });
+test("Dashboard Layout can independently hide and show all eight existing Dashboard sections", () => {
+  const sections = [
+    ["quickExpenses", "overviewSectionQuickExpenses"],
+    ["accountTotals", "overviewSectionAccountTotals"],
+    ["incomeTotals", "overviewSectionIncomeTotals"],
+    ["quickSuppliers", "overviewQuickSuppliersPanel"],
+    ["todayActivity", "overviewSectionActivity"],
+    ["quickActions", "overviewSectionQuickActions"],
+    ["recentExpenses", "overviewSectionRecentExpenses"],
+    ["todayQuests", "overviewSectionTodayQuests"],
+  ];
+  assert.match(html, /id="dashboardLayoutSettingsList"/);
+  assert.match(html, /id="dashboardLayoutShowAll"/);
+  assert.match(html, /id="dashboardLayoutReset"/);
+  for (const [key, elementId] of sections) {
+    assert.match(app, new RegExp("key:'" + key + "'"));
+    assert.match(app, new RegExp("elementId:'" + elementId + "'"));
+    assert.match(html, new RegExp('id="' + elementId + '"'));
+  }
+  assert.match(app, /function dashboardLayoutStorageKey\(\)[\s\S]*?cloudUser\?\.id/);
+  assert.match(app, /localStorage\.setItem\(dashboardLayoutStorageKey\(\),JSON\.stringify\(normalized\)\)/);
+  assert.match(app, /node\.hidden=!visible/);
+  assert.match(app, /renderDashboardLayoutSettings\(\);/);
+  assert.match(app, /renderSalesMemoList\(\);applyDashboardSectionVisibility\(\);/);
+  assert.match(css, /\.dashboard-layout-settings-list\{display:grid/);
+  assert.match(css, /\.dashboard-layout-toggle\{min-height:44px/);
+  assert.match(html, /Choose which sections appear on this device's Dashboard/);
+});
 test("Budget Hub assets and service worker cache versions match", () => {
   const cssAsset=html.match(/style\.css\?v=([^"']+)/)?.[1];
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261208-unified-product-catalog-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-dashboard-layout-v1'\)/);
 });
