@@ -704,7 +704,7 @@ test("Meals assigns each guest to one member and counts a guest only once", () =
   assert.match(app, /Host Member<select data-meal-assign-guest=/);
   assert.match(app, /Host member <select data-report-meal-assign-guest=/);
   assert.match(html, /Member &amp; Guest Meal Dates/);
-  assert.match(html, /data-meal-person-start/);
+  assert.match(app, /data-meal-person-start/);
   assert.match(css, /meal-guest-host-field select/);
   const hostSource=app.match(/function mealGuestAssignedHost\(guest\)\{[\s\S]*?\n\}/)?.[0];
   assert.ok(hostSource);
