@@ -1291,8 +1291,20 @@ function fillChoices(){
  refreshPurchaseBazarListChoices();
 
 }
-function calcTotal(){let v=(Number($('quantity').value)||0)*(Number($('rate').value)||0);$('calculatedTotal').textContent=money(v)}
+function calcTotal(){
+ const quantity=Number($('quantity').value)||0,rate=Number($('rate').value)||0;
+ const total=Number((Math.max(0,quantity)*Math.max(0,rate)).toFixed(2));
+ const amountField=$('expenseAmount');
+ if(amountField&&document.activeElement!==amountField)amountField.value=total>0?total.toFixed(2):'';
+ if($('calculatedTotal'))$('calculatedTotal').textContent=money(total);
+}
 $('quantity').oninput=calcTotal;$('rate').oninput=calcTotal;
+$('expenseAmount').oninput=()=>{
+ const amount=Number($('expenseAmount').value),quantity=Number($('quantity').value)||0;
+ if(Number.isFinite(amount)&&amount>=0&&quantity>0)$('rate').value=String(amount/quantity);
+ const total=Number((Math.max(0,quantity)*(Number($('rate').value)||0)).toFixed(2));
+ if($('calculatedTotal'))$('calculatedTotal').textContent=money(total);
+};
 function updateExpenseDueFields(){let show=$('paymentType').value==='Due',owed=$('dueDirection').value==='owed_to_me';$('dueFields').hidden=!show;$('duePerson').required=show;$('expenseDueDate').disabled=!show;$('duePaidFromField').hidden=!(show&&owed)}
 $('paymentType').onchange=updateExpenseDueFields;$('dueDirection').onchange=updateExpenseDueFields;
 function syncIncomePaymentChecks(){
@@ -3280,7 +3292,7 @@ $('cancelPurchaseEdit').onclick=resetPurchaseForm;
 async function deletePurchaseBill(id){const b=db.purchaseBills.find(x=>x.id===id);if(!b)return;if(db.supplierPayments.some(p=>p.supplier===b.supplier)){alert('This supplier has payment history. Keep the bill to preserve the supplier ledger.');return}if(db.consumptions.some(c=>c.billId===id)){alert('This bill has stock usage records. It cannot be deleted because that would break the inventory history.');return}if(await window.dayQuestConfirm('Delete this purchase bill?')){db.purchaseBills=db.purchaseBills.filter(x=>x.id!==id);if(b.bazarListId)syncBazarListPurchaseProgress(b.bazarListId);save()}}
 
 function resetExpenseForm(){
- editingExpenseId=null;$('expenseForm').reset();$('expenseDate').value=today();$('expenseDueDate').value='';$('expenseDueDate').disabled=true;$('quantity').value=1;
+ editingExpenseId=null;$('expenseForm').reset();$('expenseDate').value=today();$('expenseDueDate').value='';$('expenseDueDate').disabled=true;$('quantity').value=1;$('rate').value='0';$('expenseAmount').value='';$('paymentType').value='Cash';$('expenseMoreDetails').open=false;
  $('dueFields').hidden=true;$('duePaidFromField').hidden=true;$('duePerson').required=false;$('expenseFormTitle').textContent='Add expense';
  $('expenseSubmitBtn').textContent='Save expense';$('cancelExpenseEdit').hidden=true;$('expenseEditHint').hidden=true;
  fillChoices();renderExpenseMemberOptions([]);calcTotal();
@@ -3299,31 +3311,53 @@ function editExpense(id){
  fillChoices();
  renderExpenseMemberOptions(assignedMembers(x));
  ensureOption($('category'),x.category||'Other');
+ ensureOption($('unitName'),x.unit||'times');
  $('expenseName').value=x.name||db.expenseNames[0];$('paymentType').value=x.paymentType||'Cash';if($('expenseGeneralBudget'))$('expenseGeneralBudget').value=x.generalBudgetId||'';
  $('dueDirection').value=x.dueDirection||'i_owe';$('duePerson').value=x.duePerson||'';$('expenseDueDate').value=x.dueDate||'';$('duePaidFrom').value=x.duePaidFrom||'Cash';
  updateExpenseDueFields();
  const quantity=Number(x.quantity)>0?Number(x.quantity):1;
- $('quantity').value=quantity;$('unitName').value=x.unit||db.units[0];
+ $('quantity').value=quantity;$('unitName').value=x.unit||'times';
  $('rate').value=x.rate!=null?Number(x.rate):(Number(x.amount||0)/quantity);
+ $('expenseAmount').value=Number(x.amount??(quantity*Number($('rate').value||0))).toFixed(2);
+ $('expenseMoreDetails').open=true;
  $('category').value=x.category||'Other';$('expenseDate').value=x.date||today();$('note').value=x.note||'';
  $('expenseFormTitle').textContent='Edit expense';$('expenseSubmitBtn').textContent='Update expense';
  $('cancelExpenseEdit').hidden=false;$('expenseEditHint').hidden=false;calcTotal();
  $('expenseForm').scrollIntoView({behavior:'smooth',block:'start'});
 }
 $('cancelExpenseEdit').onclick=resetExpenseForm;
-$('expenseForm').onsubmit=e=>{e.preventDefault();let quantity=Number($('quantity').value),rate=Number($('rate').value),name=$('expenseName').value,unit=$('unitName').value,paymentType=$('paymentType').value;
- if(!(quantity>0)||!(rate>=0)||!Number.isFinite(quantity)||!Number.isFinite(rate)){alert('Enter a valid quantity and rate.');return}
+$('expenseForm').onsubmit=e=>{
+ e.preventDefault();
+ let quantity=$('expenseMoreDetails').open?Number($('quantity').value):1;
+ let amount=Number($('expenseAmount').value);
+ let rate=$('expenseMoreDetails').open?Number($('rate').value):amount;
+ let unit=$('expenseMoreDetails').open?$('unitName').value:'times';
+ const name=$('expenseName').value,paymentType=$('paymentType').value;
+ if(!$('expenseMoreDetails').open){$('quantity').value=1;$('rate').value=amount}
+ else amount=Number((quantity*rate).toFixed(2));
+ if(!(quantity>0)||!(rate>=0)||!(amount>0)||!Number.isFinite(quantity)||!Number.isFinite(rate)||!Number.isFinite(amount)){
+  alert('Enter a valid amount.');$('expenseAmount').focus();return;
+ }
  if(paymentType==='Due'&&!$('duePerson').value.trim()){alert('Enter the person name for this due.');$('duePerson').focus();return}
  const existingExpense=editingExpenseId?db.expenses.find(item=>item.id===editingExpenseId):null;
  const outgoingMethod=paymentType==='Due'?($('dueDirection').value==='owed_to_me'?$('duePaidFrom').value:''):paymentType;
  const previousOutgoingMethod=existingExpense?(existingExpense.paymentType==='Due'?(existingExpense.dueDirection==='owed_to_me'?existingExpense.duePaidFrom:''):existingExpense.paymentType):'';
- const balanceError=outgoingMethod?paymentBalanceError(outgoingMethod,quantity*rate,previousOutgoingMethod===outgoingMethod?Number(existingExpense?.amount||0):0):'';
+ const balanceError=outgoingMethod?paymentBalanceError(outgoingMethod,amount,previousOutgoingMethod===outgoingMethod?Number(existingExpense?.amount||0):0):'';
  if(balanceError){alert(balanceError);return}
  const costMembers=selectedExpenseMembers();
- const values={amount:quantity*rate,name,quantity,unit,rate,paymentType,generalBudgetId:$('expenseGeneralBudget')?.value||'',costType:costMembers.length?'members':'unassigned',costMember:costMembers.length===1?costMembers[0]:'',costMembers,dueDirection:paymentType==='Due'?$('dueDirection').value:null,duePerson:paymentType==='Due'?$('duePerson').value.trim():null,dueDate:paymentType==='Due'?$('expenseDueDate').value||null:null,duePaidFrom:paymentType==='Due'&&$('dueDirection').value==='owed_to_me'?$('duePaidFrom').value:null,category:$('category').value,date:$('expenseDate').value,note:$('note').value.trim()};
- if(editingExpenseId){const existing=db.expenses.find(x=>x.id===editingExpenseId);if(existing){const settled=expenseSettledAmount(existing);if(settled>0&&(paymentType!=='Due'||quantity*rate<settled||$('dueDirection').value!==existing.dueDirection)){alert('This due already has payments or collections. Keep the Due type and direction, and set the amount to at least the amount already settled.');return}Object.assign(existing,values)}}
- else db.expenses.unshift({id:crypto.randomUUID(),...values});
- resetExpenseForm();save()};
+ const values={amount,name,quantity,unit,rate,paymentType,generalBudgetId:$('expenseGeneralBudget')?.value||'',costType:costMembers.length?'members':'unassigned',costMember:costMembers.length===1?costMembers[0]:'',costMembers,dueDirection:paymentType==='Due'?$('dueDirection').value:null,duePerson:paymentType==='Due'?$('duePerson').value.trim():null,dueDate:paymentType==='Due'?$('expenseDueDate').value||null:null,duePaidFrom:paymentType==='Due'&&$('dueDirection').value==='owed_to_me'?$('duePaidFrom').value:null,category:$('category').value,date:$('expenseDate').value,note:$('note').value.trim()};
+ if(editingExpenseId){
+  const existing=db.expenses.find(x=>x.id===editingExpenseId);
+  if(existing){
+   const settled=expenseSettledAmount(existing);
+   if(settled>0&&(paymentType!=='Due'||amount<settled||$('dueDirection').value!==existing.dueDirection)){
+    alert('This due already has payments or collections. Keep the Due type and direction, and set the amount to at least the amount already settled.');return;
+   }
+   Object.assign(existing,values);
+  }
+ }else db.expenses.unshift({id:crypto.randomUUID(),...values});
+ resetExpenseForm();save();
+};
 function quickSelectedMembers(){return [...($('quickActionMembers')?.querySelectorAll('input[type=checkbox]:checked')||[])].map(input=>input.value)}
 function renderQuickMemberOptions(selectedNames=[]){
  const list=$('quickActionMembers');if(!list)return;
@@ -6226,7 +6260,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261209-meals-correction-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261209-expense-instant-entry-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
