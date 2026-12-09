@@ -782,10 +782,11 @@ test("Menu Layout defaults to the requested groups and pages and supports indepe
   assert.match(app, /const SIDE_MENU_DEFAULT_ORDER=\['overview','transactions','setup','operations','reports','accounts','family'\]/);
   assert.match(app, /const MENU_LAYOUT_SECTIONS=\[/);
   assert.match(app, /function menuLayoutDefaults\(\)/);
-  assert.match(app, /groups:\{overview:true,transactions:true,setup:true,operations:true,reports:true,accounts:false,family:false\}/);
+  assert.match(app, /const groups=\{overview:true,transactions:true,setup:true,operations:true,reports:true,accounts:false,family:false\}/);
   assert.match(app, /'transactions-purchase','transactions-quick-expenses','operations-production'/);
   assert.match(app, /'reports-members','reports-production','reports-cost','reports-income','reports-sales','reports-creditors','reports-debitors','reports-assets','reports-purchase'/);
-  assert.match(app, /items\['reports-all'\]/);
+  assert.match(app, /const items=Object\.fromEntries\(MENU_LAYOUT_SECTIONS\.flatMap/);
+  assert.ok(!app.includes("'reports-all'].forEach"));
   assert.match(app, /function applyMenuLayoutVisibility\(/);
   assert.match(app, /function renderMenuLayoutSettings\(/);
   assert.match(app, /function saveMenuLayoutVisibility\(/);
