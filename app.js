@@ -2244,7 +2244,15 @@ function restorePurchaseDraft(){
  }catch(error){console.warn('DayQuest could not restore the purchase draft:',error);return false}
  finally{purchaseDraftRestoreInProgress=false}
 }
-function resetPurchaseForm(){editingPurchaseBillId=null;purchaseBillOriginalDate='';if($('purchaseEditHint'))$('purchaseEditHint').hidden=true;if($('purchaseBazarSourceHint'))$('purchaseBazarSourceHint').hidden=true;$('purchaseBillForm').reset();$('purchaseAmountMode').value='rate';$('purchaseDate').value=today();$('purchaseBillNo').value='';updatePurchaseBillNo();$('purchaseCashPaid').value=0;$('purchaseBankPaid').value=0;if($('purchaseTransitCost'))$('purchaseTransitCost').value=0;if($('purchaseTransitPaidFrom'))$('purchaseTransitPaidFrom').value='Cash';if($('purchaseDiscount'))$('purchaseDiscount').value=0;$('purchaseBillSubmit').textContent='Save purchase bill';$('cancelPurchaseEdit').hidden=true;if($('purchaseBazarList')){$('purchaseBazarList').disabled=false;$('purchaseBazarList').dataset.loadedListId='';$('purchaseBazarList').value=''}if($('purchaseBazarDropdownToggle')){$('purchaseBazarDropdownToggle').disabled=false;$('purchaseBazarDropdownToggle').setAttribute('aria-expanded','false')}if($('purchaseBazarListMenu'))$('purchaseBazarListMenu').hidden=true;if($('bazarPurchasePicker'))$('bazarPurchasePicker').hidden=true;purchaseLines=[defaultPurchaseLine()];renderPurchaseLines();fillChoices()}
+function setPurchaseBazarDropdownOpen(open){
+ const button=$('purchaseBazarDropdownToggle'),menu=$('purchaseBazarListMenu');
+ if(!button||!menu)return;
+ const expanded=!!open&&!button.disabled;
+ menu.hidden=!expanded;
+ if(expanded)menu.removeAttribute('hidden');else menu.setAttribute('hidden','');
+ button.setAttribute('aria-expanded',String(expanded));
+}
+function resetPurchaseForm(){editingPurchaseBillId=null;purchaseBillOriginalDate='';if($('purchaseEditHint'))$('purchaseEditHint').hidden=true;if($('purchaseBazarSourceHint'))$('purchaseBazarSourceHint').hidden=true;$('purchaseBillForm').reset();$('purchaseAmountMode').value='rate';$('purchaseDate').value=today();$('purchaseBillNo').value='';updatePurchaseBillNo();$('purchaseCashPaid').value=0;$('purchaseBankPaid').value=0;if($('purchaseTransitCost'))$('purchaseTransitCost').value=0;if($('purchaseTransitPaidFrom'))$('purchaseTransitPaidFrom').value='Cash';if($('purchaseDiscount'))$('purchaseDiscount').value=0;$('purchaseBillSubmit').textContent='Save purchase bill';$('cancelPurchaseEdit').hidden=true;if($('purchaseBazarList')){$('purchaseBazarList').disabled=false;$('purchaseBazarList').dataset.loadedListId='';$('purchaseBazarList').value=''}if($('purchaseBazarDropdownToggle'))$('purchaseBazarDropdownToggle').disabled=false;setPurchaseBazarDropdownOpen(false);if($('bazarPurchasePicker'))$('bazarPurchasePicker').hidden=true;purchaseLines=[defaultPurchaseLine()];renderPurchaseLines();fillChoices()}
 function purchaseFormNotice(message){
  if(editingPurchaseBillId&&$('purchaseEditHint')){$('purchaseEditHint').textContent=message;$('purchaseEditHint').hidden=false;return}
  alert(message);
@@ -2320,8 +2328,7 @@ function loadPurchaseLinesFromBazarList(listId){
 async function startBazarPurchase(){
  setTab('purchaseBills');resetPurchaseForm();refreshPurchaseBazarListChoices();
  // Keep the product checklist closed until the user chooses a saved list in Purchase Form.
- $('purchaseBazarListMenu').hidden=true;
- $('purchaseBazarDropdownToggle').setAttribute('aria-expanded','false');
+ setPurchaseBazarDropdownOpen(false);
  $('bazarPurchasePicker').hidden=true;
  $('purchaseBillForm').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -2353,16 +2360,26 @@ async function addSelectedBazarProductsToPurchase(){
   // Manual purchase is the implicit default: reset the Bazar List selector after importing
   // lines, while retaining each imported line's list/item IDs for purchase-progress updates.
   $('bazarPurchasePicker').hidden=true;
-  $('purchaseBazarListMenu').hidden=true;
-  $('purchaseBazarDropdownToggle').setAttribute('aria-expanded','false');
+  setPurchaseBazarDropdownOpen(false);
   $('purchaseBazarList').value='';
   $('purchaseBazarList').dataset.loadedListId='';
  }
 }
 $('purchaseBazarDropdownToggle').addEventListener('click',()=>{
- const menu=$('purchaseBazarListMenu'),button=$('purchaseBazarDropdownToggle'),opening=menu.hidden;
+ const button=$('purchaseBazarDropdownToggle'),opening=button.getAttribute('aria-expanded')!=='true';
  if(opening)refreshPurchaseBazarListChoices();
- menu.hidden=!opening;button.setAttribute('aria-expanded',String(opening));
+ setPurchaseBazarDropdownOpen(opening);
+});
+document.addEventListener('pointerdown',event=>{
+ const dropdown=$('purchaseBazarDropdownToggle')?.closest('.purchase-bazar-dropdown');
+ if(dropdown&&!dropdown.contains(event.target))setPurchaseBazarDropdownOpen(false);
+});
+document.addEventListener('keydown',event=>{
+ const button=$('purchaseBazarDropdownToggle');
+ if(event.key!=='Escape'||button?.getAttribute('aria-expanded')!=='true')return;
+ event.preventDefault();
+ setPurchaseBazarDropdownOpen(false);
+ button.focus({preventScroll:true});
 });
 $('purchaseBazarListOptions').addEventListener('click',async event=>{
  const option=event.target.closest('[data-purchase-bazar-list]');if(!option)return;
@@ -2370,8 +2387,7 @@ $('purchaseBazarListOptions').addEventListener('click',async event=>{
  select.value=selected;
  await handlePurchaseBazarListChange();
  if(String(select.value||'')===selected){
-  $('purchaseBazarListMenu').hidden=true;
-  $('purchaseBazarDropdownToggle').setAttribute('aria-expanded','false');
+  setPurchaseBazarDropdownOpen(false);
  }
 });
 $('purchaseBazarList').addEventListener('change',handlePurchaseBazarListChange);
