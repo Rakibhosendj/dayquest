@@ -3523,7 +3523,16 @@ function saveSupplierEntry(){
 
 function mealCountForDate(date){return Math.max(0,Math.floor(Number(db.mealPlan.dateCounts[date]??db.mealPlan.defaultCount)||0))}
 function mealCountForMember(member,date){return Math.max(0,Math.floor(Number(db.mealPlan.memberCounts?.[date]?.[member]??mealCountForDate(date))||0))}
-function mealMemberEnabled(member,date){return db.mealPlan.memberStatus?.[date]?.[member]!==false}
+function mealCountFromChecks(count,saved){
+ return Array.from({length:Math.max(0,Math.floor(Number(count)||0))},(_,index)=>!Array.isArray(saved)||saved[index]!==false).filter(Boolean).length;
+}
+function mealPersonKey(name){return String(name||'').trim().toLocaleLowerCase()}
+function mealMemberEnabled(member,date){return mealPersonInDateRange(member,date,false)&&db.mealPlan.memberStatus?.[date]?.[member]!==false}
+function mealGuestAssignedHost(guest){
+ const assigned=db.mealPlan.guestAssignments?.[mealPersonKey(guest)]||[];
+ const names=Array.isArray(assigned)?assigned:[assigned];
+ return db.familyMembers.find(member=>names.some(name=>mealPersonKey(name)===mealPersonKey(member)))||'';
+}
 function mealProductCostForRange(from,to){
  let cost=0;
  db.purchaseBills.filter(b=>b.date>=from&&b.date<=to).forEach(b=>(b.lines||[]).forEach(line=>{
@@ -3532,17 +3541,16 @@ function mealProductCostForRange(from,to){
  }));
  return cost;
 }
-function mealGuestAssignedTo(guest,member){
- return (db.mealPlan.guestAssignments?.[mealPersonKey(guest)]||[]).some(name=>mealPersonKey(name)===mealPersonKey(member));
-}
+function mealGuestAssignedTo(guest,member){return mealPersonKey(mealGuestAssignedHost(guest))===mealPersonKey(member)}
 function mealGuestCheckState(guest,member,date){
- const count=mealCountForDate(date),saved=db.mealPlan.guestChecks?.[date]?.[mealPersonKey(guest)]?.[mealPersonKey(member)];
- return Array.from({length:count},(_,index)=>Array.isArray(saved)?saved[index]!==false:saved!==false);
+ const count=mealCountForDate(date),record=db.mealPlan.guestChecks?.[date]?.[mealPersonKey(guest)];
+ const saved=Array.isArray(record)?record:Array.isArray(record?.state)?record.state:Object.values(record||{}).find(value=>Array.isArray(value));
+ return Array.from({length:count},(_,index)=>!Array.isArray(saved)||saved[index]!==false);
 }
 function mealGuestChecked(guest,member,date,index=0){return mealGuestCheckState(guest,member,date)[index]!==false}
-function mealGuestCheckedCount(guest,member,date){return mealGuestCheckState(guest,member,date).filter(Boolean).length}
+function mealGuestCheckedCount(guest,member,date){return mealCountFromChecks(mealCountForDate(date),mealGuestCheckState(guest,member,date))}
 function mealMemberGuestNames(member,date){
- return db.guestPeople.filter(guest=>mealGuestAssignedTo(guest,member)&&mealPersonInDateRange(guest,date,true));
+ return db.guestPeople.filter(guest=>mealGuestAssignedTo(guest,member)&&mealPersonEnabled(guest,date,true));
 }
 function renderMeals(){
  const from=$('mealFromDate')?.value||today(),to=$('mealToDate')?.value||today(),date=$('mealControlDate')?.value||today();
@@ -3551,15 +3559,15 @@ function renderMeals(){
  if($('mealDateCount'))$('mealDateCount').value=db.mealPlan.dateCounts[date]??db.mealPlan.defaultCount;
  const list=$('mealMemberControls');
  if(list)list.innerHTML=db.familyMembers.length?db.familyMembers.map(member=>{
-  const enabled=mealMemberEnabled(member,date),count=enabled?mealCountForMember(member,date):0;
+  const enabled=mealMemberEnabled(member,date),count=mealCountForMember(member,date);
   const savedChecks=db.mealPlan.memberChecks?.[date]?.[member]||[];
-  const checks=Array.from({length:count},(_,idx)=>savedChecks[idx]!==false);
-  const mealBoxes=Array.from({length:count},(_,idx)=>'<label class="meal-slot-check"><input type="checkbox" data-meal-slot="'+idx+'" data-meal-slot-member="'+esc(member)+'" '+(checks[idx]?'checked':'')+'><span>M</span></label>').join('');
+  const ownChecked=enabled?mealCountFromChecks(count,savedChecks):0;
+  const mealBoxes=Array.from({length:enabled?count:0},(_,idx)=>'<label class="meal-slot-check"><input type="checkbox" data-meal-slot="'+idx+'" data-meal-slot-member="'+esc(member)+'" '+(!Array.isArray(savedChecks)||savedChecks[idx]!==false?'checked':'')+'><span>M</span></label>').join('');
   const guestNames=mealMemberGuestNames(member,date);
   const guestBoxes=guestNames.flatMap(guest=>mealGuestCheckState(guest,member,date).map((checked,index)=>'<label class="meal-slot-check meal-guest-slot"><input type="checkbox" data-meal-guest-slot="'+esc(guest)+'" data-meal-guest-host="'+esc(member)+'" data-meal-guest-meal="'+index+'" '+(checked?'checked':'')+'><span>G</span></label>')).join('');
-  const ownChecked=checks.filter(Boolean).length,guestChecked=guestNames.reduce((total,guest)=>total+mealGuestCheckedCount(guest,member,date),0);
+  const guestChecked=guestNames.reduce((total,guest)=>total+mealGuestCheckedCount(guest,member,date),0);
   const total=ownChecked+guestChecked;
-  return '<div class="meal-member-row"><strong>'+esc(member)+'</strong><label class="meal-toggle"><input type="checkbox" data-meal-member="'+esc(member)+'" '+(enabled?'checked':'')+'> A</label><div class="meal-slot-list">'+(enabled?mealBoxes:'')+guestBoxes+'</div><strong class="meal-member-total">T '+total+'</strong></div>';
+  return '<div class="meal-member-row'+(enabled?'':' is-meal-inactive')+'"><strong>'+esc(member)+'</strong><label class="meal-toggle"><input type="checkbox" data-meal-member="'+esc(member)+'" '+(enabled?'checked':'')+'> A</label><label class="meal-member-count"><span>M</span><input type="number" min="0" step="1" data-meal-count="'+esc(member)+'" value="'+count+'" aria-label="Meals for '+esc(member)+'"></label><div class="meal-slot-list">'+(enabled?mealBoxes:'')+guestBoxes+'</div><strong class="meal-member-total">T '+total+'</strong></div>';
  }).join(''):empty('Add family members in Profile first.');
  const totals=db.familyMembers.map(member=>{
   let total=0;
@@ -3567,20 +3575,19 @@ function renderMeals(){
    for(let d=dateObj(from),end=dateObj(to);d<=end;d.setDate(d.getDate()+1)){
     const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
     if(mealMemberEnabled(member,key)){
-     const saved=db.mealPlan.memberChecks?.[key]?.[member];
-     total+=Array.from({length:mealCountForMember(member,key)},(_,idx)=>!Array.isArray(saved)||saved[idx]!==false).filter(Boolean).length;
+     total+=mealCountFromChecks(mealCountForMember(member,key),db.mealPlan.memberChecks?.[key]?.[member]);
     }
-    db.guestPeople.filter(guest=>mealGuestAssignedTo(guest,member)&&mealPersonInDateRange(guest,key,true)).forEach(guest=>{total+=mealGuestCheckedCount(guest,member,key)});
+    mealMemberGuestNames(member,key).forEach(guest=>{total+=mealGuestCheckedCount(guest,member,key)});
    }
   }
   return {member,total};
  });
  const totalMeals=totals.reduce((n,x)=>n+x.total,0),mealProductCost=from&&to&&from<=to?mealProductCostForRange(from,to):0,costPerMeal=totalMeals?mealProductCost/totalMeals:0;
  if($('mealMemberTotals'))$('mealMemberTotals').innerHTML=totals.length?totals.map(x=>'<div class="meal-total-row"><strong>'+esc(x.member)+'</strong><span class="meal-total-count">T '+numberText(x.total)+'</span><strong class="meal-member-cost">'+money(x.total*costPerMeal)+'</strong></div>').join(''):empty('No family members added.');
- if($('mealRangeTotal'))$('mealRangeTotal').textContent='Meal Cost: '+money(mealProductCost)+' · Cost per meal '+money(costPerMeal);
+ if($('mealRangeTotal'))$('mealRangeTotal').textContent='Meal Count: '+numberText(totalMeals)+' · Meal Cost: '+money(mealProductCost)+' · Cost per meal '+money(costPerMeal);
 }
 
-function saveMealDefault(){const n=Number($('mealDefaultCount').value);if(!Number.isInteger(n)||n<0){alert('Enter a whole number of meals, zero or more.');return}db.mealPlan.defaultCount=n;save();renderMeals()}
+function saveMealDefault(){function saveMealDefault(){const n=Number($('mealDefaultCount').value);if(!Number.isInteger(n)||n<0){alert('Enter a whole number of meals, zero or more.');return}db.mealPlan.defaultCount=n;save();renderMeals()}
 
 function renderQuickActionManager(){
  const list=$('quickActionManagerList');if(!list)return;
@@ -3662,22 +3669,18 @@ $('memberReportGuestAssignments').onclick=e=>{
 };
 $('memberReportGuestAssignments').onchange=e=>{
  const input=e.target.closest('[data-report-meal-assign-guest]');if(!input)return;
- const guest=input.dataset.reportMealAssignGuest,member=input.dataset.reportMealAssignMember,key=mealPersonKey(guest);
+ const key=mealPersonKey(input.dataset.reportMealAssignGuest),member=String(input.value||'').trim();
  db.mealPlan.guestAssignments=db.mealPlan.guestAssignments||{};
- const current=db.mealPlan.guestAssignments[key]||[];
- db.mealPlan.guestAssignments[key]=input.checked?uniquePeople([...current,member]):current.filter(name=>mealPersonKey(name)!==mealPersonKey(member));
- if(!db.mealPlan.guestAssignments[key].length)delete db.mealPlan.guestAssignments[key];
- save();renderMeals();
+ if(member)db.mealPlan.guestAssignments[key]=[member];else delete db.mealPlan.guestAssignments[key];
+ save();renderMemberReportGuestAssignments();renderMealPersonDates();renderMeals();
 };
 $('mealPersonDateSettings').onchange=e=>{
  const assign=e.target.closest('[data-meal-assign-guest]');
  if(assign){
-  const guest=assign.dataset.mealAssignGuest,member=assign.dataset.mealAssignMember,key=mealPersonKey(guest);
+  const key=mealPersonKey(assign.dataset.mealAssignGuest),member=String(assign.value||'').trim();
   db.mealPlan.guestAssignments=db.mealPlan.guestAssignments||{};
-  const current=db.mealPlan.guestAssignments[key]||[];
-  db.mealPlan.guestAssignments[key]=assign.checked?uniquePeople([...current,member]):current.filter(name=>mealPersonKey(name)!==mealPersonKey(member));
-  if(!db.mealPlan.guestAssignments[key].length)delete db.mealPlan.guestAssignments[key];
-  save();renderMealPersonDates();renderMeals();return;
+  if(member)db.mealPlan.guestAssignments[key]=[member];else delete db.mealPlan.guestAssignments[key];
+  save();renderMealPersonDates();renderMemberReportGuestAssignments();renderMeals();return;
  }
  const input=e.target.closest('[data-meal-person-start],[data-meal-person-close]');if(!input)return;
  const row=input.closest('[data-meal-person-row]');if(!row)return;
@@ -3690,10 +3693,29 @@ $('mealPersonDateSettings').onchange=e=>{
 };
 $('mealMemberControls').onchange=e=>{
  const toggle=e.target.closest('[data-meal-member]'),guestSlot=e.target.closest('[data-meal-guest-slot]'),slot=e.target.closest('[data-meal-slot]'),countInput=e.target.closest('[data-meal-count]'),date=$('mealControlDate').value;
- if(toggle){const member=toggle.dataset.mealMember;db.mealPlan.memberStatus[date]=db.mealPlan.memberStatus[date]||{};db.mealPlan.memberStatus[date][member]=toggle.checked;if(toggle.checked){db.mealPlan.memberChecks[date]=db.mealPlan.memberChecks[date]||{};db.mealPlan.memberChecks[date][member]=Array(mealCountForMember(member,date)).fill(true)}save();renderMeals();return}
- if(guestSlot){const guest=mealPersonKey(guestSlot.dataset.mealGuestSlot),host=mealPersonKey(guestSlot.dataset.mealGuestHost),index=Number(guestSlot.dataset.mealGuestMeal),count=mealCountForDate(date);db.mealPlan.guestChecks[date]=db.mealPlan.guestChecks[date]||{};db.mealPlan.guestChecks[date][guest]=db.mealPlan.guestChecks[date][guest]||{};const existing=db.mealPlan.guestChecks[date][guest][host],state=Array.from({length:count},(_,idx)=>Array.isArray(existing)?existing[idx]!==false:existing!==false);if(index>=0&&index<count)state[index]=guestSlot.checked;db.mealPlan.guestChecks[date][guest][host]=state;save();renderMeals();return}
- if(slot){const member=slot.dataset.mealSlotMember,index=Number(slot.dataset.mealSlot);db.mealPlan.memberChecks[date]=db.mealPlan.memberChecks[date]||{};const count=mealCountForMember(member,date),saved=db.mealPlan.memberChecks[date][member]||[];db.mealPlan.memberChecks[date][member]=Array.from({length:count},(_,idx)=>saved[idx]!==false);db.mealPlan.memberChecks[date][member][index]=slot.checked;save();renderMeals();return}
- if(countInput){const member=countInput.dataset.mealCount,n=Number(countInput.value);if(!Number.isInteger(n)||n<0){alert('Enter a whole number of meals, zero or more.');renderMeals();return}db.mealPlan.memberCounts[date]=db.mealPlan.memberCounts[date]||{};db.mealPlan.memberCounts[date][member]=n;save();renderMeals()}
+ if(toggle){const member=toggle.dataset.mealMember;db.mealPlan.memberStatus[date]=db.mealPlan.memberStatus[date]||{};db.mealPlan.memberStatus[date][member]=toggle.checked;save();renderMeals();return}
+ if(guestSlot){
+  const guest=mealPersonKey(guestSlot.dataset.mealGuestSlot),index=Number(guestSlot.dataset.mealGuestMeal),count=mealCountForDate(date);
+  db.mealPlan.guestChecks[date]=db.mealPlan.guestChecks[date]||{};
+  const current=mealGuestCheckState(guest,guestSlot.dataset.mealGuestHost,date);
+  current[index]=guestSlot.checked;
+  db.mealPlan.guestChecks[date][guest]={state:Array.from({length:count},(_,idx)=>current[idx]!==false)};
+  save();renderMeals();return;
+ }
+ if(slot){
+  const member=slot.dataset.mealSlotMember,index=Number(slot.dataset.mealSlot);
+  db.mealPlan.memberChecks[date]=db.mealPlan.memberChecks[date]||{};
+  const count=mealCountForMember(member,date),saved=db.mealPlan.memberChecks[date][member]||[];
+  db.mealPlan.memberChecks[date][member]=Array.from({length:count},(_,idx)=>!Array.isArray(saved)||saved[idx]!==false);
+  if(index>=0&&index<count)db.mealPlan.memberChecks[date][member][index]=slot.checked;
+  save();renderMeals();return;
+ }
+ if(countInput){
+  const member=countInput.dataset.mealCount,n=Number(countInput.value);
+  if(!Number.isInteger(n)||n<0){alert('Enter a whole number of meals, zero or more.');renderMeals();return}
+  db.mealPlan.memberCounts[date]=db.mealPlan.memberCounts[date]||{};
+  db.mealPlan.memberCounts[date][member]=n;save();renderMeals();
+ }
 };
 $('supplierEntryCancel').onclick=resetSupplierEntryForm;
 const openQuickExpenseSetup=()=>{
@@ -4617,7 +4639,7 @@ function mealPersonInDateRange(name,date,isGuest=false){
 }
 function mealPersonEnabled(name,date,isGuest=false){
  if(!mealPersonInDateRange(name,date,isGuest))return false;
- return isGuest?(db.mealPlan.guestStatus?.[date]?.[name]!==false):mealMemberEnabled(name,date);
+ return isGuest?(db.mealPlan.guestStatus?.[date]?.[mealPersonKey(name)]!==false&&db.mealPlan.guestStatus?.[date]?.[name]!==false):db.mealPlan.memberStatus?.[date]?.[name]!==false;
 }
 function renderMealPersonDates(){
  const host=$('mealPersonDateSettings');if(!host)return;
@@ -4625,9 +4647,14 @@ function renderMealPersonDates(){
   const dates=mealPersonDateValues(name,false);
   return '<div class="meal-person-date-row" data-meal-person-row="'+esc(name)+'"><strong>'+esc(name)+'</strong><label>Meal Start<input type="date" data-meal-person-start value="'+esc(dates.startDate)+'"></label><label>Meal Close<input type="date" data-meal-person-close value="'+esc(dates.closeDate)+'"></label></div>';
  }).join('');
- host.innerHTML='<div class="meal-person-date-group"><h4>Members</h4>'+(rows||'<p class="muted meal-person-date-empty">No family members added.</p>')+'</div>';
+ const guests=db.guestPeople.map(name=>{
+  const dates=mealPersonDateValues(name,true),hostMember=mealGuestAssignedHost(name);
+  const options='<option value="">Not assigned</option>'+db.familyMembers.map(member=>'<option value="'+esc(member)+'" '+(mealPersonKey(member)===mealPersonKey(hostMember)?'selected':'')+'>'+esc(member)+'</option>').join('');
+  return '<div class="meal-person-date-row meal-person-guest-setting" data-meal-person-row="'+esc(name)+'"><strong>'+esc(name)+' · Guest</strong><label>Meal Start<input type="date" data-meal-person-start value="'+esc(dates.startDate)+'"></label><label>Meal Close<input type="date" data-meal-person-close value="'+esc(dates.closeDate)+'"></label><label class="meal-guest-host-field">Host Member<select data-meal-assign-guest="'+esc(name)+'" aria-label="Assign '+esc(name)+' to one family member">'+options+'</select></label></div>';
+ }).join('');
+ host.innerHTML='<div class="meal-person-date-group"><h4>Members</h4>'+(rows||'<p class="muted meal-person-date-empty">No family members added.</p>')+'</div><div class="meal-person-date-group"><h4>Guests</h4>'+(guests||'<p class="muted meal-person-date-empty">No guests added.</p>')+'</div>';
 }
-let memberLongPressTimer=null,selectedMemberProfileName='';
+let memberLongPressTimer=null,selectedMemberProfileName='';let memberLongPressTimer=null,selectedMemberProfileName='';
 function updateMemberProfilePhotoPreview(){
  const p=ensureMemberProfile(selectedMemberProfileName),photo=p?.photoData||'';
  const image=$('memberProfilePhotoPreview'),fallback=$('memberProfilePhotoFallback');
@@ -5738,14 +5765,14 @@ function costReportDocumentHtml(){
 function renderMemberReportGuestAssignments(){
  const host=$('memberReportGuestAssignments');if(!host)return;
  host.innerHTML=db.guestPeople.length?db.guestPeople.map(guest=>{
-  const key=mealPersonKey(guest),assigned=db.mealPlan.guestAssignments?.[key]||[];
+  const key=mealPersonKey(guest),assigned=mealGuestAssignedHost(guest);
   const stay=guestStayRangesForPerson(guest).slice().sort((a,b)=>String(b.entryDate).localeCompare(String(a.entryDate)))[0]||null;
   const relation=String(stay?.relation||db.guestRelations?.[key]||'');
-  const checks=db.familyMembers.map(member=>'<label><input type="checkbox" data-report-meal-assign-guest="'+esc(guest)+'" data-report-meal-assign-member="'+esc(member)+'" '+(assigned.some(name=>mealPersonKey(name)===mealPersonKey(member))?'checked':'')+'><span>'+esc(member)+'</span></label>').join('');
-  return '<div class="member-report-guest-row" data-report-guest-row="'+esc(guest)+'" data-report-guest-id="'+esc(stay?.id||'')+'" aria-label="Guest assignment controls for '+esc(guest)+'"><span class="visually-hidden">'+esc(guest)+'</span><div class="member-report-guest-dates"><label>Relation<input type="text" maxlength="60" data-report-guest-relation value="'+esc(relation)+'" placeholder="Relation"></label><label>In<input type="date" data-report-guest-entry value="'+esc(stay?.entryDate||'')+'"></label><label>Out<input type="date" data-report-guest-out value="'+esc(stay?.outDate||'')+'" min="'+esc(stay?.entryDate||'')+'"></label><button type="button" class="edit-btn" data-report-save-guest>Save</button></div><div class="member-report-guest-checks">'+(checks||'<span class="muted">Add family members first.</span>')+'</div></div>';
+  const options='<option value="">Not assigned</option>'+db.familyMembers.map(member=>'<option value="'+esc(member)+'" '+(mealPersonKey(member)===mealPersonKey(assigned)?'selected':'')+'>'+esc(member)+'</option>').join('');
+  return '<div class="member-report-guest-row" data-report-guest-row="'+esc(guest)+'" data-report-guest-id="'+esc(stay?.id||'')+'" aria-label="Guest settings for '+esc(guest)+'"><span class="visually-hidden">'+esc(guest)+'</span><div class="member-report-guest-dates"><label>Relation<input type="text" maxlength="60" data-report-guest-relation value="'+esc(relation)+'" placeholder="Relation"></label><label>In<input type="date" data-report-guest-entry value="'+esc(stay?.entryDate||'')+'"></label><label>Out<input type="date" data-report-guest-out value="'+esc(stay?.outDate||'')+'" min="'+esc(stay?.entryDate||'')+'"></label><button type="button" class="edit-btn" data-report-save-guest>Save</button></div><div class="member-report-guest-checks"><label>Host member <select data-report-meal-assign-guest="'+esc(guest)+'">'+options+'</select></label></div></div>';
  }).join(''):empty('No guest members added yet.');
 }
-function renderReport(){
+function renderReport(){function renderReport(){
  
  const from=$('productReportFromDate')?.value||'',to=$('productReportToDate')?.value||'';
  renderMemberReportGuestAssignments();
