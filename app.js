@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id), today=()=>new Date().toISOString().slice(0,10);
 const appPageHistory=[];
-let outstandingReturnReport='';
+let accountSettlementReturn=null;
 let adminCloudUnlocked=false;
 const ADMIN_PASSWORD_ITERATIONS=310000;
 const SIDE_MENU_DEFAULT_ORDER=['overview','transactions','setup','operations','reports','accounts','family'];
@@ -759,7 +759,7 @@ function updatePageBalanceTitle(tab){
  const isBudgetPage=budgetPages.has(String(tab||''))||budgetPages.has(activePage);
  const budgetTitles={budget:'Budget',otherBudget:'Product Budget',budgetCreatePage:'Product Budget',budgetViewPage:'Product Budget',budgetSharePage:'Product Budget',otherBudgetHub:'Other Budget',generalBudgetPage:'General Budget',bazar:'Bazar List',bazarCreatePage:'Bazar List',bazarShoppingPage:'Shopping',bazarCheckoutPage:'Checkout'};
  const resolvedTab=isBudgetPage?(budgetTitles[activePage]?'__budget_child__':'budget'):(activePage||tab);
- const titles={home:'Overview',purchaseBills:'Purchase',inventory:'Inventory',budget:'Budget',budgetCreatePage:'Budget',budgetViewPage:'Budget',budgetSharePage:'Budget',production:'Production',supplierAccounts:'Supplier Accounts',supplierEntry:'Supplier Entry',creditors:'Creditors',debitors:'Debtors',payExpenseDue:'Outstanding',loans:'Loans',income:'Income',meals:'Meals',quests:'Daily Quest',questSetup:'Daily Quest',profile:'Profile',memberProfilePage:selectedMemberProfileName||'Member Profile',settings:'Settings',costChartPage:'Cost Chart',quickExpenses:'Quick Expenses',expenseEntries:'Expenses'};
+ const titles={home:'Overview',purchaseBills:'Purchase',inventory:'Inventory',budget:'Budget',budgetCreatePage:'Budget',budgetViewPage:'Budget',budgetSharePage:'Budget',production:'Production',supplierAccounts:'Supplier Accounts',supplierEntry:'Supplier Entry',creditors:'Creditors',debitors:'Debtors',accountDueSettlement:'Due Settlement',loans:'Loans',income:'Income',meals:'Meals',quests:'Daily Quest',questSetup:'Daily Quest',profile:'Profile',memberProfilePage:selectedMemberProfileName||'Member Profile',settings:'Settings',costChartPage:'Cost Chart',quickExpenses:'Quick Expenses',expenseEntries:'Expenses'};
  let title=budgetTitles[activePage]||budgetTitles[String(tab||'')]||titles[resolvedTab]||String(resolvedTab||'DayQuest').replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase());
  if(resolvedTab==='reports'){
   const selected=activeReportSectionKey||document.querySelector('[data-report-go].active')?.dataset.reportGo||document.querySelector('[data-report-pane]:not([hidden])')?.dataset.reportPane||'members';
@@ -1000,7 +1000,7 @@ const MENU_LAYOUT_SECTIONS=[
  {key:'setup',label:'Profile & Setting',items:[{key:'setup-profile',label:'Profile'},{key:'setup-settings',label:'Settings'}]},
  {key:'operations',label:'Operations',items:[{key:'operations-inventory',label:'Inventory'},{key:'operations-production',label:'Production'},{key:'operations-budget',label:'Budget'}]},
  {key:'reports',label:'Reports',items:[{key:'reports-members',label:'Members Report'},{key:'reports-production',label:'Production Report'},{key:'reports-cost',label:'Cost Report'},{key:'reports-income',label:'Income Report'},{key:'reports-sales',label:'Sales Report'},{key:'reports-creditors',label:'Creditors Report'},{key:'reports-debitors',label:'Debtors Report'},{key:'reports-assets',label:'Assets'},{key:'reports-purchase',label:'Purchase Reports'},{key:'reports-all',label:'All Reports'}]},
- {key:'accounts',label:'Accounts',items:[{key:'accounts-supplier-accounts',label:'Supplier Accounts'},{key:'accounts-creditors',label:'Creditors'},{key:'accounts-debitors',label:'Debtors'},{key:'accounts-loans',label:'Loans'},{key:'accounts-outstanding',label:'Outstanding'}]},
+ {key:'accounts',label:'Accounts',items:[{key:'accounts-supplier-accounts',label:'Supplier Accounts'},{key:'accounts-creditors',label:'Creditors'},{key:'accounts-debitors',label:'Debtors'},{key:'accounts-loans',label:'Loans'}]},
  {key:'family',label:'Family',items:[{key:'family-meals',label:'Meals'},{key:'family-daily-quest',label:'Daily Quest'}]}
 ];
 function menuLayoutStorageKey(){
@@ -1230,10 +1230,18 @@ function updateBackButton(){
  button.disabled=!canGoBack;
 }
 function goBackToPreviousPage(){
- if(document.querySelector('.panel.active')?.id==='payExpenseDue'&&['creditors','debitors'].includes(outstandingReturnReport)){
-  const target=outstandingReturnReport;outstandingReturnReport='';
-  if(['creditors','debitors'].includes(target)){setTab(target,{skipHistory:true});return}
-  setTab('reports',{skipHistory:true});activateReportSection(target);return;
+ if(document.querySelector('.panel.active')?.id==='accountDueSettlement'&&accountSettlementReturn){
+  const target=accountSettlementReturn;accountSettlementReturn=null;
+  if(appPageHistory[appPageHistory.length-1]===target.page)appPageHistory.pop();
+  if(target.page==='reports'){
+   setTab('reports',{skipHistory:true});
+   activateReportSection(target.section||'members');
+   return;
+  }
+  if(target.page&&$(target.page)?.classList.contains('panel')){
+   setTab(target.page,{skipHistory:true});
+   return;
+  }
  }
  let previous='';
  while(appPageHistory.length&&!previous){
@@ -1267,8 +1275,11 @@ window.addEventListener('popstate',event=>{
 function setTab(t,options={}){
  const currentPage=document.querySelector('.panel.active')?.id;
  if(t==='settings')renderMenuLayoutSettings();
- if(t==='payExpenseDue'&&currentPage==='reports')outstandingReturnReport=document.querySelector('[data-report-go].active')?.dataset.reportGo||'';
- if(t==='payExpenseDue'&&['creditors','debitors'].includes(currentPage))outstandingReturnReport=currentPage;
+ if(t==='accountDueSettlement'&&currentPage&&currentPage!=='accountDueSettlement'){
+  accountSettlementReturn=currentPage==='reports'
+   ?{page:'reports',section:document.querySelector('[data-report-go].active')?.dataset.reportGo||'members'}
+   :{page:currentPage};
+ }
  if(!options.skipHistory&&currentPage&&currentPage!==t){
   appPageHistory.push(currentPage);
   if(appPageHistory.length>40)appPageHistory.shift();
@@ -1288,9 +1299,14 @@ function setTab(t,options={}){
     ? requestedReportSection
     : (document.querySelector('[data-report-go].active')?.dataset.reportGo||'members'))
   : '';
- const activeSection=t==='reports'
+ let activeSection=t==='reports'
   ? document.querySelector('[data-menu-section="reports"]')
   : activeTab?.closest('[data-menu-section]');
+ if(t==='accountDueSettlement'&&accountSettlementReturn){
+  const origin=accountSettlementReturn.page;
+  const sectionKey=origin==='reports'?'reports':(SIDE_MENU_LEGACY_SECTION_MAP[origin]||'accounts');
+  activeSection=document.querySelector('[data-menu-section="'+sectionKey+'"]')||activeSection;
+ }
  // Navigating to a page reveals its parent; all other sections collapse.
  setSideMenuSectionOpen(activeSection,!!activeSection);
  if(t!=='reports')document.querySelectorAll('[data-report-go]').forEach(item=>item.classList.remove('active'));
@@ -1305,7 +1321,6 @@ function setTab(t,options={}){
   }
  }
  if(t==='settings'){renderPurchaseCategorySettings();renderMasterLists();renderProductCatalogSettings();renderMealPersonDates();renderNotificationSettings();renderDashboardLayoutSettings();$('quickButtonColorInput').value=db.settings.quickButtonColor||'#ee7d2f';$('quickButtonColorValue').textContent=(db.settings.quickButtonColor||'#ee7d2f').toUpperCase();if($('quickButtonVibration'))$('quickButtonVibration').checked=db.settings.quickButtonVibration!==false;if($('overviewSortingEnabled'))$('overviewSortingEnabled').checked=db.settings.overviewSortingEnabled!==false;$('requireSupplierForDuePurchase').checked=db.settings.requireSupplierForDuePurchase!==false;$('allowPurchaseBillEdits').checked=db.settings.allowPurchaseBillEdits!==false;$('bankCreditOption').checked=db.settings.bankCreditOption===true;fillQuickActionOptions($('quickActionIncomeType')?.value||'', $('quickActionIncomeBy')?.value||'');renderQuickMemberOptions(quickSelectedMembers());updateQuickActionTypeFields();renderQuickActionManager();}
- if(t==='payExpenseDue')renderExpenseDueList();
  if(t==='loans'){if(!$('loanDate').value)$('loanDate').value=today();renderLoans();}
  if(t==='quickExpenses'){renderQuickMemberOptions(quickSelectedMembers());fillQuickActionOptions($('quickActionIncomeType')?.value||'', $('quickActionIncomeBy')?.value||'');renderQuickActions();}
  if(t==='questSetup'){if($('questSetupList'))$('questSetupList').innerHTML=questHTML(dayQuests(questLocalDate()),true);}
@@ -3892,10 +3907,7 @@ $('quickActionManagerList').onclick=async e=>{
  if(button.dataset.quickDelete){const id=button.dataset.quickDelete,action=db.quickActions.find(x=>x.id===id);if(!action)return;if(await window.dayQuestConfirm(`Delete the quick button “${action.name}”? Existing recorded transactions will remain in Expenses and Income.`)){db.quickActions=db.quickActions.filter(x=>x.id!==id);if(editingQuickActionId===id)resetQuickActionForm();save()}}
 };
 function prepareCreditorRepaymentPage(title,remaining,action='Repay'){
- setTab('payExpenseDue');
- const heading=$('payExpenseDue')?.querySelector('.outstanding-list-heading');
- if(heading){heading.hidden=true;const headingText=heading.querySelector('h2');if(headingText)headingText.textContent=action}
- $('expenseDueList').hidden=true;
+ setTab('accountDueSettlement');
  $('expenseDueActionLabel').textContent=title;
  $('expenseDueRemaining').textContent='Remaining: '+money(remaining);
  $('expenseDueActionAmount').max=Math.max(0,remaining).toFixed(2);
@@ -3927,23 +3939,14 @@ function openStartingBalanceAction(kind,id){
 }
 function openExpenseDueAction(id){settlingOpeningBalance=null;
  const x=db.expenses.find(item=>item.id===id);if(!x||expenseOutstanding(x)<=0)return;
- setTab('payExpenseDue');
+ setTab('accountDueSettlement');
  settlingExpenseId=id;const action=x.dueDirection==='i_owe'?'Pay due':'Collect due',remaining=expenseOutstanding(x);
  $('expenseDueActionLabel').textContent=`${action}: ${x.duePerson||'Unknown person'} · ${x.name||x.category||'Expense'}`;
  $('expenseDueActionAmount').max=remaining.toFixed(2);$('expenseDueCashAmount').value='0.00';$('expenseDueBankAmount').value='0.00';
  $('expenseDueActionDate').value=today();updateExpenseDuePaymentTotal();$('expenseDueActionNote').value='';$('expenseDueActionSubmit').textContent=action;
  $('expenseDueActionForm').hidden=false;$('expenseDueActionForm').scrollIntoView({behavior:'smooth',block:'center'});
 }
-function renderExpenseDueList(){
- const list=$('expenseDueList');if(!list)return;
- const items=db.expenses.filter(x=>x.paymentType==='Due'&&expenseOutstanding(x)>0.000001&&['i_owe','owed_to_me'].includes(x.dueDirection)).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
- list.innerHTML=items.length?items.map(x=>{
-  const action=x.dueDirection==='i_owe'?'Pay due':'Collect due';
-  const label=x.dueDirection==='i_owe'?'I owe':'Owed to me';
-  return `<article class="item due-action-row"><div class="item-main"><div class="item-title">${esc(x.name||x.category||'Expense')} · ${esc(x.duePerson||'Unknown person')}</div><div class="item-sub">${esc(label)} · ${fmt(x.date)} · ${esc(x.paymentType||'Due')}</div></div><div class="expense-right"><div class="item-amount">${money(expenseOutstanding(x))}</div><button type="button" class="collect-btn" data-settle-expense="${esc(x.id)}">${action}</button></div></article>`;
- }).join(''):empty('No outstanding expense dues.');
- list.querySelectorAll('[data-settle-expense]').forEach(button=>button.onclick=()=>openExpenseDueAction(button.dataset.settleExpense));
-}
+
 function updateExpenseDuePaymentTotal(){
  const due=Math.max(0,Number($('expenseDueActionAmount').max||0));
  const cash=Math.max(0,Number($('expenseDueCashAmount').value||0));
@@ -3965,11 +3968,9 @@ function closeExpenseDueAction(){
  settlingExpenseId=null;settlingOpeningBalance=null;
  $('expenseDueActionForm').reset();$('expenseDueActionDate').value=today();
  $('expenseDueActionForm').hidden=true;
- $('expenseDueList').hidden=false;
- const heading=$('payExpenseDue')?.querySelector('.outstanding-list-heading');if(heading)heading.hidden=false;
- if(document.querySelector('.panel.active')?.id==='payExpenseDue')updatePageBalanceTitle('payExpenseDue');
+ if(document.querySelector('.panel.active')?.id==='accountDueSettlement')updatePageBalanceTitle('accountDueSettlement');
 }
-$('cancelExpenseDueAction').onclick=closeExpenseDueAction;
+$('cancelExpenseDueAction').onclick=()=>{closeExpenseDueAction();goBackToPreviousPage()};
 $('expenseDueActionForm').onsubmit=e=>{
  e.preventDefault();
  const enteredTotal=Number($('expenseDueActionAmount').value||0);
@@ -3997,7 +3998,8 @@ $('expenseDueActionForm').onsubmit=e=>{
   splits.forEach(part=>item.settlements.push({id:crypto.randomUUID(),amount:part.amount,date,method:part.method,note}));
   const repaidParty=kind==='creditor'?item.party:'';
   settlingOpeningBalance=null;pendingSaveAction=null;closeExpenseDueAction();save();
-  if(repaidParty){alert('Repay Successful\\nTo: '+repaidParty+'\\nAmount: '+money(amount));openAccountReportPage('creditors',{addBrowserHistory:false,skipHistory:true})}
+  if(repaidParty)alert('Repay Successful\\nTo: '+repaidParty+'\\nAmount: '+money(amount));
+  openAccountReportPage(kind==='creditor'?'creditors':'debitors',{addBrowserHistory:false,skipHistory:true});
   return;
  }
  const x=db.expenses.find(item=>item.id===settlingExpenseId);if(!x)return closeExpenseDueAction();
@@ -4006,7 +4008,7 @@ $('expenseDueActionForm').onsubmit=e=>{
  const splits=expenseDuePaymentSplits();if(!splits.length||Math.abs(splits.reduce((t,x)=>t+x.amount,0)-amount)>0.009){alert('Enter a Cash amount, Bank amount, or both. The combined amount must be greater than 0 and no more than the remaining balance.');return}
  if(x.dueDirection==='i_owe'){for(const part of splits){const balanceError=paymentBalanceError(part.method,part.amount);if(balanceError){alert(balanceError);return}}}
  x.settlements=expenseSettlements(x);splits.forEach(part=>x.settlements.push({id:crypto.randomUUID(),amount:part.amount,date:$('expenseDueActionDate').value,method:part.method,note:$('expenseDueActionNote').value.trim()}));
- closeExpenseDueAction();save();
+ closeExpenseDueAction();save();goBackToPreviousPage();
 };
 
 function salesStockKey(product,unit){return `${String(product||'').trim().toLocaleLowerCase()}|||${String(unit||'pcs').trim().toLocaleLowerCase()}`}
@@ -5602,7 +5604,7 @@ function render(){
   $('todayQuests').innerHTML=questHTML(qToday.slice(0,4),false);
  $('expenseCount').textContent=`${db.expenses.length} expenses · ${db.purchaseBills.length} bills`;renderLoans();
  let filtered=db.expenses.filter(x=>( $('expenseFilter').value==='all'||x.category===$('expenseFilter').value)&&(`${x.note} ${x.category}`).toLowerCase().includes($('expenseSearch').value.toLowerCase())).sort((a,b)=>b.date.localeCompare(a.date));
- $('expenseList').innerHTML=expenseHTML(filtered,true);$('questList').innerHTML=questTileHTML(dayQuestsForNow(questDate));if($('questSetupList'))$('questSetupList').innerHTML=questHTML(dayQuests(questDate),true);renderQuickActions();renderQuickSuppliers();renderQuickActionManager();renderSupplierAccounts();renderInventory();renderProductionList();renderExpenseDueList();renderGuestReport();
+ $('expenseList').innerHTML=expenseHTML(filtered,true);$('questList').innerHTML=questTileHTML(dayQuestsForNow(questDate));if($('questSetupList'))$('questSetupList').innerHTML=questHTML(dayQuests(questDate),true);renderQuickActions();renderQuickSuppliers();renderQuickActionManager();renderSupplierAccounts();renderInventory();renderProductionList();renderGuestReport();
  $('questSummary').textContent=`${done}/${qToday.length} completed`;$('incomeCount').textContent=`${db.incomes.filter(x=>!x.salesMemo).length} entries`;if($('salesPageCount'))$('salesPageCount').textContent=`${db.incomes.filter(x=>x.salesMemo).length} memos`;
  const incomeFilter=$('incomeDateFilter').value,incomeHead=$('incomeHeadFilter').value,incomePerson=$('incomePersonFilter').value;const incomes=[...db.incomes].filter(x=>!x.salesMemo&&(!incomeFilter||x.date===incomeFilter)&&(incomeHead==='all'||(x.source||'Other')===incomeHead)&&(incomePerson==='all'||(x.incomeBy||'Unassigned')===incomePerson)).sort((a,b)=>b.date.localeCompare(a.date));$('incomeList').innerHTML=incomeHTML(incomes,true);renderSalesMemoList();applyDashboardSectionVisibility();
 }
@@ -6358,7 +6360,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261209-menu-layout-v4').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261209-accounts-ledgers-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
