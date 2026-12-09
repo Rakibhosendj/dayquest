@@ -3628,3 +3628,26 @@ body{color:var(--dq-font-color,#263b5c)}
  .dashboard-layout-settings-actions{display:grid;grid-template-columns:1fr 1fr}
  .dashboard-layout-settings-actions button{min-width:0;width:100%}
 }
+
+
+/* Meals corrections: per-member meal count, guest host and mobile row layout. */
+#mealMemberControls .meal-member-row{
+ grid-template-columns:minmax(78px,1fr) auto 62px minmax(90px,1.7fr) auto;
+ align-items:center;gap:7px;min-width:0
+}
+#mealMemberControls .meal-member-row.is-meal-inactive{background:#f5f6f8}
+#mealMemberControls .meal-member-count{display:flex;align-items:center;gap:4px;font-size:10px;font-weight:800;white-space:nowrap}
+#mealMemberControls .meal-member-count input{box-sizing:border-box;width:48px;min-width:0;min-height:34px;padding:5px 4px;text-align:center}
+#mealMemberControls .meal-slot-list{min-width:0;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.meal-person-guest-setting .meal-guest-host-field{grid-column:1/-1;display:grid;grid-template-columns:80px minmax(0,1fr);align-items:center;gap:8px}
+.meal-person-guest-setting .meal-guest-host-field select,
+.member-report-guest-checks select{width:100%;min-width:0;min-height:36px;padding:7px 9px;border:1px solid var(--line,#dce2ea);border-radius:8px;background:var(--card,#fff);color:var(--text,#172033);font:inherit;font-size:12px}
+.member-report-guest-checks label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}
+@media(max-width:520px){
+ #mealMemberControls .meal-member-row{grid-template-columns:minmax(66px,.9fr) auto 56px minmax(88px,1.5fr) auto;gap:4px;padding:7px 4px}
+ #mealMemberControls .meal-member-count{gap:2px;font-size:9px}
+ #mealMemberControls .meal-member-count input{width:42px;min-height:34px;padding:4px 2px;font-size:12px}
+ #mealMemberControls .meal-slot-list{gap:3px}
+ .meal-person-guest-setting .meal-guest-host-field{grid-template-columns:68px minmax(0,1fr);gap:5px}
+ .meal-person-guest-setting .meal-guest-host-field select,.member-report-guest-checks select{min-height:40px;font-size:12px}
+}
