@@ -2252,8 +2252,11 @@ function purchaseFormNotice(message){
 function refreshPurchaseBazarListChoices(preferredId){
  const select=$('purchaseBazarList');if(!select)return;
  const selected=preferredId!==undefined?String(preferredId||''):String(select.value||'');
- const lists=db.bazarLists.filter(list=>bazarPendingItems(list).length||String(list.id)===selected);
- select.innerHTML='<option value="">Bazar List</option>'+lists.map(list=>'<option value="'+esc(list.id)+'">'+esc(list.name||'Bazar List')+' · '+bazarPendingItems(list).length+' pending</option>').join('');
+ const lists=sortBazarListsByProgress(db.bazarLists.filter(list=>bazarPendingItems(list).length||String(list.id)===selected));
+ select.innerHTML='<option value="">Bazar List</option>'+lists.map(list=>{
+  const progress=bazarListProgress(list),status=progress.statusRank===0?progress.pending.length+' pending':progress.statusLabel;
+  return '<option value="'+esc(list.id)+'">'+esc(list.name||'Bazar List')+' · '+esc(status)+'</option>';
+ }).join('');
  select.value=lists.some(list=>String(list.id)===selected)?selected:'';
 }
 function purchaseFormHasEntries(){
@@ -4957,12 +4960,15 @@ function bazarListProgress(list){
  const statusLabel=statusRank===1?(`${purchasedProducts}/${items.length} purchased`):(statusRank===2?'Completed':'Pending');
  return {items,pending,purchasedProducts,statusRank,statusLabel};
 }
-function renderBazarList(){
- const host=$('bazarRecentList');if(!host)return;
- const lists=db.bazarLists.slice().sort((a,b)=>{
+function sortBazarListsByProgress(lists){
+ return (Array.isArray(lists)?lists:[]).slice().sort((a,b)=>{
   const progressA=bazarListProgress(a),progressB=bazarListProgress(b);
   return progressA.statusRank-progressB.statusRank||String(b.updatedAt||b.createdAt||'').localeCompare(String(a.updatedAt||a.createdAt||''));
  });
+}
+function renderBazarList(){
+ const host=$('bazarRecentList');if(!host)return;
+ const lists=sortBazarListsByProgress(db.bazarLists);
  if($('bazarListCount'))$('bazarListCount').textContent=lists.length+' lists';
  host.innerHTML=lists.length?lists.map(list=>{
   const {items,pending,statusLabel}=bazarListProgress(list);
