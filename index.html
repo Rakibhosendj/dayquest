@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png?v=20261121-coin-check">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=20261121-coin-check">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=20261209-creditor-opening-balance-v1">
+<link rel="stylesheet" href="style.css?v=20261209-creditors-mobile-v1">
 <title>DayQuest</title>
 </head>
 <body>
@@ -548,7 +548,15 @@
 
 
 </section>
-<section id="creditors" class="panel">
+<section id="creditors" class="panel account-ledger-page">
+ <div class="account-balance-hero">
+  <div><span>Total Remaining · To Pay</span><strong id="creditorPageTotal">৳0.00</strong></div>
+  <small id="creditorPageAsOf">As of today</small>
+ </div>
+ <div class="account-balance-breakdown">
+  <div class="account-balance-mini"><span>Recent</span><small>Suppliers &amp; expenses</small><strong id="creditorPageRecentTotal">৳0.00</strong></div>
+  <div class="account-balance-mini"><span>Starting</span><small>Opening balances</small><strong id="creditorPageStartingTotal">৳0.00</strong></div>
+ </div>
  <div class="creditor-page-toolbar">
   <div class="creditor-page-date-range">
    <label><span>From</span><input id="creditorPageFromDate" type="date" aria-label="Creditor history from date"></label>
@@ -556,21 +564,28 @@
   </div>
   <button type="button" class="secondary" id="creditorPageShow">Show</button>
  </div>
- <p class="creditor-page-date-note">Balances are shown as of the To date. Creditor History shows transactions within the selected date range.</p>
  <section class="creditor-page-section">
-  <div class="creditor-page-section-head"><h3>Recent Creditors</h3><span>Unpaid supplier and expense balances</span></div>
+  <div class="creditor-page-section-head"><h3>Recent Creditors</h3><span>Unpaid balances</span></div>
   <div id="creditorPageRecentList" class="list creditor-page-list"></div>
  </section>
- <section class="creditor-page-section">
-  <div class="creditor-page-section-head"><h3>Starting Creditors</h3><span>Unpaid opening balances</span></div>
-  <div id="creditorPageStartingList" class="list creditor-page-list"></div>
- </section>
- <section class="creditor-page-section">
-  <div class="creditor-page-section-head"><h3>Creditor History</h3><span>Purchases, repayments and discounts</span></div>
-  <div id="creditorPageHistoryList" class="list creditor-page-list"></div>
- </section>
+ <details class="creditor-page-collapse">
+  <summary><span>Starting Creditors</span><strong id="creditorPageStartingSummary">৳0.00</strong></summary>
+  <div class="creditor-page-collapse-body"><div id="creditorPageStartingList" class="list creditor-page-list"></div></div>
+ </details>
+ <details class="creditor-page-collapse">
+  <summary><span>Creditor History</span></summary>
+  <div class="creditor-page-collapse-body"><div id="creditorPageHistoryList" class="list creditor-page-list"></div></div>
+ </details>
 </section>
-<section id="debitors" class="panel">
+<section id="debitors" class="panel account-ledger-page">
+ <div class="account-balance-hero">
+  <div><span>Total Remaining · To Collect</span><strong id="debtorPageTotal">৳0.00</strong></div>
+  <small id="debtorPageAsOf">As of today</small>
+ </div>
+ <div class="account-balance-breakdown">
+  <div class="account-balance-mini"><span>Recent</span><small>Income &amp; expenses</small><strong id="debtorPageRecentTotal">৳0.00</strong></div>
+  <div class="account-balance-mini"><span>Starting</span><small>Opening balances</small><strong id="debtorPageStartingTotal">৳0.00</strong></div>
+ </div>
  <div class="creditor-page-toolbar">
   <div class="creditor-page-date-range">
    <label><span>From</span><input id="debtorPageFromDate" type="date" aria-label="Debtor history from date"></label>
@@ -578,20 +593,18 @@
   </div>
   <button type="button" class="secondary" id="debtorPageShow">Show</button>
  </div>
- <div class="creditor-page-section-head debtor-page-total-head"><h3>Total Debtors</h3><strong id="debtorPageTotal">৳0.00</strong></div>
- <p class="creditor-page-date-note" id="debtorPageAsOf">Balances are shown as of the To date. Debtor History shows transactions within the selected date range.</p>
  <section class="creditor-page-section">
-  <div class="creditor-page-section-head"><h3>Recent Debtors</h3><span>Unpaid customer and receivable balances</span></div>
+  <div class="creditor-page-section-head"><h3>Recent Debtors</h3><span>Unpaid balances</span></div>
   <div id="debtorPageRecentList" class="list creditor-page-list"></div>
  </section>
- <section class="creditor-page-section">
-  <div class="creditor-page-section-head"><h3>Starting Debtors</h3><span>Unpaid opening balances</span></div>
-  <div id="debtorPageStartingList" class="list creditor-page-list"></div>
- </section>
- <section class="creditor-page-section">
-  <div class="creditor-page-section-head"><h3>Debtor History</h3><span>Receivables, income, collections and opening balances</span></div>
-  <div id="debtorPageHistoryList" class="list creditor-page-list"></div>
- </section>
+ <details class="creditor-page-collapse">
+  <summary><span>Starting Debtors</span><strong id="debtorPageStartingSummary">৳0.00</strong></summary>
+  <div class="creditor-page-collapse-body"><div id="debtorPageStartingList" class="list creditor-page-list"></div></div>
+ </details>
+ <details class="creditor-page-collapse">
+  <summary><span>Debtor History</span></summary>
+  <div class="creditor-page-collapse-body"><div id="debtorPageHistoryList" class="list creditor-page-list"></div></div>
+ </details>
 </section>
 <section id="expenseEntries" class="panel">
  <div class="section-head"><h2>Expense entries</h2><span class="muted" id="expenseCount">0 entries</span></div>
@@ -1356,5 +1369,5 @@
 <dialog id="dqMessageDialog" class="dq-message-dialog" aria-labelledby="dqMessageTitle"><div class="dq-message-card"><div class="dq-message-brand"><img src="icons/icon-192.png?v=20261121-coin-check" alt="DayQuest app icon"><h2 id="dqMessageTitle">DayQuest</h2></div><p id="dqMessageText"></p><input id="dqMessagePromptInput" class="dq-message-prompt-input" type="text" maxlength="200" autocomplete="off" aria-label="Enter a value" hidden><div class="dq-message-actions"><button id="dqMessageCancel" class="secondary" type="button" hidden>Cancel</button><button id="dqMessageOk" class="primary" type="button">OK</button></div></div></dialog>
 <script src="cloud-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" crossorigin="anonymous"></script>
-<script src="app.js?v=20261209-creditor-opening-balance-v1"></script>
+<script src="app.js?v=20261209-creditors-mobile-v1"></script>
 </body></html>
