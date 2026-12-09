@@ -470,7 +470,12 @@ test("Budget Hub routes to Bazar List and both Other Budget planning tools", () 
 });
 test("Bazar List is optional, adds checked products without clearing manual lines, and then collapses", () => {
   assert.match(html, /id="purchaseBazarList"/);
-  assert.match(html, /<label>Bazar List <select id="purchaseBazarList"><option value="">Bazar List<\/option><\/select><\/label>/);
+  assert.match(html, /id="purchaseBazarDropdownToggle"/);
+  assert.match(html, /id="purchaseBazarListMenu"[^>]*hidden/);
+  assert.match(html, /id="purchaseBazarListOptions"/);
+  assert.match(html, /id="purchaseBazarList"[^>]*hidden/);
+  assert.match(html, /purchase-bazar-dropdown-arrow/);
+  assert.match(app, /purchaseBazarDropdownToggle.*aria-expanded/);
   assert.doesNotMatch(html, /Manual purchase/);
   assert.match(html, /id="bazarPurchasePicker"[^>]*hidden/);
   assert.doesNotMatch(html, /id="bazarReopenPicker"/);
