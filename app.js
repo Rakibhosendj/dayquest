@@ -6125,7 +6125,6 @@ function renderCreditorsPage(){
  totalNode.textContent=money(supplierTotal+expenseTotal+openingTotal);
  recentTotalNode.textContent=money(supplierTotal+expenseTotal);
  startingTotalNode.textContent=money(openingTotal);
- if($('debtorPageStartingSummary'))$('debtorPageStartingSummary').textContent=money(openingTotal);
  if($('creditorPageStartingSummary'))$('creditorPageStartingSummary').textContent=money(openingTotal);
  asOfNode.textContent='As of '+fmt(asOf);
  const supplierRows=supplierNames.map(name=>{
@@ -6254,6 +6253,7 @@ function renderDebtorsPage(){
  totalNode.textContent=money(openingTotal+expenseTotal+incomeTotal);
  recentTotalNode.textContent=money(expenseTotal+incomeTotal);
  startingTotalNode.textContent=money(openingTotal);
+ if($('debtorPageStartingSummary'))$('debtorPageStartingSummary').textContent=money(openingTotal);
  asOfNode.textContent='As of '+fmt(asOf);
  const recentRows=[
   ...incomeDue.map(({item,balance})=>({date:item.date||'',html:`<button type="button" class="creditor-page-row" data-debtor-income="${esc(item.id)}" data-debtor-asof="${esc(asOf)}">
