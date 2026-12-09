@@ -1255,7 +1255,7 @@ function renderExpenseMemberOptions(selectedNames=[]){
  const list=$('expenseCostMembers');if(!list)return;
  const selected=new Set(uniquePeople(selectedNames).map(n=>n.toLocaleLowerCase()));
  const names=assignablePeople();
- list.innerHTML=names.map(name=>`<label class="member-check"><input type="checkbox" value="${esc(name)}" ${selected.has(name.toLocaleLowerCase())?'checked':''}><span>${esc(name)}${db.guestPeople.some(n=>n.toLocaleLowerCase()===name.toLocaleLowerCase())?' · Guest':''}</span></label>`).join('')||'<span class="muted">Add family members in Profile or guest names below.</span>';
+ list.innerHTML=names.map(name=>`<label class="member-check"><input type="checkbox" value="${esc(name)}" ${selected.has(name.toLocaleLowerCase())?'checked':''}><span>${esc(name)}${db.guestPeople.some(n=>n.toLocaleLowerCase()===name.toLocaleLowerCase())?' · Guest':''}</span></label>`).join('')||'';
 }
 function selectedExpenseMembers(){return [...($('expenseCostMembers')?.querySelectorAll('input[type=checkbox]:checked')||[])].map(input=>input.value)}
 function fillGuestMemberOptions(selectedNames=[]){
