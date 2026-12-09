@@ -486,9 +486,24 @@ test("Bazar List checklist stays visible below the dropdown and sends only check
   assert.match(app, /syncBazarListPurchaseProgress\(values\.bazarListId\)/);
   assert.match(app, /syncBazarListPurchaseProgress\(b\.bazarListId\)/);
   assert.match(app, /data-bazar-purchase/);
-  assert.match(app, /Select a supplier \/ store for purchases from a Bazar List/);
+  assert.doesNotMatch(app, /if\\(sourceBazarList&&!supplierInput\\)/);
+  assert.match(app, /if\\(unpaid>0&&db\\.settings\\.requireSupplierForDuePurchase&&!supplierInput\\)/);
   assert.doesNotMatch(app, /bazarReopenPicker/);
   assert.doesNotMatch(html.match(/<section id="bazar" class="panel">[\s\S]*?<\/section>/)?.[0]||"", /Back to Budget/);
+});
+test("Bazar List shows purchased product-line progress and sorts Pending, Partly Purchased, Completed", () => {
+  const source=app.match(/function bazarListProgress\\(list\\)\\{[\\s\\S]*?\\n\\}/)?.[0];
+  assert.ok(source, "bazarListProgress helper exists");
+  const progress=runInNewContext("(" + source + ")");
+  const pending=progress({items:[{plannedQty:5,purchasedQty:0},{plannedQty:2,purchasedQty:0}]});
+  const partial=progress({items:[{plannedQty:10,purchasedQty:5},{plannedQty:4,purchasedQty:0}]});
+  const completed=progress({items:[{plannedQty:10,purchasedQty:10},{plannedQty:4,purchasedQty:4}]});
+  assert.equal(pending.statusLabel, "Pending");
+  assert.equal(partial.statusLabel, "1/2 purchased");
+  assert.equal(completed.statusLabel, "Completed");
+  assert.ok(pending.statusRank < partial.statusRank);
+  assert.ok(partial.statusRank < completed.statusRank);
+  assert.match(app, /progressA\\.statusRank-progressB\\.statusRank/);
 });
 test("Purchase Form hides Category and Type and reads classification from the Product List", () => {
   const template=app.match(/function purchaseLineTemplate\(line,index\)\{[\s\S]*?function applyPurchaseLineAmount/);
