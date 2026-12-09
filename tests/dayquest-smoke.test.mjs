@@ -481,7 +481,15 @@ test("Bazar List is optional, adds checked products without clearing manual line
   assert.doesNotMatch(html, /id="bazarReopenPicker"/);
   assert.match(html, /id="bazarPurchaseSelectAll"/);
   assert.match(html, /id="bazarAddSelectedProducts"/);
-  assert.match(app, /function renderPurchaseBazarPicker\(listId\)/);
+  assert.match(app, /function renderPurchaseBazarPicker\(listId,show=true\)/);
+  assert.match(app, /panel\.hidden=!show/);
+  const restore=app.slice(app.indexOf("function restorePurchaseDraft()"),app.indexOf("function resetPurchaseForm()"));
+  assert.match(restore, /renderPurchaseBazarPicker\(draft\.bazarListId,false\)/);
+  const startPurchase=app.slice(app.indexOf("async function startBazarPurchase"),app.indexOf("async function handlePurchaseBazarListChange"));
+  assert.match(startPurchase, /resetPurchaseForm\(\)/);
+  assert.doesNotMatch(startPurchase, /renderPurchaseBazarPicker|purchaseBazarList'\)\.value=String\(listId/);
+  const selectList=app.slice(app.indexOf("async function handlePurchaseBazarListChange"),app.indexOf("async function addSelectedBazarProductsToPurchase"));
+  assert.match(selectList, /renderPurchaseBazarPicker\(selected\)/);
   assert.match(app, /panel\.hidden=false/);
   assert.match(app, /data-bazar-purchase-item/);
   assert.match(app, /function loadPurchaseLinesFromBazarList\(listId\)/);
