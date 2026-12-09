@@ -3568,3 +3568,20 @@ body{color:var(--dq-font-color,#263b5c)}
 .creditor-history-main{flex:1 1 150px;min-width:120px}
 .creditor-history-amount{flex:0 0 auto}
 @media(max-width:480px){.payment-history-actions{width:100%;margin-left:0;justify-content:flex-end}.payment-history-actions button{flex:0 0 auto;min-width:52px}.creditor-history-row{gap:6px}}
+
+
+/* Purchase Form: one compact Bazar List disclosure button, not a visible native select. */
+.purchase-bazar-dropdown{grid-column:1/-1;display:grid;justify-items:start;gap:6px;min-width:0;position:relative}
+.purchase-bazar-dropdown-toggle{display:inline-flex;align-items:center;justify-content:space-between;gap:24px;min-width:150px;min-height:38px;padding:8px 12px;border:1px solid #d8e0ea;border-radius:9px;background:#f8fafc;color:#263b5c;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.purchase-bazar-dropdown-toggle:disabled{opacity:.55;cursor:not-allowed}
+.purchase-bazar-dropdown-arrow{font-size:15px;line-height:1;transition:transform .16s ease}
+.purchase-bazar-dropdown-toggle[aria-expanded="true"] .purchase-bazar-dropdown-arrow{transform:rotate(180deg)}
+.purchase-bazar-list-menu{width:min(100%,460px);min-width:0;padding:6px;border:1px solid #dce3ed;border-radius:10px;background:#fff;box-shadow:0 8px 22px #17203318}
+.purchase-bazar-list-menu[hidden]{display:none!important}
+.purchase-bazar-list-options{display:grid;gap:5px;max-height:245px;overflow:auto}
+.purchase-bazar-list-option{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-width:0;padding:9px 10px;border:1px solid #e7ebf1;border-radius:8px;background:#fbfcfe;color:#263b5c;text-align:left;font:inherit;cursor:pointer}
+.purchase-bazar-list-option strong{min-width:0;overflow-wrap:anywhere;font-size:11px}
+.purchase-bazar-list-option small{flex:0 0 auto;color:#718096;font-size:10px}
+.purchase-bazar-list-empty{padding:12px;text-align:center;color:#8490a1;font-size:11px}
+.purchase-bazar-select-state[hidden]{display:none!important}
+@media(max-width:560px){.purchase-bazar-dropdown-toggle{min-height:42px;min-width:160px;font-size:13px}.purchase-bazar-list-menu{width:100%}.purchase-bazar-list-option{min-height:42px}}
