@@ -879,9 +879,9 @@ test("Creditors and Debtors use compact balance summaries and collapsed Starting
   assert.match(app,/creditorPageStartingSummary/);
   assert.match(app,/debtorPageRecentTotal/);
   assert.match(app,/debtorPageStartingSummary/);
-  assert.match(css,/#creditors \\.account-balance-hero,#debitors \\.account-balance-hero/);
-  assert.match(css,/#creditors \\.creditor-page-collapse:not\\(\\[open\\]\\)/);
-  assert.match(css,/#debitors \\.creditor-page-collapse:not\\(\\[open\\]\\)/);
+  assert.ok(css.includes("#creditors .account-balance-hero,#debitors .account-balance-hero"));
+  assert.ok(css.includes("#creditors .creditor-page-collapse:not([open])>.creditor-page-collapse-body"));
+  assert.ok(css.includes("#debitors .creditor-page-collapse:not([open])>.creditor-page-collapse-body"));
 });
 
 test("Menu and Expense entry assets and service worker cache versions match", () => {
