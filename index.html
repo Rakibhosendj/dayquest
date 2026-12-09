@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png?v=20261121-coin-check">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=20261121-coin-check">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=20261209-expense-instant-entry-v1">
+<link rel="stylesheet" href="style.css?v=20261209-menu-layout-v1">
 <title>DayQuest</title>
 </head>
 <body>
@@ -112,7 +112,7 @@
      <button class="side-menu-section-grip" type="button" data-section-drag-handle aria-label="Reorder Overview section" title="Hold and drag to reorder">⠿</button>
     </div>
     <div class="side-menu-section-items" id="side-menu-items-overview" hidden>
-     <button class="tab side-link" data-tab="home" type="button">Dashboard</button>
+     <button class="tab side-link" data-menu-item="overview-dashboard" data-tab="home" type="button">Dashboard</button>
     </div>
    </section>
    <section class="side-menu-section" data-menu-section="transactions">
@@ -123,11 +123,11 @@
      <button class="side-menu-section-grip" type="button" data-section-drag-handle aria-label="Reorder Transactions section" title="Hold and drag to reorder">⠿</button>
     </div>
     <div class="side-menu-section-items" id="side-menu-items-transactions" hidden>
-     <button class="tab side-link" data-tab="purchaseBills" type="button">Purchase</button>
-     <button class="tab side-link" data-tab="expenseEntries" type="button">Expenses</button>
-     <button class="tab side-link" data-tab="quickExpenses" type="button">Quick Expenses</button>
-     <button class="tab side-link" data-tab="income" type="button">Income</button>
-     <button class="tab side-link" data-tab="sales" type="button">Sales</button>
+     <button class="tab side-link" data-menu-item="transactions-purchase" data-tab="purchaseBills" type="button">Purchase</button>
+     <button class="tab side-link" data-menu-item="transactions-expenses" data-tab="expenseEntries" type="button">Expenses</button>
+     <button class="tab side-link" data-menu-item="transactions-quick-expenses" data-tab="quickExpenses" type="button">Quick Expenses</button>
+     <button class="tab side-link" data-menu-item="transactions-income" data-tab="income" type="button">Income</button>
+     <button class="tab side-link" data-menu-item="transactions-sales" data-tab="sales" type="button">Sales</button>
     </div>
    </section>
    <section class="side-menu-section" data-menu-section="operations">
@@ -138,9 +138,9 @@
      <button class="side-menu-section-grip" type="button" data-section-drag-handle aria-label="Reorder Operations section" title="Hold and drag to reorder">⠿</button>
     </div>
     <div class="side-menu-section-items" id="side-menu-items-operations" hidden>
-     <button class="tab side-link" data-tab="inventory" type="button">Inventory</button>
-     <button class="tab side-link" data-tab="production" type="button">Production</button>
-     <button class="tab side-link" data-tab="budget" type="button">Budget</button>
+     <button class="tab side-link" data-menu-item="operations-inventory" data-tab="inventory" type="button">Inventory</button>
+     <button class="tab side-link" data-menu-item="operations-production" data-tab="production" type="button">Production</button>
+     <button class="tab side-link" data-menu-item="operations-budget" data-tab="budget" type="button">Budget</button>
     </div>
    </section>
    <section class="side-menu-section" data-menu-section="accounts">
@@ -151,11 +151,11 @@
      <button class="side-menu-section-grip" type="button" data-section-drag-handle aria-label="Reorder Accounts section" title="Hold and drag to reorder">⠿</button>
     </div>
     <div class="side-menu-section-items" id="side-menu-items-accounts" hidden>
-     <button class="tab side-link" data-tab="supplierAccounts" type="button">Supplier Accounts</button>
-     <button class="tab side-link" data-tab="creditors" type="button">Creditors</button>
-     <button class="tab side-link" data-tab="debitors" type="button">Debtors</button>
-     <button class="tab side-link" data-tab="loans" type="button">Loans</button>
-     <button class="tab side-link" data-tab="payExpenseDue" type="button">Outstanding</button>
+     <button class="tab side-link" data-menu-item="accounts-supplier-accounts" data-tab="supplierAccounts" type="button">Supplier Accounts</button>
+     <button class="tab side-link" data-menu-item="accounts-creditors" data-tab="creditors" type="button">Creditors</button>
+     <button class="tab side-link" data-menu-item="accounts-debitors" data-tab="debitors" type="button">Debtors</button>
+     <button class="tab side-link" data-menu-item="accounts-loans" data-tab="loans" type="button">Loans</button>
+     <button class="tab side-link" data-menu-item="accounts-outstanding" data-tab="payExpenseDue" type="button">Outstanding</button>
     </div>
    </section>
    <section class="side-menu-section" data-menu-section="family">
@@ -166,8 +166,8 @@
      <button class="side-menu-section-grip" type="button" data-section-drag-handle aria-label="Reorder Family section" title="Hold and drag to reorder">⠿</button>
     </div>
     <div class="side-menu-section-items" id="side-menu-items-family" hidden>
-     <button class="tab side-link" data-tab="meals" type="button">Meals</button>
-     <button class="tab side-link" data-tab="quests" type="button">Daily Quest</button>
+     <button class="tab side-link" data-menu-item="family-meals" data-tab="meals" type="button">Meals</button>
+     <button class="tab side-link" data-menu-item="family-daily-quest" data-tab="quests" type="button">Daily Quest</button>
     </div>
    </section>
    <section class="side-menu-section" data-menu-section="reports">
@@ -178,28 +178,28 @@
      <button class="side-menu-section-grip" type="button" data-section-drag-handle aria-label="Reorder Reports section" title="Hold and drag to reorder">⠿</button>
     </div>
     <div class="side-menu-section-items" id="side-menu-items-reports" hidden>
-     <button type="button" class="side-link side-report-link active" data-report-go="members">Members Report</button>
-     <button type="button" class="side-link side-report-link" data-report-go="production">Production Report</button>
-     <button type="button" class="side-link side-report-link" data-report-go="cost">Cost Report</button>
-     <button type="button" class="side-link side-report-link" data-report-go="income">Income Report</button>
-     <button type="button" class="side-link side-report-link" data-report-go="sales">Sales Report</button>
-     <button type="button" class="side-link side-report-link" data-report-go="creditors">Creditors Report</button>
-     <button type="button" class="side-link side-report-link" data-report-go="debitors">Debtors Report</button>
-     <button type="button" class="side-link side-report-link" data-report-go="assets">Assets</button>
-     <button type="button" class="side-link side-report-link" data-report-go="purchase">Purchase Reports</button>
-     <button type="button" class="side-link side-report-link" data-report-go="all">All Reports</button>
+     <button type="button" class="side-link side-report-link active" data-menu-item="reports-members" data-report-go="members">Members Report</button>
+     <button type="button" class="side-link side-report-link" data-menu-item="reports-production" data-report-go="production">Production Report</button>
+     <button type="button" class="side-link side-report-link" data-menu-item="reports-cost" data-report-go="cost">Cost Report</button>
+     <button type="button" class="side-link side-report-link" data-menu-item="reports-income" data-report-go="income">Income Report</button>
+     <button type="button" class="side-link side-report-link" data-menu-item="reports-sales" data-report-go="sales">Sales Report</button>
+     <button type="button" class="side-link side-report-link" data-menu-item="reports-creditors" data-report-go="creditors">Creditors Report</button>
+     <button type="button" class="side-link side-report-link" data-menu-item="reports-debitors" data-report-go="debitors">Debtors Report</button>
+     <button type="button" class="side-link side-report-link" data-menu-item="reports-assets" data-report-go="assets">Assets</button>
+     <button type="button" class="side-link side-report-link" data-menu-item="reports-purchase" data-report-go="purchase">Purchase Reports</button>
+     <button type="button" class="side-link side-report-link" data-menu-item="reports-all" data-report-go="all">All Reports</button>
     </div>
    </section>
    <section class="side-menu-section" data-menu-section="setup">
     <div class="side-menu-section-heading">
      <button class="side-menu-section-toggle" type="button" data-section-toggle aria-expanded="false" aria-controls="side-menu-items-setup">
-      <span class="side-menu-section-number">07</span><span class="side-menu-section-label">Profile &amp; Settings</span><span class="side-menu-section-chevron" aria-hidden="true">▾</span>
+      <span class="side-menu-section-number">07</span><span class="side-menu-section-label">Profile &amp; Setting</span><span class="side-menu-section-chevron" aria-hidden="true">▾</span>
      </button>
-     <button class="side-menu-section-grip" type="button" data-section-drag-handle aria-label="Reorder Profile &amp; Settings section" title="Hold and drag to reorder">⠿</button>
+     <button class="side-menu-section-grip" type="button" data-section-drag-handle aria-label="Reorder Profile &amp; Setting section" title="Hold and drag to reorder">⠿</button>
     </div>
     <div class="side-menu-section-items" id="side-menu-items-setup" hidden>
-     <button class="tab side-link" data-tab="profile" type="button">Profile</button>
-     <button class="tab side-link" data-tab="settings" type="button">Settings</button>
+     <button class="tab side-link" data-menu-item="setup-profile" data-tab="profile" type="button">Profile</button>
+     <button class="tab side-link" data-menu-item="setup-settings" data-tab="settings" type="button">Settings</button>
     </div>
    </section>
   </nav>
@@ -889,6 +889,11 @@
 </section>
 <section id="settings" class="panel">
  <div class="section-head"><h2 id="settingsTitle" class="settings-admin-secret-trigger" tabindex="0" aria-label="Settings">Settings</h2><span class="pill">Personalize DayQuest</span></div>
+ <details class="settings-card menu-layout-settings-card">
+  <summary class="section-head settings-section-head"><h3>Menu Layout</h3></summary>
+  <div id="menuLayoutSettingsList" class="menu-layout-settings-list"></div>
+  <div class="dashboard-layout-settings-actions"><button id="menuLayoutShowAll" class="secondary" type="button">Show All</button><button id="menuLayoutReset" class="secondary" type="button">Reset Default</button></div>
+ </details>
  <details class="settings-card dashboard-layout-settings-card">
   <summary class="section-head settings-section-head"><h3>Dashboard Layout</h3></summary>
   <p class="settings-copy">Choose which sections appear on this device's Dashboard. Your records and menu pages remain unchanged.</p>
@@ -1355,5 +1360,5 @@
 <dialog id="dqMessageDialog" class="dq-message-dialog" aria-labelledby="dqMessageTitle"><div class="dq-message-card"><div class="dq-message-brand"><img src="icons/icon-192.png?v=20261121-coin-check" alt="DayQuest app icon"><h2 id="dqMessageTitle">DayQuest</h2></div><p id="dqMessageText"></p><input id="dqMessagePromptInput" class="dq-message-prompt-input" type="text" maxlength="200" autocomplete="off" aria-label="Enter a value" hidden><div class="dq-message-actions"><button id="dqMessageCancel" class="secondary" type="button" hidden>Cancel</button><button id="dqMessageOk" class="primary" type="button">OK</button></div></div></dialog>
 <script src="cloud-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" crossorigin="anonymous"></script>
-<script src="app.js?v=20261209-expense-instant-entry-v1"></script>
+<script src="app.js?v=20261209-menu-layout-v1"></script>
 </body></html>
