@@ -3674,3 +3674,5 @@ body{color:var(--dq-font-color,#263b5c)}
 .menu-layout-state{min-width:32px;text-align:right;color:#718096;font-size:9px;letter-spacing:.04em}
 .menu-layout-group-toggle .menu-layout-state{font-size:10px}
 #sideNav .side-menu-section[hidden],#sideNav [data-menu-item][hidden]{display:none!important}
+
+.menu-layout-group-toggle input:disabled,.menu-layout-item-toggle input:disabled{opacity:.65;cursor:not-allowed}
