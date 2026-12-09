@@ -765,8 +765,10 @@ test("Menu Layout defaults to the requested groups and pages and supports indepe
   const navEnd = html.indexOf('</nav>', navStart);
   const nav = navStart >= 0 && navEnd >= navStart ? html.slice(navStart, navEnd) : "";
   assert.ok(nav.includes('data-menu-section="overview"'));
-  assert.doesNotMatch(nav, /side-menu-section-number|>0[1-7]<\\/span>/);
-  assert.doesNotMatch(app, /side-menu-section-number|number\.textContent=String\(index\+1\)/);
+  assert.equal(nav.includes('side-menu-section-number'), false);
+  for (const number of ['01','02','03','04','05','06','07']) assert.equal(nav.includes('>'+number+'</span>'), false);
+  assert.equal(app.includes('side-menu-section-number'), false);
+  assert.equal(app.includes('number.textContent=String(index+1)'), false);
   assert.ok(nav.includes('data-menu-item="overview-dashboard" data-tab="home"'));
   assert.ok(nav.includes('data-menu-item="transactions-expenses" data-tab="expenseEntries"'));
   assert.ok(nav.includes('data-menu-item="transactions-income" data-tab="income"'));
