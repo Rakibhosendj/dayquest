@@ -1296,6 +1296,21 @@
   <div class="dq-message-actions"><button class="secondary" id="loanSettlementCancel" type="button">Cancel</button><button class="primary" type="submit" id="loanSettlementSave">Save</button></div>
  </form>
 </dialog>
+<dialog id="paymentHistoryEditDialog" class="dq-message-dialog loan-settlement-dialog" aria-labelledby="paymentHistoryEditTitle">
+ <form id="paymentHistoryEditForm" class="dq-message-card loan-settlement-card">
+  <div class="dq-message-brand"><img src="icons/icon-192.png?v=20261121-coin-check" alt="DayQuest app icon"><h2>DayQuest</h2></div>
+  <h2 id="paymentHistoryEditTitle">Edit payment</h2>
+  <p id="paymentHistoryEditCaption">Update the saved payment record.</p>
+  <label>Amount <input id="paymentHistoryEditAmount" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>
+  <div id="paymentHistoryEditDiscountWrap" hidden><label>Discount <input id="paymentHistoryEditDiscount" type="number" min="0" step="0.01" inputmode="decimal" value="0"></label></div>
+  <div class="form-grid">
+   <label>Payment date <input id="paymentHistoryEditDate" type="date" required></label>
+   <label>Cash / Bank <select id="paymentHistoryEditMethod"><option value="Cash">Cash</option><option value="Bank">Bank</option></select></label>
+  </div>
+  <label>Note <input id="paymentHistoryEditNote" maxlength="120" placeholder="Optional note"></label>
+  <div class="dq-message-actions"><button class="secondary" id="paymentHistoryEditCancel" type="button">Cancel</button><button class="primary" id="paymentHistoryEditSave" type="submit">Save changes</button></div>
+ </form>
+</dialog>
 <dialog id="addIncomePersonDialog" class="dq-message-dialog income-type-dialog" aria-labelledby="addIncomePersonTitle">
  <form id="addIncomePersonForm" class="dq-message-card income-type-dialog-card">
   <div class="dq-message-brand"><img src="icons/icon-192.png?v=20261121-coin-check" alt="DayQuest app icon"><h2 id="addIncomePersonTitle">DayQuest</h2></div>
@@ -1323,5 +1338,5 @@
 <dialog id="dqMessageDialog" class="dq-message-dialog" aria-labelledby="dqMessageTitle"><div class="dq-message-card"><div class="dq-message-brand"><img src="icons/icon-192.png?v=20261121-coin-check" alt="DayQuest app icon"><h2 id="dqMessageTitle">DayQuest</h2></div><p id="dqMessageText"></p><input id="dqMessagePromptInput" class="dq-message-prompt-input" type="text" maxlength="200" autocomplete="off" aria-label="Enter a value" hidden><div class="dq-message-actions"><button id="dqMessageCancel" class="secondary" type="button" hidden>Cancel</button><button id="dqMessageOk" class="primary" type="button">OK</button></div></div></dialog>
 <script src="cloud-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" crossorigin="anonymous"></script>
-<script src="app.js?v=20261209-opening-settlement-ledger-v1"></script>
+<script src="app.js?v=20261209-payment-history-edit-delete-v1"></script>
 </body></html>
