@@ -3651,3 +3651,16 @@ body{color:var(--dq-font-color,#263b5c)}
  .meal-person-guest-setting .meal-guest-host-field{grid-template-columns:68px minmax(0,1fr);gap:5px}
  .meal-person-guest-setting .meal-guest-host-field select,.member-report-guest-checks select{min-height:40px;font-size:12px}
 }
+
+/* Amount-first Expense entry */
+.expense-amount-control{display:flex;align-items:center;gap:9px;border:1px solid #dce3ed;border-radius:11px;background:#fbfcfe;padding:3px 12px;color:#65738a;font-size:18px;font-weight:850}
+.expense-amount-control input#expenseAmount{min-width:0;border:0;background:transparent;padding:10px 2px;font-size:25px;font-weight:850;color:#172033;outline:none;box-shadow:none}
+.expense-amount-control:focus-within{border-color:#7f99bd;box-shadow:0 0 0 3px #7892b81a}
+.expense-more-details{border:1px solid #e5eaf1;border-radius:12px;background:#fbfcfe;padding:0 12px}
+.expense-more-details>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:42px;font-size:12px;font-weight:800;color:#52617a}
+.expense-more-details>summary::-webkit-details-marker{display:none}
+.expense-more-details>summary:after{content:'＋';font-size:16px;color:#62738c}
+.expense-more-details[open]>summary:after{content:'−'}
+.expense-more-details-body{display:grid;gap:11px;padding:0 0 12px}
+.expense-more-details-body .assignment-field{padding:0;background:transparent;border:0}
+.expense-more-details-body .assignment-field>strong{display:block;margin-bottom:7px;font-size:11px;color:#566176}
