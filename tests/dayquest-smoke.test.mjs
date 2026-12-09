@@ -109,7 +109,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261209-menu-layout-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261209-menu-layout-v2'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -267,7 +267,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-menu-layout-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-menu-layout-v2'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -787,6 +787,9 @@ test("Menu Layout defaults to the requested groups and pages and supports indepe
   assert.match(app, /'reports-members','reports-production','reports-cost','reports-income','reports-sales','reports-creditors','reports-debitors','reports-assets','reports-purchase'/);
   assert.match(app, /const items=Object\.fromEntries\(MENU_LAYOUT_SECTIONS\.flatMap/);
   assert.ok(!app.includes("'reports-all'].forEach"));
+  assert.match(app, /groups\.setup=true;items\['setup-settings'\]=true/);
+  assert.match(app, /section\.key==='setup'\?'disabled':''/);
+  assert.match(app, /item\.key==='setup-settings'\?'disabled':''/);
   assert.match(app, /function applyMenuLayoutVisibility\(/);
   assert.match(app, /function renderMenuLayoutSettings\(/);
   assert.match(app, /function saveMenuLayoutVisibility\(/);
@@ -795,11 +798,12 @@ test("Menu Layout defaults to the requested groups and pages and supports indepe
   assert.match(app, /setupMenuLayoutSettings\(\);applyMenuLayoutVisibility\(\)/);
   assert.match(css, /\.menu-layout-settings-list\{display:grid/);
   assert.match(css, /#sideNav \[data-menu-item\]\[hidden\]\{display:none!important\}/);
+  assert.match(css, /menu-layout-group-toggle input:disabled/);
 });
 test("Menu and Expense entry assets and service worker cache versions match", () => {
   const cssAsset=html.match(/style\.css\?v=([^"']+)/)?.[1];
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-menu-layout-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-menu-layout-v2'\)/);
 });
