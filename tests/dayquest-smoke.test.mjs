@@ -468,6 +468,22 @@ test("Budget Hub routes to Bazar List and both Other Budget planning tools", () 
   assert.match(html, /data-go="generalBudgetPage"/);
   assert.match(app, /const budgetChildPages=\[[^;]*'otherBudgetHub'[^;]*'bazarCheckoutPage'/);
 });
+test("Purchase Bazar List dropdown reliably collapses from its up arrow, outside click and Escape", () => {
+  const helper=app.match(/function setPurchaseBazarDropdownOpen\(open\)\{[\s\S]*?\n\}/)?.[0];
+  assert.ok(helper,"dropdown open-state helper exists");
+  assert.match(helper,/menu\.hidden=!expanded/);
+  assert.match(helper,/button\.setAttribute\('aria-expanded',String\(expanded\)\)/);
+  const handlers=app.slice(app.indexOf("$('purchaseBazarDropdownToggle').addEventListener('click'"),app.indexOf("$('purchaseBazarListOptions').addEventListener('click'"));
+  assert.match(handlers,/getAttribute\('aria-expanded'\)!=='true'/);
+  assert.match(handlers,/setPurchaseBazarDropdownOpen\(opening\)/);
+  assert.match(handlers,/document\.addEventListener\('pointerdown'/);
+  assert.match(handlers,/!dropdown\.contains\(event\.target\)/);
+  assert.match(handlers,/document\.addEventListener\('keydown'/);
+  assert.match(handlers,/event\.key!=='Escape'/);
+  assert.match(handlers,/setPurchaseBazarDropdownOpen\(false\)/);
+  assert.match(css,/\.purchase-bazar-list-menu\[hidden\]\{display:none!important\}/);
+});
+
 test("Bazar List is optional, adds checked products without clearing manual lines, and then collapses", () => {
   assert.match(html, /id="purchaseBazarList"/);
   assert.match(html, /id="purchaseBazarDropdownToggle"/);
@@ -475,6 +491,7 @@ test("Bazar List is optional, adds checked products without clearing manual line
   assert.match(html, /id="purchaseBazarListOptions"/);
   assert.match(html, /id="purchaseBazarList"[^>]*hidden/);
   assert.match(html, /purchase-bazar-dropdown-arrow/);
+  assert.match(app, /setPurchaseBazarDropdownOpen\\(open\\)/);
   assert.match(app, /purchaseBazarDropdownToggle.*aria-expanded/);
   assert.doesNotMatch(html, /Manual purchase/);
   assert.match(html, /id="bazarPurchasePicker"[^>]*hidden/);
