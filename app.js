@@ -5772,7 +5772,7 @@ function renderMemberReportGuestAssignments(){
   return '<div class="member-report-guest-row" data-report-guest-row="'+esc(guest)+'" data-report-guest-id="'+esc(stay?.id||'')+'" aria-label="Guest settings for '+esc(guest)+'"><span class="visually-hidden">'+esc(guest)+'</span><div class="member-report-guest-dates"><label>Relation<input type="text" maxlength="60" data-report-guest-relation value="'+esc(relation)+'" placeholder="Relation"></label><label>In<input type="date" data-report-guest-entry value="'+esc(stay?.entryDate||'')+'"></label><label>Out<input type="date" data-report-guest-out value="'+esc(stay?.outDate||'')+'" min="'+esc(stay?.entryDate||'')+'"></label><button type="button" class="edit-btn" data-report-save-guest>Save</button></div><div class="member-report-guest-checks"><label>Host member <select data-report-meal-assign-guest="'+esc(guest)+'">'+options+'</select></label></div></div>';
  }).join(''):empty('No guest members added yet.');
 }
-function renderReport(){function renderReport(){
+function renderReport(){
  
  const from=$('productReportFromDate')?.value||'',to=$('productReportToDate')?.value||'';
  renderMemberReportGuestAssignments();
