@@ -1021,10 +1021,11 @@ function menuLayoutAllVisible(){
 }
 function normalizeMenuLayoutVisibility(prefs){
  const defaults=menuLayoutDefaults(),source=prefs&&typeof prefs==='object'?prefs:{};
- return {
-  groups:Object.fromEntries(MENU_LAYOUT_SECTIONS.map(section=>[section.key,typeof source.groups?.[section.key]==='boolean'?source.groups[section.key]:defaults.groups[section.key]])),
-  items:Object.fromEntries(MENU_LAYOUT_SECTIONS.flatMap(section=>section.items.map(item=>[item.key,typeof source.items?.[item.key]==='boolean'?source.items[item.key]:defaults.items[item.key]])))
- };
+ const groups=Object.fromEntries(MENU_LAYOUT_SECTIONS.map(section=>[section.key,typeof source.groups?.[section.key]==='boolean'?source.groups[section.key]:defaults.groups[section.key]]));
+ const items=Object.fromEntries(MENU_LAYOUT_SECTIONS.flatMap(section=>section.items.map(item=>[item.key,typeof source.items?.[item.key]==='boolean'?source.items[item.key]:defaults.items[item.key]])));
+ // Keep the Settings route available so a user can always restore hidden menu items.
+ groups.setup=true;items['setup-settings']=true;
+ return {groups,items};
 }
 function menuLayoutVisibility(){
  try{return normalizeMenuLayoutVisibility(JSON.parse(localStorage.getItem(menuLayoutStorageKey())||'null'))}
@@ -1048,14 +1049,14 @@ function renderMenuLayoutSettings(prefs=menuLayoutVisibility()){
   const groupVisible=prefs.groups[section.key]!==false;
   return `<section class="menu-layout-setting-group">
    <label class="settings-toggle-row menu-layout-group-toggle">
-    <input type="checkbox" data-menu-group-toggle="${section.key}" ${groupVisible?'checked':''}>
+    <input type="checkbox" data-menu-group-toggle="${section.key}" ${groupVisible?'checked':''} ${section.key==='setup'?'disabled':''}>
     <span>${esc(section.label)}</span><strong class="menu-layout-state" data-menu-layout-state="${groupVisible?'on':'off'}">${groupVisible?'ON':'OFF'}</strong>
    </label>
    <div class="menu-layout-page-list">
     ${section.items.map(item=>{
      const visible=prefs.items[item.key]!==false;
      return `<label class="settings-toggle-row menu-layout-item-toggle">
-      <input type="checkbox" data-menu-item-toggle="${item.key}" ${visible?'checked':''}>
+      <input type="checkbox" data-menu-item-toggle="${item.key}" ${visible?'checked':''} ${item.key==='setup-settings'?'disabled':''}>
       <span>${esc(item.label)}</span><strong class="menu-layout-state" data-menu-layout-state="${visible?'on':'off'}">${visible?'ON':'OFF'}</strong>
      </label>`;
     }).join('')}
@@ -6354,7 +6355,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261209-menu-layout-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261209-menu-layout-v2').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
