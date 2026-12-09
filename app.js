@@ -2553,7 +2553,6 @@ $('purchaseBillForm').onsubmit=async e=>{
  const supplier=supplierInput||(unpaid>0?'Unassigned supplier':'');
  const selectedBazarListId=String($('purchaseBazarList')?.value||''),sourceBazarList=db.bazarLists.find(list=>String(list.id)===selectedBazarListId)||null,newBazarItems=[];
  if(selectedBazarListId&&!sourceBazarList){purchaseFormNotice('The selected Bazar List could not be found. Select it again and retry.');return}
- if(sourceBazarList&&!supplierInput){purchaseFormNotice('Select a supplier / store for purchases from a Bazar List.');return}
  const lines=purchaseLines.filter(l=>!l.bazarAlreadyPurchased).map(l=>{
   let bazarItemId=String(l.bazarItemId||'');
   if(sourceBazarList&&!bazarItemId&&String(l.product||'').trim()){
