@@ -846,9 +846,8 @@ function applySideMenuOrder(){
  order.forEach(key=>{const node=byKey.get(key);if(node)nav.appendChild(node)});
  db.sideMenuOrder=order.filter(key=>byKey.has(key));
  [...nav.children].filter(node=>node.dataset.menuSection).forEach((node,index)=>{
-  const number=node.querySelector('.side-menu-section-number'),handle=node.querySelector('[data-section-drag-handle]');
+  const handle=node.querySelector('[data-section-drag-handle]');
   const label=node.querySelector('.side-menu-section-label')?.textContent?.trim()||node.dataset.menuSection;
-  if(number)number.textContent=String(index+1).padStart(2,'0');
   if(handle){handle.setAttribute('aria-label',`Reorder ${label}. Hold and drag, or use Alt plus an arrow key.`);handle.title='Hold and drag to move this whole section'}
  });
  db.sideMenuOrder=order;
@@ -6355,7 +6354,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261209-menu-layout-v2').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261209-menu-layout-v3').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
