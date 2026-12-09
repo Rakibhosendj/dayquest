@@ -624,6 +624,27 @@ test("Bazar counter checkout supports current shop, positive rates and live item
   assert.match(html, /distributed across shop bills in list order/);
 });
 
+test("Bazar planned product rows auto-fill previous rate and support editable rate/amount calculations", () => {
+  const amountSource=app.match(/function bazarPlanAmount\(quantity,rate\)\{[\s\S]*?\n\}/)?.[0];
+  const rateSource=app.match(/function bazarPlanRateFromAmount\(amount,quantity\)\{[\s\S]*?\n\}/)?.[0];
+  assert.ok(amountSource&&rateSource);
+  const calculations=runInNewContext("(()=>{"+amountSource+";"+rateSource+";return {bazarPlanAmount,bazarPlanRateFromAmount}})()");
+  assert.equal(calculations.bazarPlanAmount(3,42.5),127.5);
+  assert.equal(calculations.bazarPlanRateFromAmount(127.5,3),42.5);
+  assert.equal(calculations.bazarPlanRateFromAmount(100,0),0);
+  const row=app.slice(app.indexOf("function bazarPlanRow(item={})"),app.indexOf("function createBazarList()"));
+  assert.match(row,/data-bazar-plan-rate/);
+  assert.match(row,/data-bazar-plan-amount/);
+  assert.match(row,/previous\?\.converted\?Math\.max\(0,Number\(previous\.rate\)\|\|0\):0/);
+  assert.match(row,/data-bazar-plan-last-rate/);
+  assert.match(row,/changedField==='amount'[\s\S]*?bazarPlanRateFromAmount/);
+  assert.match(row,/changedField==='rate'[\s\S]*?bazarPlanAmount/);
+  assert.match(app,/plannedRate:Math\.max\(0,Number\(row\.querySelector\('\[data-bazar-plan-rate\]'\)/);
+  assert.match(app,/plannedAmount:Math\.max\(0,Number\(row\.querySelector\('\[data-bazar-plan-amount\]'\)/);
+  assert.match(app,/const plannedCost=item\.plannedAmount!==undefined/);
+  assert.match(css,/#bazarCreatePage \.bazar-plan-row\{[\s\S]*?min-width:570px/);
+  assert.match(css,/#bazarCreateItems\{display:block[\s\S]*?overflow-x:auto/);
+});
 test("Bazar List offers saved products and displays latest purchase rate, date and supplier", () => {
   assert.ok(app.includes("function renderProductNameSuggestions(){"));
   assert.ok(app.includes("db.productNames.forEach(name=>"));
