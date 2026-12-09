@@ -3933,7 +3933,7 @@ function openStartingBalanceAction(kind,id){
  settlingOpeningBalance={kind,id};
  settlingExpenseId=null;
  const action=kind==='creditor'?'Repay':'Collect';
- const remaining=Math.max(0,Number(item.amount||0)-(item.settlements||[]).reduce((t,s)=>t+Math.max(0,Number(s.amount)||0),0));
+ const remaining=openingBalanceRemainingAt(item,today());
  if(remaining<=0.000001){alert(kind==='creditor'?'This starting creditor has already been fully repaid.':'This starting debtor has already been fully collected.');return}
  prepareCreditorRepaymentPage(action+': '+(item.party||item.name||'Unknown account')+' · Starting balance',remaining,action);
 }
@@ -3991,11 +3991,15 @@ $('expenseDueActionForm').onsubmit=e=>{
   }
   const {kind,id}=state,key=kind==='creditor'?'openingCreditors':'openingDebtors',item=(db.profile?.[key]||[]).find(x=>x.id===id);
   if(!item)return closeExpenseDueAction();
-  const remaining=Math.max(0,Number(item.amount||0)-(item.settlements||[]).reduce((total,settlement)=>total+Number(settlement.amount||0),0));
+  const remaining=openingBalanceRemainingAt(item,today());
   if(!(amount>0)||!Number.isFinite(amount)||amount>remaining+0.000001){alert('Enter an amount greater than 0 and no more than '+money(remaining)+'.');return}
   if(kind==='creditor'){for(const part of splits){const balanceError=paymentBalanceError(part.method,part.amount);if(balanceError){alert(balanceError);return}}}
   item.settlements=Array.isArray(item.settlements)?item.settlements:[];
   splits.forEach(part=>item.settlements.push({id:crypto.randomUUID(),amount:part.amount,date,method:part.method,note}));
+  // Move the account balance snapshot to the repayment date so the newly saved
+  // starting-balance settlement is reflected immediately in its ledger.
+  if(kind==='creditor'&&accountSettlementReturn?.page==='creditors'&&$('creditorPageToDate'))$('creditorPageToDate').value=date;
+  if(kind==='debtor'&&accountSettlementReturn?.page==='debitors'&&$('debtorPageToDate'))$('debtorPageToDate').value=date;
   const repaidParty=kind==='creditor'?item.party:'';
   settlingOpeningBalance=null;pendingSaveAction=null;closeExpenseDueAction();save();
   if(repaidParty)alert('Repay Successful\\nTo: '+repaidParty+'\\nAmount: '+money(amount));
@@ -6075,6 +6079,18 @@ function renderDueReport(from,to){
 }
 
 
+function openingBalanceRemainingAt(item,asOfDate=today()){
+ const amount=Math.max(0,Number(item?.amount)||0);
+ const settlements=Array.isArray(item?.settlements)?item.settlements:[];
+ const settled=settlements.reduce((total,settlement)=>{
+  const date=String(settlement?.date||'');
+  if(date&&date>String(asOfDate||today()))return total;
+  return total+Math.max(0,Number(settlement?.amount)||0);
+ },0);
+ return Math.max(0,amount-settled);
+}
+
+
 function renderCreditorsPage(){
  const fromInput=$('creditorPageFromDate'),toInput=$('creditorPageToDate');
  const recent=$('creditorPageRecentList'),starting=$('creditorPageStartingList'),historyList=$('creditorPageHistoryList');
@@ -6093,7 +6109,7 @@ function renderCreditorsPage(){
  }
  const asOf=to,inRange=date=>{const value=String(date||'');return !!value&&value>=from&&value<=to};
  const openingCreditors=Array.isArray(db.profile?.openingCreditors)?db.profile.openingCreditors:[];
- const remainingOpening=item=>Math.max(0,Number(item.amount||0)-(Array.isArray(item.settlements)?item.settlements:[]).filter(settlement=>!settlement.date||String(settlement.date)<=asOf).reduce((total,settlement)=>total+Math.max(0,Number(settlement.amount||0)),0));
+ const remainingOpening=item=>openingBalanceRemainingAt(item,asOf);
 
  // Outstanding supplier balances are carried forward to the selected To date.
  const supplierNames=[...new Set([
@@ -6209,7 +6225,7 @@ function renderDebtorsPage(){
  }
  const asOf=to,inRange=date=>{const value=String(date||'');return !!value&&value>=from&&value<=to};
  const openingDebtors=Array.isArray(db.profile?.openingDebtors)?db.profile.openingDebtors:[];
- const remainingOpening=item=>Math.max(0,Number(item.amount||0)-(Array.isArray(item.settlements)?item.settlements:[]).filter(settlement=>!settlement.date||String(settlement.date)<=asOf).reduce((sum,settlement)=>sum+Math.max(0,Number(settlement.amount||0)),0));
+ const remainingOpening=item=>openingBalanceRemainingAt(item,asOf);
  const expenses=Array.isArray(db.expenses)?db.expenses:[];
  const incomes=Array.isArray(db.incomes)?db.incomes:[];
  const owedExpenses=expenses.filter(item=>item.paymentType==='Due'&&item.dueDirection==='owed_to_me'&&String(item.date||'')<=asOf)
@@ -6360,7 +6376,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261209-accounts-ledgers-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261209-creditor-opening-balance-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
