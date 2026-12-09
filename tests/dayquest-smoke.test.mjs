@@ -49,6 +49,29 @@ test("creditor report renderer safely handles optional legacy DOM nodes", () => 
   assert.ok(app.includes("money(latestCreditorOutstandingTotal)} outstanding"));
 });
 
+test("Outstanding is removed as a menu page while account settlement stays available from ledgers", () => {
+  const navStart = html.indexOf('<nav id="sideNav"');
+  const navEnd = html.indexOf('</nav>', navStart);
+  const nav = navStart >= 0 && navEnd >= navStart ? html.slice(navStart, navEnd) : "";
+  assert.equal(nav.includes('Outstanding'), false);
+  assert.ok(nav.includes('data-tab="creditors"'));
+  assert.ok(nav.includes('data-tab="debitors"'));
+  const pageStart = html.indexOf('<section id="accountDueSettlement"');
+  const pageEnd = html.indexOf('</section>', pageStart);
+  const page = pageStart >= 0 && pageEnd >= pageStart ? html.slice(pageStart, pageEnd) : "";
+  assert.ok(page.includes('id="expenseDueActionForm"'));
+  assert.ok(page.includes('id="expenseDueCashAmount"'));
+  assert.ok(page.includes('id="expenseDueBankAmount"'));
+  assert.ok(page.includes('id="expenseDueActionDate"'));
+  assert.equal(page.includes('id="expenseDueList"'), false);
+  assert.match(app, /function prepareCreditorRepaymentPage\([\s\S]*?setTab\('accountDueSettlement'\)/);
+  assert.match(app, /function openExpenseDueAction\([\s\S]*?setTab\('accountDueSettlement'\)/);
+  assert.match(app, /function goBackToPreviousPage\([\s\S]*?accountDueSettlement/);
+  assert.ok(app.includes("openAccountReportPage(kind==='creditor'?'creditors':'debitors'"));
+  assert.equal(app.includes('renderExpenseDueList'), false);
+  assert.ok(css.includes('#accountDueSettlement .outstanding-payment-grid'));
+  assert.equal(css.includes('#payExpenseDue'), false);
+});
 test("visible search, filter, and settings fields have accessible names", () => {
   for (const id of ["expenseSearch", "expenseFilter", "newSettingSupplier", "newProductCatalogName", "newProductCatalogBangla", "newSettingProductType", "newSettingUnit"]) {
     const tag = html.split("\n").find((line) => line.includes('id="' + id + '"')) ?? "";
@@ -109,7 +132,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261209-menu-layout-v4'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261209-accounts-ledgers-v1'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -267,7 +290,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-menu-layout-v4'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-accounts-ledgers-v1'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -780,6 +803,11 @@ test("Menu Layout defaults to the requested groups and pages and supports indepe
   assert.ok(nav.includes('data-menu-item="operations-budget" data-tab="budget"'));
   assert.ok(nav.includes('data-menu-item="reports-all" data-report-go="all"'));
   for (const key of ["accounts","family"]) assert.ok(nav.includes('data-menu-section="'+key+'"'));
+  assert.equal(nav.includes('accounts-outstanding'), false);
+  assert.equal(nav.includes('data-tab="accountDueSettlement"'), false);
+  const accountMenu = app.match(/const MENU_LAYOUT_SECTIONS=\[([\s\S]*?)\];/)?.[1] || "";
+  assert.equal(accountMenu.includes("accounts-outstanding"), false);
+
   assert.ok(html.includes('id="menuLayoutSettingsList"'));
   assert.ok(html.includes('id="menuLayoutShowAll"'));
   assert.ok(html.includes('id="menuLayoutReset"'));
@@ -819,5 +847,5 @@ test("Menu and Expense entry assets and service worker cache versions match", ()
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-menu-layout-v4'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-accounts-ledgers-v1'\)/);
 });
