@@ -2235,7 +2235,7 @@ function restorePurchaseDraft(){
   renderPurchaseLines();
   updatePurchaseTotals();
   if(draft.bazarListId&&db.bazarLists.some(list=>String(list.id)===String(draft.bazarListId))){
-   renderPurchaseBazarPicker(draft.bazarListId);
+   renderPurchaseBazarPicker(draft.bazarListId,false);
    const selected=new Set((draft.selectedBazarItems||[]).map(String));
    $('bazarPurchasePickerItems')?.querySelectorAll('[data-bazar-purchase-item]').forEach(input=>{if(!input.disabled)input.checked=selected.has(String(input.value))});
    updateBazarPurchasePickerSelection();
@@ -2273,7 +2273,7 @@ function updateBazarPurchasePickerSelection(){
  $('bazarPurchaseSelectAll').indeterminate=available.some(input=>input.checked)&&!$('bazarPurchaseSelectAll').checked;
  $('bazarPurchaseSelectAll').disabled=!available.length;
 }
-function renderPurchaseBazarPicker(listId){
+function renderPurchaseBazarPicker(listId,show=true){
  const list=db.bazarLists.find(item=>String(item.id)===String(listId));
  const panel=$('bazarPurchasePicker'),host=$('bazarPurchasePickerItems');
  if(!list||!panel||!host)return false;
@@ -2286,7 +2286,7 @@ function renderPurchaseBazarPicker(listId){
   const wasAdded=added.has(String(item.id));
   return '<label class="bazar-purchase-option"><input type="checkbox" data-bazar-purchase-item value="'+esc(item.id)+'" '+(wasAdded?'checked disabled':'')+'><span><strong>'+esc(item.product)+'</strong><small>Remaining '+numberText(remaining)+' '+esc(unit)+'</small></span>'+(wasAdded?'<em>Added</em>':'')+'</label>';
  }).join('')||empty('No products in this Bazar List.');
- panel.hidden=false;
+ panel.hidden=!show;
  updateBazarPurchasePickerSelection();
  return true;
 }
@@ -2317,11 +2317,12 @@ function loadPurchaseLinesFromBazarList(listId){
  renderPurchaseBazarPicker(listId);
  return true;
 }
-async function startBazarPurchase(listId){
- setTab('purchaseBills');resetPurchaseForm();refreshPurchaseBazarListChoices(listId);
- $('purchaseBazarList').value=String(listId);$('purchaseBazarList').dataset.loadedListId=String(listId);
- renderPurchaseBazarPicker(listId);
- $('purchaseBazarList').focus({preventScroll:true});
+async function startBazarPurchase(){
+ setTab('purchaseBills');resetPurchaseForm();refreshPurchaseBazarListChoices();
+ // Keep the product checklist closed until the user chooses a saved list in Purchase Form.
+ $('purchaseBazarListMenu').hidden=true;
+ $('purchaseBazarDropdownToggle').setAttribute('aria-expanded','false');
+ $('bazarPurchasePicker').hidden=true;
  $('purchaseBillForm').scrollIntoView({behavior:'smooth',block:'start'});
 }
 async function handlePurchaseBazarListChange(){
