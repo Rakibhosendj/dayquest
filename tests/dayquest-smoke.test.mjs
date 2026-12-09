@@ -496,8 +496,8 @@ test("Bazar List is optional, adds checked products without clearing manual line
   assert.doesNotMatch(html.match(/<section id="bazar" class="panel">[\s\S]*?<\/section>/)?.[0]||"", /Back to Budget/);
 });
 test("Bazar List overview and Purchase Form dropdown share Pending-first ordering", () => {
-  const progressSource=app.match(/function bazarListProgress\\(list\\)\\{[\\s\\S]*?\\n\\}/)?.[0];
-  const sortSource=app.match(/function sortBazarListsByProgress\\(lists\\)\\{[\\s\\S]*?\\n\\}/)?.[0];
+  const progressSource=app.match(/function bazarListProgress\(list\)\{[\s\S]*?\n\}/)?.[0];
+  const sortSource=app.match(/function sortBazarListsByProgress\(lists\)\{[\s\S]*?\n\}/)?.[0];
   assert.ok(progressSource, "bazarListProgress helper exists");
   assert.ok(sortSource, "shared Bazar List sorting helper exists");
   const progress=runInNewContext("(" + progressSource + ")");
@@ -508,9 +508,9 @@ test("Bazar List overview and Purchase Form dropdown share Pending-first orderin
   const completed={id:"completed",updatedAt:"2026-12-10",items:[{plannedQty:10,purchasedQty:10}]};
   assert.equal(progress(partial).statusLabel, "1/2 purchased");
   assert.deepEqual(Array.from(sort([completed,partial,pendingOld,pendingNew])).map(item=>item.id), ["pending-new","pending-old","partial","completed"]);
-  assert.match(app, /const lists=sortBazarListsByProgress\\(db\\.bazarLists\\.filter/);
-  assert.match(app, /const lists=sortBazarListsByProgress\\(db\\.bazarLists\\)/);
-  assert.match(app, /progress\\.statusRank===0\\?progress\\.pending\\.length\\+' pending':progress\\.statusLabel/);
+  assert.match(app, /const lists=sortBazarListsByProgress\(db\.bazarLists\.filter/);
+  assert.match(app, /const lists=sortBazarListsByProgress\(db\.bazarLists\)/);
+  assert.match(app, /progress\.statusRank===0\?progress\.pending\.length\+' pending':progress\.statusLabel/);
 });
 test("Purchase Form hides Category and Type and reads classification from the Product List", () => {
   const template=app.match(/function purchaseLineTemplate\(line,index\)\{[\s\S]*?function applyPurchaseLineAmount/);
