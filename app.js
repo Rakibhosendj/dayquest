@@ -6094,7 +6094,8 @@ function openingBalanceRemainingAt(item,asOfDate=today()){
 function renderCreditorsPage(){
  const fromInput=$('creditorPageFromDate'),toInput=$('creditorPageToDate');
  const recent=$('creditorPageRecentList'),starting=$('creditorPageStartingList'),historyList=$('creditorPageHistoryList');
- if(!fromInput||!toInput||!recent||!starting||!historyList)return;
+ const totalNode=$('creditorPageTotal'),asOfNode=$('creditorPageAsOf'),recentTotalNode=$('creditorPageRecentTotal'),startingTotalNode=$('creditorPageStartingTotal');
+ if(!fromInput||!toInput||!recent||!starting||!historyList||!totalNode||!asOfNode||!recentTotalNode||!startingTotalNode)return;
  if(!fromInput.value)fromInput.value=today().slice(0,8)+'01';
  if(!toInput.value)toInput.value=today();
  const from=String(fromInput.value||''),to=String(toInput.value||'');
@@ -6105,6 +6106,7 @@ function renderCreditorsPage(){
  };
  if(!validDate(from)||!validDate(to)||from>to){
   const message=empty('Choose a valid From and To date. The From date must be on or before the To date.');
+  totalNode.textContent=money(0);recentTotalNode.textContent=money(0);startingTotalNode.textContent=money(0);if($('creditorPageStartingSummary'))$('creditorPageStartingSummary').textContent=money(0);asOfNode.textContent='Choose a valid date range';
   recent.innerHTML=message;starting.innerHTML=message;historyList.innerHTML=message;return;
  }
  const asOf=to,inRange=date=>{const value=String(date||'');return !!value&&value>=from&&value<=to};
@@ -6117,6 +6119,15 @@ function renderCreditorsPage(){
   ...(Array.isArray(db.purchaseBills)?db.purchaseBills.map(bill=>bill.supplier):[]),
   ...(Array.isArray(db.supplierPayments)?db.supplierPayments.map(payment=>payment.supplier):[])
  ].map(name=>String(name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ const supplierTotal=supplierNames.reduce((total,name)=>total+supplierBillBalancesAt(name,asOf).reduce((sum,row)=>sum+Math.max(0,Number(row.remaining)||0),0),0);
+ const expenseTotal=db.expenses.filter(item=>item.paymentType==='Due'&&item.dueDirection==='i_owe'&&String(item.date||'')<=asOf).reduce((total,item)=>total+expenseOutstandingAt(item,asOf),0);
+ const openingTotal=openingCreditors.filter(item=>!item.date||String(item.date)<=asOf).reduce((total,item)=>total+remainingOpening(item),0);
+ totalNode.textContent=money(supplierTotal+expenseTotal+openingTotal);
+ recentTotalNode.textContent=money(supplierTotal+expenseTotal);
+ startingTotalNode.textContent=money(openingTotal);
+ if($('debtorPageStartingSummary'))$('debtorPageStartingSummary').textContent=money(openingTotal);
+ if($('creditorPageStartingSummary'))$('creditorPageStartingSummary').textContent=money(openingTotal);
+ asOfNode.textContent='As of '+fmt(asOf);
  const supplierRows=supplierNames.map(name=>{
   const allocations=supplierBillBalancesAt(name,asOf);
   const balance=Math.max(0,allocations.reduce((total,row)=>total+Math.max(0,Number(row.remaining)||0),0));
@@ -6210,7 +6221,8 @@ $('creditorPageShow')?.addEventListener('click',()=>{
 function renderDebtorsPage(){
  const fromInput=$('debtorPageFromDate'),toInput=$('debtorPageToDate');
  const totalNode=$('debtorPageTotal'),recent=$('debtorPageRecentList'),starting=$('debtorPageStartingList'),historyList=$('debtorPageHistoryList');
- if(!fromInput||!toInput||!totalNode||!recent||!starting||!historyList)return;
+ const asOfNode=$('debtorPageAsOf'),recentTotalNode=$('debtorPageRecentTotal'),startingTotalNode=$('debtorPageStartingTotal');
+ if(!fromInput||!toInput||!totalNode||!recent||!starting||!historyList||!asOfNode||!recentTotalNode||!startingTotalNode)return;
  if(!fromInput.value)fromInput.value=today().slice(0,8)+'01';
  if(!toInput.value)toInput.value=today();
  const from=String(fromInput.value||''),to=String(toInput.value||'');
@@ -6221,7 +6233,8 @@ function renderDebtorsPage(){
  };
  if(!validDate(from)||!validDate(to)||from>to){
   const message=empty('Choose a valid From and To date. The From date must be on or before the To date.');
-  totalNode.textContent=money(0);recent.innerHTML=message;starting.innerHTML=message;historyList.innerHTML=message;return;
+  totalNode.textContent=money(0);recentTotalNode.textContent=money(0);startingTotalNode.textContent=money(0);if($('debtorPageStartingSummary'))$('debtorPageStartingSummary').textContent=money(0);asOfNode.textContent='Choose a valid date range';
+  recent.innerHTML=message;starting.innerHTML=message;historyList.innerHTML=message;return;
  }
  const asOf=to,inRange=date=>{const value=String(date||'');return !!value&&value>=from&&value<=to};
  const openingDebtors=Array.isArray(db.profile?.openingDebtors)?db.profile.openingDebtors:[];
@@ -6239,7 +6252,9 @@ function renderDebtorsPage(){
  const expenseTotal=owedExpenses.reduce((sum,row)=>sum+row.balance,0);
  const incomeTotal=incomeDue.reduce((sum,row)=>sum+row.balance,0);
  totalNode.textContent=money(openingTotal+expenseTotal+incomeTotal);
- if($('debtorPageAsOf'))$('debtorPageAsOf').textContent='As of '+fmt(asOf);
+ recentTotalNode.textContent=money(expenseTotal+incomeTotal);
+ startingTotalNode.textContent=money(openingTotal);
+ asOfNode.textContent='As of '+fmt(asOf);
  const recentRows=[
   ...incomeDue.map(({item,balance})=>({date:item.date||'',html:`<button type="button" class="creditor-page-row" data-debtor-income="${esc(item.id)}" data-debtor-asof="${esc(asOf)}">
    <span class="creditor-page-row-main"><strong>${esc(item.duePerson||'Unknown customer')}</strong><small>${item.salesMemo?'Sales due':'Income due'} · ${esc(item.source||item.description||'Income')} · ${fmt(item.date)}</small></span>
@@ -6376,7 +6391,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261209-creditor-opening-balance-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261209-creditors-mobile-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
