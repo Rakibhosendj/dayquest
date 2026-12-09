@@ -42,6 +42,26 @@ test("all seven sidebar groups start collapsed", () => {
   assert.ok(contents.every((tag) => /\bhidden(?:=|\s|>)/.test(tag)));
 });
 
+test("Starting creditor and debtor balances refresh to the settlement date and calculate remaining amounts by As Of date", () => {
+  const helper = app.match(/function openingBalanceRemainingAt\(item,asOfDate=today\(\)\)\{[\s\S]*?\n\}/)?.[0];
+  assert.ok(helper, "shared opening-balance remaining helper exists");
+  const remaining = runInNewContext("(" + helper + ")", { today: () => "2026-12-09" });
+  const account = {
+    amount: 100,
+    settlements: [
+      { amount: 20, date: "2026-12-02" },
+      { amount: 10, date: "2026-12-10" },
+      { amount: 5, date: "" },
+    ],
+  };
+  assert.equal(remaining(account, "2026-12-09"), 75);
+  assert.equal(remaining(account, "2026-12-10"), 65);
+  assert.match(app, /function renderCreditorsPage\([\s\S]*?remainingOpening=item=>openingBalanceRemainingAt\(item,asOf\)/);
+  assert.match(app, /function renderDebtorsPage\([\s\S]*?remainingOpening=item=>openingBalanceRemainingAt\(item,asOf\)/);
+  assert.ok(app.includes("if(kind==='creditor'&&accountSettlementReturn?.page==='creditors'&&$('creditorPageToDate'))$('creditorPageToDate').value=date;"));
+  assert.ok(app.includes("if(kind==='debtor'&&accountSettlementReturn?.page==='debitors'&&$('debtorPageToDate'))$('debtorPageToDate').value=date;"));
+  assert.match(app, /function openAccountReportPage\([\s\S]*?setTab\(destination/);
+});
 test("creditor report renderer safely handles optional legacy DOM nodes", () => {
   assert.ok(app.includes("const creditorTotalNode=$('iOweTotal');if(creditorTotalNode)"));
   assert.ok(app.includes("const creditorDateNode=$('creditorAsOfLabel');if(creditorDateNode)"));
@@ -132,7 +152,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261209-accounts-ledgers-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261209-creditor-opening-balance-v1'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -290,7 +310,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-accounts-ledgers-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-creditor-opening-balance-v1'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -847,5 +867,5 @@ test("Menu and Expense entry assets and service worker cache versions match", ()
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-accounts-ledgers-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-creditor-opening-balance-v1'\)/);
 });
