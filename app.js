@@ -2403,7 +2403,8 @@ $('bazarCreateForm').addEventListener('submit',saveBazarList);
 $('bazarAddPlannedRow').addEventListener('click',()=>{$('bazarCreateItems').insertAdjacentHTML('afterbegin',bazarPlanRow());});
 $('bazarCreateItems').addEventListener('click',event=>{const button=event.target.closest('[data-bazar-plan-remove]');if(button){button.closest('.bazar-plan-row')?.remove();}});
 ['input','change'].forEach(type=>$('bazarCreateItems').addEventListener(type,event=>{
- if(event.target.matches('[data-bazar-plan-product],[data-bazar-plan-unit]'))updateBazarPlanPreviousRate(event.target.closest('.bazar-plan-row'));
+ const target=event.target,field=target.matches('[data-bazar-plan-product]')?'product':target.matches('[data-bazar-plan-unit]')?'unit':target.matches('[data-bazar-plan-qty]')?'quantity':target.matches('[data-bazar-plan-rate]')?'rate':target.matches('[data-bazar-plan-amount]')?'amount':'';
+ if(field)updateBazarPlanPreviousRate(target.closest('.bazar-plan-row'),field);
 }));
 $('bazarRecentList').addEventListener('click',event=>{
  const open=event.target.closest('[data-bazar-open]'),purchase=event.target.closest('[data-bazar-purchase]'),del=event.target.closest('[data-bazar-delete]');
@@ -5011,15 +5012,50 @@ function renderBazarList(){
   return '<article class="bazar-list-card"><button type="button" class="bazar-list-open" data-bazar-open="'+esc(list.id)+'"><span><strong>'+esc(list.name||'Bazar List')+'</strong><small>'+esc(fmt(list.date||''))+' · '+progressText+'</small></span><span class="bazar-list-count">'+items.length+' items</span></button><div class="bazar-list-actions"><button type="button" class="primary" data-bazar-purchase="'+esc(list.id)+'" '+(pending.length?'':'disabled')+'>'+(pending.length?'Purchase':'Completed')+'</button><button type="button" class="secondary" data-bazar-report-excel="'+esc(list.id)+'">Excel</button><button type="button" class="secondary" data-bazar-report-pdf="'+esc(list.id)+'">PDF</button><button type="button" class="delete" data-bazar-delete="'+esc(list.id)+'">Delete</button></div></article>';
  }).join(''):empty('No Bazar Lists yet. Create a list of products you plan to buy.');
 }
-function bazarPlanRow(item={}){
- const product=String(item.product||''),unit=String(item.unit||'kg'),lastRate=bazarPreviousPurchaseRateLabel(product,unit);
- return '<div class="bazar-plan-row"><input type="hidden" data-bazar-plan-id value="'+esc(item.id||'')+'"><input type="hidden" data-bazar-plan-purchased value="'+esc(item.purchasedQty||0)+'"><label class="bazar-plan-product-field">Product<input list="productNameSuggestions" data-bazar-plan-product maxlength="80" value="'+esc(product)+'" placeholder="Product name"><small class="bazar-previous-rate" data-bazar-plan-last-rate '+(lastRate?'':'hidden')+'>'+esc(lastRate)+'</small></label><label>Qty<input data-bazar-plan-qty type="number" min="0.001" step="any" value="'+(Number(item.plannedQty)>0?esc(item.plannedQty):'')+'" placeholder="0"></label><label>Unit<input data-bazar-plan-unit maxlength="15" value="'+esc(unit)+'" placeholder="kg"></label><button type="button" class="delete" data-bazar-plan-remove aria-label="Remove product">×</button></div>';
+function bazarPlanAmount(quantity,rate){
+ return Number((Math.max(0,Number(quantity)||0)*Math.max(0,Number(rate)||0)).toFixed(2));
 }
-function updateBazarPlanPreviousRate(row){
+function bazarPlanRateFromAmount(amount,quantity){
+ const qty=Math.max(0,Number(quantity)||0);
+ return qty>0?Number((Math.max(0,Number(amount)||0)/qty).toFixed(6)):0;
+}
+function bazarPlanRow(item={}){
+ const product=String(item.product||''),unit=String(item.unit||'kg'),previous=latestPurchaseRateForProduct(product,unit),lastRate=bazarPreviousPurchaseRateLabel(product,unit);
+ const hasSavedRate=item.plannedRate!==undefined&&item.plannedRate!==null&&item.plannedRate!=='';
+ const rate=hasSavedRate?Math.max(0,Number(item.plannedRate)||0):(previous?.converted?Math.max(0,Number(previous.rate)||0):0);
+ const rateSource=hasSavedRate?String(item.plannedRateSource||'manual'):(rate>0?'previous':'');
+ const quantity=Math.max(0,Number(item.plannedQty)||0);
+ const amount=item.plannedAmount!==undefined&&item.plannedAmount!==null&&item.plannedAmount!==''?Math.max(0,Number(item.plannedAmount)||0):bazarPlanAmount(quantity,rate);
+ return '<div class="bazar-plan-row" data-rate-product-key="'+esc(productMasterKey(resolvePurchaseProductName(product)))+'"><input type="hidden" data-bazar-plan-id value="'+esc(item.id||'')+'"><input type="hidden" data-bazar-plan-purchased value="'+esc(item.purchasedQty||0)+'"><label class="bazar-plan-product-field">Product<input list="productNameSuggestions" data-bazar-plan-product maxlength="80" value="'+esc(product)+'" placeholder="Product name"></label><label>Qty<input data-bazar-plan-qty type="number" min="0.001" step="any" value="'+(quantity>0?esc(quantity):'')+'" placeholder="0"></label><label>Unit<input data-bazar-plan-unit maxlength="15" value="'+esc(unit)+'" placeholder="kg"></label><label>Rate<input data-bazar-plan-rate data-bazar-plan-last-rate data-user-edited="'+(rateSource==='manual'?'true':'false')+'" data-previous-rate="'+(rateSource==='previous'?'true':'false')+'" type="number" min="0" step="0.000001" value="'+(rate>0?esc(rate):'')+'" placeholder="0.00" title="'+esc(lastRate)+'"></label><label>Amount<input data-bazar-plan-amount type="number" min="0" step="0.01" value="'+(amount>0?esc(amount.toFixed(2)):'')+'" placeholder="0.00"></label><button type="button" class="delete" data-bazar-plan-remove aria-label="Remove product">×</button></div>';
+}
+function updateBazarPlanPreviousRate(row,changedField='product'){
  if(!row)return;
- const product=row.querySelector('[data-bazar-plan-product]')?.value||'',unit=row.querySelector('[data-bazar-plan-unit]')?.value||'kg';
- const target=row.querySelector('[data-bazar-plan-last-rate]');if(!target)return;
- const label=bazarPreviousPurchaseRateLabel(product,unit);target.textContent=label;target.hidden=!label;
+ const product=String(row.querySelector('[data-bazar-plan-product]')?.value||'').trim(),unit=String(row.querySelector('[data-bazar-plan-unit]')?.value||'kg').trim()||'kg';
+ const rateInput=row.querySelector('[data-bazar-plan-rate]'),amountInput=row.querySelector('[data-bazar-plan-amount]'),quantity=Number(row.querySelector('[data-bazar-plan-qty]')?.value||0);
+ if(!rateInput||!amountInput)return;
+ const productKey=productMasterKey(resolvePurchaseProductName(product));
+ if(changedField==='product'&&productKey!==String(row.dataset.rateProductKey||'')){
+  row.dataset.rateProductKey=productKey;
+  rateInput.dataset.userEdited='false';
+  rateInput.dataset.previousRate='false';
+ }
+ if((changedField==='product'||changedField==='unit')&&rateInput.dataset.userEdited!=='true'){
+  const previous=latestPurchaseRateForProduct(product,unit),suggested=previous?.converted?Math.max(0,Number(previous.rate)||0):0;
+  rateInput.value=suggested>0?String(suggested):'';
+  rateInput.dataset.previousRate=suggested>0?'true':'false';
+  rateInput.title=bazarPreviousPurchaseRateLabel(product,unit);
+ }
+ if(changedField==='amount'){
+  const enteredAmount=Math.max(0,Number(amountInput.value)||0),inferredRate=bazarPlanRateFromAmount(enteredAmount,quantity);
+  rateInput.value=quantity>0&&inferredRate>0?String(inferredRate):'';
+  rateInput.dataset.userEdited='true';rateInput.dataset.previousRate='false';
+ }else if(changedField==='rate'){
+  rateInput.dataset.userEdited='true';rateInput.dataset.previousRate='false';
+  amountInput.value=bazarPlanAmount(quantity,rateInput.value)>0?bazarPlanAmount(quantity,rateInput.value).toFixed(2):'';
+ }else if(changedField!=='amount'){
+  const calculated=bazarPlanAmount(quantity,rateInput.value);
+  amountInput.value=calculated>0?calculated.toFixed(2):'';
+ }
 }
 function createBazarList(){
  activeBazarListId=null;
@@ -5049,7 +5085,10 @@ function saveBazarList(event){
   purchasedQty:Math.max(0,Number(row.querySelector('[data-bazar-plan-purchased]')?.value||0)),
   product:String(row.querySelector('[data-bazar-plan-product]')?.value||'').trim(),
   plannedQty:Math.max(0,Number(row.querySelector('[data-bazar-plan-qty]')?.value||0)),
-  unit:String(row.querySelector('[data-bazar-plan-unit]')?.value||'kg').trim()||'kg'
+  unit:String(row.querySelector('[data-bazar-plan-unit]')?.value||'kg').trim()||'kg',
+  plannedRate:Math.max(0,Number(row.querySelector('[data-bazar-plan-rate]')?.value||0)),
+  plannedAmount:Math.max(0,Number(row.querySelector('[data-bazar-plan-amount]')?.value||0)),
+  plannedRateSource:row.querySelector('[data-bazar-plan-rate]')?.dataset.userEdited==='true'?'manual':row.querySelector('[data-bazar-plan-rate]')?.dataset.previousRate==='true'?'previous':'manual'
  })).filter(row=>row.product);
  if(!name||!date){alert('Enter a list name and date.');return}
  if(!rows.length||rows.some(row=>!(row.plannedQty>row.purchasedQty))){alert('Add at least one product with a pending quantity greater than 0.');return}
@@ -5151,8 +5190,9 @@ function bazarListReportRows(list){
   }));
   const defaults=productMasterDefaults(item.product)||{};
   const previous=latestPurchaseRateForProduct(item.product,unit);
-  const referenceRate=previous?.converted?Number(previous.rate):(Number(item.rate)>0?Number(item.rate):0);
-  return {index:index+1,product:String(item.product||'Product'),category:String(defaults.category||'Uncategorised'),type:String(defaults.productType||'Other'),planned,purchased,remaining,unit,referenceRate,plannedCost:planned*referenceRate,actualQty,actualCost};
+  const referenceRate=Number(item.plannedRate)>0?Number(item.plannedRate):(previous?.converted?Number(previous.rate):(Number(item.rate)>0?Number(item.rate):0));
+  const plannedCost=item.plannedAmount!==undefined&&item.plannedAmount!==null&&Number.isFinite(Number(item.plannedAmount))?Math.max(0,Number(item.plannedAmount)):planned*referenceRate;
+  return {index:index+1,product:String(item.product||'Product'),category:String(defaults.category||'Uncategorised'),type:String(defaults.productType||'Other'),planned,purchased,remaining,unit,referenceRate,plannedCost,actualQty,actualCost};
  });
 }
 function bazarListReportDocumentHtml(list){
