@@ -109,7 +109,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261209-dashboard-layout-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261209-meals-correction-v1'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -267,7 +267,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-dashboard-layout-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-meals-correction-v1'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -681,6 +681,39 @@ test("General Budgets can link regular expenses, purchase bills and Bazar checko
   assert.match(app, /generalBudgetId:list\.generalBudgetId\|\|''/);
   assert.match(app, /function generalBudgetActual\(plan\)/);
 });
+test("Meals applies member date eligibility and preserves daily checkbox history", () => {
+  assert.match(app, /function mealMemberEnabled\(member,date\)\{return mealPersonInDateRange\(member,date,false\)/);
+  assert.match(app, /function mealPersonInDateRange\(name,date,isGuest=false\)/);
+  assert.match(app, /data-meal-count=/);
+  assert.match(app, /const ownChecked=enabled\?mealCountFromChecks\(count,savedChecks\):0/);
+  assert.match(app, /db\.mealPlan\.memberStatus\[date\]\[member\]=toggle\.checked;save\(\);renderMeals\(\)/);
+  assert.doesNotMatch(app, /if\(toggle\.checked\)\{db\.mealPlan\.memberChecks/);
+  const countSource=app.match(/function mealCountFromChecks\(count,saved\)\{[\s\S]*?\n\}/)?.[0];
+  assert.ok(countSource);
+  const mealCount=runInNewContext("(()=>{"+countSource+";return mealCountFromChecks})()");
+  assert.equal(mealCount(3,[true,false,true]),2);
+  assert.equal(mealCount(3,undefined),3);
+  assert.equal(mealCount(0,[]),0);
+});
+test("Meals assigns each guest to one member and counts a guest only once", () => {
+  assert.match(app, /function mealGuestAssignedHost\(guest\)/);
+  assert.match(app, /return db\.familyMembers\.find\(member=>names\.some/);
+  assert.match(app, /function mealMemberGuestNames\(member,date\)[\s\S]*?mealGuestAssignedTo\(guest,member\)/);
+  assert.match(app, /function mealGuestCheckState\(guest,member,date\)[\s\S]*?record\?\.state/);
+  assert.match(app, /guestChecks\[date\]\[guest\]=\{state:/);
+  assert.match(app, /Host Member<select data-meal-assign-guest=/);
+  assert.match(app, /Host member <select data-report-meal-assign-guest=/);
+  assert.match(html, /Member &amp; Guest Meal Dates/);
+  assert.match(html, /data-meal-person-start/);
+  assert.match(css, /meal-guest-host-field select/);
+  const hostSource=app.match(/function mealGuestAssignedHost\(guest\)\{[\s\S]*?\n\}/)?.[0];
+  assert.ok(hostSource);
+  const guestHost=runInNewContext("(()=>{"+hostSource+";return mealGuestAssignedHost})()",{
+    db:{familyMembers:["A","B"],mealPlan:{guestAssignments:{guest:["A","B"]}}},
+    mealPersonKey:name=>String(name||"").trim().toLowerCase()
+  });
+  assert.equal(guestHost("Guest"),"A");
+});
 test("Dashboard Layout can independently hide and show all eight existing Dashboard sections", () => {
   const sections = [
     ["quickExpenses", "overviewSectionQuickExpenses"],
@@ -714,5 +747,5 @@ test("Budget Hub assets and service worker cache versions match", () => {
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-dashboard-layout-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-meals-correction-v1'\)/);
 });
