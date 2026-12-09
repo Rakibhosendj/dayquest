@@ -1044,22 +1044,26 @@ function applyMenuLayoutVisibility(prefs=menuLayoutVisibility()){
 }
 function renderMenuLayoutSettings(prefs=menuLayoutVisibility()){
  const host=$('menuLayoutSettingsList');if(!host)return;
+ const expandedGroups=new Set([...host.querySelectorAll('details[data-menu-layout-group-details][open]')].map(node=>node.dataset.menuLayoutGroupDetails));
  host.innerHTML=MENU_LAYOUT_SECTIONS.map(section=>{
-  const groupVisible=prefs.groups[section.key]!==false;
+  const groupVisible=prefs.groups[section.key]!==false,expanded=expandedGroups.has(section.key);
   return `<section class="menu-layout-setting-group">
-   <label class="settings-toggle-row menu-layout-group-toggle">
-    <input type="checkbox" data-menu-group-toggle="${section.key}" ${groupVisible?'checked':''} ${section.key==='setup'?'disabled':''}>
-    <span>${esc(section.label)}</span><strong class="menu-layout-state" data-menu-layout-state="${groupVisible?'on':'off'}">${groupVisible?'ON':'OFF'}</strong>
+   <details class="menu-layout-group-details" data-menu-layout-group-details="${section.key}" ${expanded?'open':''}>
+    <summary class="menu-layout-group-summary"><span>${esc(section.label)}</span></summary>
+    <div class="menu-layout-page-list" id="menu-layout-pages-${section.key}">
+     ${section.items.map(item=>{
+      const visible=prefs.items[item.key]!==false;
+      return `<label class="settings-toggle-row menu-layout-item-toggle">
+       <input type="checkbox" data-menu-item-toggle="${item.key}" ${visible?'checked':''} ${item.key==='setup-settings'?'disabled':''}>
+       <span>${esc(item.label)}</span><strong class="menu-layout-state" data-menu-layout-state="${visible?'on':'off'}">${visible?'ON':'OFF'}</strong>
+      </label>`;
+     }).join('')}
+    </div>
+   </details>
+   <label class="menu-layout-group-toggle" title="Show or hide this whole menu group">
+    <input type="checkbox" aria-label="Show ${esc(section.label)} in menu" data-menu-group-toggle="${section.key}" ${groupVisible?'checked':''} ${section.key==='setup'?'disabled':''}>
+    <strong class="menu-layout-state" data-menu-layout-state="${groupVisible?'on':'off'}">${groupVisible?'ON':'OFF'}</strong>
    </label>
-   <div class="menu-layout-page-list">
-    ${section.items.map(item=>{
-     const visible=prefs.items[item.key]!==false;
-     return `<label class="settings-toggle-row menu-layout-item-toggle">
-      <input type="checkbox" data-menu-item-toggle="${item.key}" ${visible?'checked':''} ${item.key==='setup-settings'?'disabled':''}>
-      <span>${esc(item.label)}</span><strong class="menu-layout-state" data-menu-layout-state="${visible?'on':'off'}">${visible?'ON':'OFF'}</strong>
-     </label>`;
-    }).join('')}
-   </div>
   </section>`;
  }).join('');
 }
@@ -6354,7 +6358,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261209-menu-layout-v3').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261209-menu-layout-v4').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
