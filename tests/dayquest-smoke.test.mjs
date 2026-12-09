@@ -109,7 +109,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261209-meals-correction-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261209-expense-instant-entry-v1'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -267,7 +267,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-meals-correction-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-expense-instant-entry-v1'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -742,10 +742,26 @@ test("Dashboard Layout can independently hide and show all eight existing Dashbo
   assert.match(css, /\.dashboard-layout-toggle\{min-height:44px/);
   assert.match(html, /Choose which sections appear on this device's Dashboard/);
 });
-test("Budget Hub assets and service worker cache versions match", () => {
+test("Expenses use an amount-first form, collapsed details and no instructional hints", () => {
+  const form = html.match(/<form id="expenseForm"[^]*?<\\/form>/)?.[0] || "";
+  assert.ok(form, "Expense form exists");
+  assert.match(form, /id="expenseAmount"[^>]*required/);
+  assert.match(form, /<details id="expenseMoreDetails"/);
+  assert.match(form, /summary>More Details<\\/summary>/);
+  assert.match(form, /<option>Cash<\\/option><option>Bank<\\/option><option>Due<\\/option>/);
+  assert.match(form, /id="dueFields"[^>]*hidden/);
+  assert.doesNotMatch(form, /class="hint|placeholder=/);
+  assert.doesNotMatch(form, /expense-cost-hint/);
+  assert.match(app, /function calcTotal\\(\\)[\\s\\S]*?expenseAmount/);
+  assert.match(app, /if\\(!\\$\\('expenseMoreDetails'\\)\\.open\\)\\{quantity=1;unit='times';rate=amount\\}/);
+  assert.match(app, /paymentBalanceError\\(outgoingMethod,amount/);
+  assert.match(app, /expenseSettledAmount\\(existing\\)/);
+  assert.match(app, /amount<settled/);
+});
+test("Expense entry assets and service worker cache versions match", () => {
   const cssAsset=html.match(/style\.css\?v=([^"']+)/)?.[1];
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-meals-correction-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-expense-instant-entry-v1'\)/);
 });
