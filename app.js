@@ -2569,14 +2569,14 @@ $('purchaseBillForm').onsubmit=async e=>{
  if(unpaid>0&&db.settings.requireSupplierForDuePurchase&&!supplierInput){purchaseFormNotice('Select a supplier because this purchase has an unpaid balance. You can change this rule in Settings.');return}
  if(!date){purchaseFormNotice('Select the purchase date.');return}
  if(!lines.length||purchaseLines.some(l=>!l.bazarAlreadyPurchased&&l.calcError)||lines.some(l=>!l.product||!l.productType||!(l.quantity>0)||!(l.rate>=0)||!(l.amount>=0)||!Number.isFinite(l.quantity)||!Number.isFinite(l.rate)||!Number.isFinite(l.amount))){purchaseFormNotice('Enter a product name, product type, valid quantity, rate and line amount for every bill line. For amount-based calculation, enter the required quantity or rate first.');return}
- if(sourceBazarList){
-  for(const line of lines){
-   if(!line.bazarItemId)continue;
-   if(!(line.rate>0)){purchaseFormNotice('Enter a rate greater than 0 for '+line.product+' from the Bazar List.');return}
-   const item=sourceBazarList.items.find(value=>String(value.id)===String(line.bazarItemId));
-   if(!item){purchaseFormNotice('A selected Bazar List product could not be matched. Reload the list before saving.');return}
-   if(unitConversionRatio(line.unit,item.unit)===null){purchaseFormNotice('The purchase unit for '+line.product+' is not compatible with its Bazar List unit ('+item.unit+').');return}
-  }
+ for(const line of lines){
+  if(!line.bazarItemId)continue;
+  if(!(line.rate>0)){purchaseFormNotice('Enter a rate greater than 0 for '+line.product+' from the Bazar List.');return}
+  const linkedListId=String(line.bazarListId||sourceBazarList?.id||''),linkedList=db.bazarLists.find(list=>String(list.id)===linkedListId);
+  if(!linkedList){purchaseFormNotice('The Bazar List linked to '+line.product+' could not be found. Reload the list before saving.');return}
+  const item=(linkedList.items||[]).find(value=>String(value.id)===String(line.bazarItemId));
+  if(!item){purchaseFormNotice('A selected Bazar List product could not be matched. Reload the list before saving.');return}
+  if(unitConversionRatio(line.unit,item.unit)===null){purchaseFormNotice('The purchase unit for '+line.product+' is not compatible with its Bazar List unit ('+item.unit+').');return}
  }
  if(transitCost<0||discount<0||discount>subtotal+0.000001){purchaseFormNotice('Transit cost must be zero or greater, and discount cannot exceed the product subtotal. Transit cost is recorded separately from the bill.');return}
  if(cashPaid<0||bankPaid<0||cashPaid+bankPaid>total+0.000001){purchaseFormNotice('Cash paid plus bank paid cannot exceed the bill total. Adjust the payment amounts or the corrected bill total before updating.');return}
