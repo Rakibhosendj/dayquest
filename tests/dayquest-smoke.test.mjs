@@ -863,13 +863,13 @@ test("Menu Layout defaults to the requested groups and pages and supports indepe
   assert.match(css, /menu-layout-group-toggle input:disabled/);
 });
 test("Creditors and Debtors use compact balance summaries and collapsed Starting Balance and History sections", () => {
-  for (const [page,total,recent,starting,history,next] of [
-    ["creditors","creditorPageTotal","creditorPageRecentTotal","creditorPageStartingTotal","creditorPageHistoryList","<section id=\\"debitors\\""],
-    ["debitors","debtorPageTotal","debtorPageRecentTotal","debtorPageStartingTotal","debtorPageHistoryList","<section id=\\"expenseEntries\\""],
+  for (const [page,total,recent,starting,history,nextPage] of [
+    ["creditors","creditorPageTotal","creditorPageRecentTotal","creditorPageStartingTotal","creditorPageHistoryList","debitors"],
+    ["debitors","debtorPageTotal","debtorPageRecentTotal","debtorPageStartingTotal","debtorPageHistoryList","expenseEntries"],
   ]) {
     const start=html.indexOf('<section id="'+page+'"');
-    const end=html.indexOf(next.replaceAll("\\\\","\\"),start);
-    assert.ok(start>=0 && end>start,"account panel exists");
+    const end=html.indexOf('<section id="'+nextPage+'"',start);
+    assert.ok(start>=0 && end>start,"account panel exists: "+page);
     const panel=html.slice(start,end);
     for (const id of [total,recent,starting,history]) assert.ok(panel.includes('id="'+id+'"'),"missing "+id);
     assert.equal((panel.match(/<details class="creditor-page-collapse">/g)||[]).length,2);
@@ -879,9 +879,9 @@ test("Creditors and Debtors use compact balance summaries and collapsed Starting
   assert.match(app,/creditorPageStartingSummary/);
   assert.match(app,/debtorPageRecentTotal/);
   assert.match(app,/debtorPageStartingSummary/);
-  assert.match(css,/#creditors \.account-balance-hero,#debitors \.account-balance-hero/);
-  assert.match(css,/#creditors \.creditor-page-collapse:not\(\[open\]\)/);
-  assert.match(css,/#debitors \.creditor-page-collapse:not\(\[open\]\)/);
+  assert.match(css,/#creditors \\.account-balance-hero,#debitors \\.account-balance-hero/);
+  assert.match(css,/#creditors \\.creditor-page-collapse:not\\(\\[open\\]\\)/);
+  assert.match(css,/#debitors \\.creditor-page-collapse:not\\(\\[open\\]\\)/);
 });
 
 test("Menu and Expense entry assets and service worker cache versions match", () => {
