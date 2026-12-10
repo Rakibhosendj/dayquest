@@ -4034,7 +4034,6 @@ $('expenseDueActionForm').onsubmit=e=>{
    openAccountReportPage('creditors',{addBrowserHistory:false,skipHistory:true});
    return;
   }
-  }
   const {kind,id}=state,key=kind==='creditor'?'openingCreditors':'openingDebtors',item=(db.profile?.[key]||[]).find(x=>x.id===id);
   if(!item)return closeExpenseDueAction();
   const remaining=openingBalanceRemainingAt(item,today());
