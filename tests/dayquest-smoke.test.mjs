@@ -1053,7 +1053,7 @@ test("Money amount fields replace an existing zero on focus and restore zero whe
   assert.match(app, /document\.addEventListener\('focusout'/);
   assert.match(app, /20261210-bazar-list-grand-total-v1/);
   assert.match(html, /app\.js\?v=20261210-bazar-list-grand-total-v1/);
-  assert.match(worker, /dayquest-cache-v330-20261210-bazar-list-grand-total-v1/);
+  assert.match(worker, /dayquest-cache-v331-20261210-bazar-list-grand-total-v1/);
 });
 
 
