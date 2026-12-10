@@ -152,7 +152,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-creditor-party-dropdown-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-creditor-party-dropdown-v2'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -310,7 +310,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-creditor-party-dropdown-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-creditor-party-dropdown-v2'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -862,6 +862,19 @@ test("Menu Layout defaults to the requested groups and pages and supports indepe
   assert.match(css, /#sideNav \[data-menu-item\]\[hidden\]\{display:none!important\}/);
   assert.match(css, /menu-layout-group-toggle input:disabled/);
 });
+test("A supplier's opening balance, repayments and new due purchase combine into one correct remaining total", () => {
+  const openingSource=app.match(/function openingBalanceRemainingAt\(item,asOfDate=today\(\)\)\{[\s\S]*?\n\}/)?.[0];
+  const partySource=app.match(/function accountPartyBalance\(recentAmount,openingItems,asOfDate=today\(\)\)\{[\s\S]*?\n\}/)?.[0];
+  assert.ok(openingSource&&partySource);
+  const calculate=runInNewContext("(()=>{"+openingSource+";"+partySource+";return accountPartyBalance})()",{today:()=>"2026-12-10"});
+  const result=calculate(1350,[{amount:6800,date:"2026-01-01",settlements:[{amount:5000,date:"2026-12-05"}]}],"2026-12-10");
+  assert.equal(result.openingOriginal,6800);
+  assert.equal(result.openingPaid,5000);
+  assert.equal(result.openingRemaining,1800);
+  assert.equal(result.recent,1350);
+  assert.equal(result.total,3150);
+});
+
 test("Creditors and Debtors combine balances per party and expand details only when requested", () => {
   for (const [page,total,recent,history,nextPage] of [
     ["creditors","creditorPageTotal","creditorPageRecentList","creditorPageHistoryList","debitors"],
@@ -892,5 +905,5 @@ test("Menu and Expense entry assets and service worker cache versions match", ()
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-creditor-party-dropdown-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-creditor-party-dropdown-v2'\)/);
 });
