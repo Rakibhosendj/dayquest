@@ -5928,7 +5928,7 @@ function expenseHTML(items,actions){
  return ordered.map(rows=>{
   if(rows.length===1)return expenseEntryHTML(rows[0],actions);
   const latest=rows[0],title=latest.name||latest.note||latest.category||'Expense',total=rows.reduce((sum,item)=>sum+Number(item.amount||0),0);
-  return `<details class="expense-group"><summary class="expense-group-summary"><span class="expense-group-main"><strong>${esc(title)}</strong><small>${rows.length} entries · Last: ${fmt(latest.date)} · ${esc(expenseRecordedTime(latest))}</small></span><strong class="expense-group-total">${money(total)}</strong><span class="expense-group-arrow" aria-hidden="true">⌄</span></summary><div class="expense-group-details">${rows.map(item=>expenseEntryHTML(item,actions)).join('')}</div></details>`;
+  return `<details class="expense-group"><summary class="expense-group-summary"><span class="expense-group-main"><strong>${esc(title)}</strong><small>${rows.length} entries · Last: ${fmt(latest.date)} · ${esc(expenseRecordedTime(latest))}</small></span><strong class="expense-group-total">${money(total)}</strong><span class="expense-group-arrow" aria-hidden="true">⌄</span></summary><div class="expense-group-details">${rows.map(item=>expenseGroupedEntryHTML(item,actions)).join('')}</div></details>`;
  }).join('');
 }
 function incomeHTML(items,actions){
