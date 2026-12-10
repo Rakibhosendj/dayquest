@@ -5927,7 +5927,7 @@ function expenseHTML(items,actions){
  return ordered.map(rows=>{
   if(rows.length===1)return expenseEntryHTML(rows[0],actions);
   const latest=rows[0],title=latest.name||latest.note||latest.category||'Expense',total=rows.reduce((sum,item)=>sum+Number(item.amount||0),0);
-  return `<details class="expense-group"><summary class="expense-group-summary"><span class="expense-group-main"><strong>${esc(title)}</strong><small>${rows.length} entries · Last: ${fmt(latest.date)} · ${esc(expenseRecordedTime(latest))}</small></span><strong class="expense-group-total">${money(total)}</strong><span class="expense-group-arrow" aria-hidden="true">⌄</span></summary><div class="expense-group-details">${rows.map(item=>expenseEntryHTML(item,actions)).join('')}</div></details>`;
+  return `<details class="expense-group"><summary class="expense-group-summary"><span class="expense-group-main"><strong>${esc(title)}</strong><small>${rows.length} entries · Last: ${fmt(latest.date)} · ${esc(expenseRecordedTime(latest))}</small></span><strong class="expense-group-total">${money(total)}</strong><span class="expense-group-arrow" aria-hidden="true">⌄</span></summary><div class="expense-group-details">${rows.map(item=>expenseGroupedEntryHTML(item,actions)).join('')}</div></details>`;
  }).join('');
 }
 function incomeHTML(items,actions){
@@ -6636,7 +6636,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261210-expense-more-details-default-off-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261210-expense-group-details-no-name-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
