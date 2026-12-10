@@ -1014,7 +1014,7 @@ test("Money amount fields replace an existing zero on focus and restore zero whe
   assert.match(app, /document\.addEventListener\('focusout'/);
   assert.match(app, /20261210-expense-more-details-default-off-v1/);
   assert.match(html, /app\.js\?v=20261210-expense-more-details-default-off-v1/);
-  assert.match(worker, /dayquest-cache-v326-20261210-expense-more-details-default-off-v1/);
+  assert.match(worker, /dayquest-cache-v327-20261210-expense-more-details-default-off-v1/);
 });
 
 
