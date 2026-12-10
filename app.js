@@ -6091,124 +6091,66 @@ function openingBalanceRemainingAt(item,asOfDate=today()){
 }
 
 
+function accountPartyKey(value){return String(value||'').normalize('NFC').replace(/\s+/g,' ').trim().toLocaleLowerCase()}
+
 function renderCreditorsPage(){
  const fromInput=$('creditorPageFromDate'),toInput=$('creditorPageToDate');
- const recent=$('creditorPageRecentList'),starting=$('creditorPageStartingList'),historyList=$('creditorPageHistoryList');
+ const recent=$('creditorPageRecentList'),historyList=$('creditorPageHistoryList');
  const totalNode=$('creditorPageTotal'),asOfNode=$('creditorPageAsOf'),recentTotalNode=$('creditorPageRecentTotal'),startingTotalNode=$('creditorPageStartingTotal');
- if(!fromInput||!toInput||!recent||!starting||!historyList||!totalNode||!asOfNode||!recentTotalNode||!startingTotalNode)return;
+ if(!fromInput||!toInput||!recent||!historyList||!totalNode||!asOfNode||!recentTotalNode||!startingTotalNode)return;
  if(!fromInput.value)fromInput.value=today().slice(0,8)+'01';
  if(!toInput.value)toInput.value=today();
  const from=String(fromInput.value||''),to=String(toInput.value||'');
- const validDate=value=>{
-  if(value.length!==10||value[4]!=='-'||value[7]!=='-')return false;
-  const year=Number(value.slice(0,4)),month=Number(value.slice(5,7)),day=Number(value.slice(8,10));
-  return year>=1000&&month>=1&&month<=12&&day>=1&&day<=new Date(year,month,0).getDate();
- };
- if(!validDate(from)||!validDate(to)||from>to){
-  const message=empty('Choose a valid From and To date. The From date must be on or before the To date.');
-  totalNode.textContent=money(0);recentTotalNode.textContent=money(0);startingTotalNode.textContent=money(0);if($('creditorPageStartingSummary'))$('creditorPageStartingSummary').textContent=money(0);asOfNode.textContent='Choose a valid date range';
-  recent.innerHTML=message;starting.innerHTML=message;historyList.innerHTML=message;return;
- }
+ const validDate=value=>{if(value.length!==10||value[4]!=='-'||value[7]!=='-')return false;const year=Number(value.slice(0,4)),month=Number(value.slice(5,7)),day=Number(value.slice(8,10));return year>=1000&&month>=1&&month<=12&&day>=1&&day<=new Date(year,month,0).getDate()};
+ if(!validDate(from)||!validDate(to)||from>to){const message=empty('Choose a valid From and To date. The From date must be on or before the To date.');totalNode.textContent=money(0);recentTotalNode.textContent=money(0);startingTotalNode.textContent=money(0);asOfNode.textContent='Choose a valid date range';recent.innerHTML=message;historyList.innerHTML=message;return}
  const asOf=to,inRange=date=>{const value=String(date||'');return !!value&&value>=from&&value<=to};
  const openingCreditors=Array.isArray(db.profile?.openingCreditors)?db.profile.openingCreditors:[];
  const remainingOpening=item=>openingBalanceRemainingAt(item,asOf);
-
- // Outstanding supplier balances are carried forward to the selected To date.
- const supplierNames=[...new Set([
-  ...(Array.isArray(db.suppliers)?db.suppliers:[]),
-  ...(Array.isArray(db.purchaseBills)?db.purchaseBills.map(bill=>bill.supplier):[]),
-  ...(Array.isArray(db.supplierPayments)?db.supplierPayments.map(payment=>payment.supplier):[])
- ].map(name=>String(name||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
- const supplierTotal=supplierNames.reduce((total,name)=>total+supplierBillBalancesAt(name,asOf).reduce((sum,row)=>sum+Math.max(0,Number(row.remaining)||0),0),0);
- const expenseTotal=db.expenses.filter(item=>item.paymentType==='Due'&&item.dueDirection==='i_owe'&&String(item.date||'')<=asOf).reduce((total,item)=>total+expenseOutstandingAt(item,asOf),0);
- const openingTotal=openingCreditors.filter(item=>!item.date||String(item.date)<=asOf).reduce((total,item)=>total+remainingOpening(item),0);
- totalNode.textContent=money(supplierTotal+expenseTotal+openingTotal);
- recentTotalNode.textContent=money(supplierTotal+expenseTotal);
- startingTotalNode.textContent=money(openingTotal);
- if($('creditorPageStartingSummary'))$('creditorPageStartingSummary').textContent=money(openingTotal);
- asOfNode.textContent='As of '+fmt(asOf);
- const supplierRows=supplierNames.map(name=>{
-  const allocations=supplierBillBalancesAt(name,asOf);
-  const balance=Math.max(0,allocations.reduce((total,row)=>total+Math.max(0,Number(row.remaining)||0),0));
-  if(balance<=0.000001)return '';
-  const openBills=allocations.filter(row=>Number(row.remaining||0)>0.000001).length;
-  return `<button type="button" class="creditor-page-row" data-creditor="${esc(name)}" data-creditor-asof="${esc(asOf)}">
-   <span class="creditor-page-row-main"><strong>${esc(name)}</strong><small>Supplier · ${openBills} unpaid bill${openBills===1?'':'s'}</small></span>
-   <strong class="creditor-page-row-amount">${money(balance)}</strong>
-  </button>`;
- }).filter(Boolean);
- // Unpaid expense dues also remain visible until fully settled.
- const expenseRows=db.expenses.filter(item=>item.paymentType==='Due'&&item.dueDirection==='i_owe'&&String(item.date||'')<=asOf)
-  .map(item=>({item,balance:expenseOutstandingAt(item,asOf)})).filter(row=>row.balance>0.000001)
-  .sort((a,b)=>String(b.item.date||'').localeCompare(String(a.item.date||'')))
-  .map(({item,balance})=>`<button type="button" class="creditor-page-row" data-due-expense="${esc(item.id)}" data-creditor-asof="${esc(asOf)}">
-   <span class="creditor-page-row-main"><strong>${esc(item.duePerson||'Unknown creditor')}</strong><small>Expense due · ${esc(item.name||item.category||'Expense')} · ${fmt(item.date)}</small></span>
-   <strong class="creditor-page-row-amount">${money(balance)}</strong>
-  </button>`);
- recent.innerHTML=[...supplierRows,...expenseRows].join('')||empty('No outstanding supplier or expense creditor balances as of '+fmt(asOf)+'.');
-
- // Opening creditor records are carried forward while an unpaid balance remains.
- const openingRows=openingCreditors.filter(item=>!item.date||String(item.date)<=asOf)
-  .map(item=>({item,balance:remainingOpening(item)})).filter(row=>row.balance>0.000001)
-  .sort((a,b)=>String(b.item.date||'').localeCompare(String(a.item.date||''))||String(a.item.party||'').localeCompare(String(b.item.party||'')))
-  .map(({item,balance})=>`<button type="button" class="creditor-page-row" data-opening-balance="creditor" data-opening-id="${esc(item.id)}" data-creditor-asof="${esc(asOf)}">
-   <span class="creditor-page-row-main"><strong>${esc(item.party||item.name||'Unknown creditor')}</strong><small>Starting balance · ${fmt(item.date||asOf)}</small></span>
-   <strong class="creditor-page-row-amount">${money(balance)}</strong>
-  </button>`);
- starting.innerHTML=openingRows.join('')||empty('No unpaid starting creditor balances as of '+fmt(asOf)+'.');
-
- // Build transaction history from saved records; only this section uses From + To.
+ // Group supplier bills and starting balances by supplier; I Owe expenses remain separate.
+ const supplierGroups=new Map();
+ const ensureSupplier=name=>{const label=String(name||'').replace(/\s+/g,' ').trim(),key=accountPartyKey(label);if(!key)return null;if(!supplierGroups.has(key))supplierGroups.set(key,{name:label,names:new Set(),openingItems:[]});const group=supplierGroups.get(key);group.names.add(label);return group};
+ (Array.isArray(db.suppliers)?db.suppliers:[]).forEach(ensureSupplier);
+ (Array.isArray(db.purchaseBills)?db.purchaseBills:[]).forEach(bill=>ensureSupplier(bill.supplier));
+ (Array.isArray(db.supplierPayments)?db.supplierPayments:[]).forEach(payment=>ensureSupplier(payment.supplier));
+ openingCreditors.filter(item=>!item.date||String(item.date)<=asOf).forEach(item=>{const group=ensureSupplier(item.party||item.name);if(group)group.openingItems.push(item)});
+ const supplierRowsData=[...supplierGroups.values()].map(group=>{
+  const bills=[...group.names].map(name=>({name,balance:supplierBillBalancesAt(name,asOf).reduce((sum,row)=>sum+Math.max(0,Number(row.remaining)||0),0)})).filter(row=>row.balance>0.000001);
+  const billTotal=bills.reduce((sum,row)=>sum+row.balance,0);
+  const openingOriginal=group.openingItems.reduce((sum,item)=>sum+Math.max(0,Number(item.amount)||0),0);
+  const openingRemaining=group.openingItems.reduce((sum,item)=>sum+remainingOpening(item),0);
+  const openingPaid=Math.max(0,openingOriginal-openingRemaining);
+  return {...group,bills,billTotal,openingOriginal,openingRemaining,openingPaid,total:billTotal+openingRemaining};
+ }).filter(group=>group.total>0.000001).sort((a,b)=>a.name.localeCompare(b.name));
+ const supplierBillTotal=supplierRowsData.reduce((sum,group)=>sum+group.billTotal,0);
+ const openingTotal=openingCreditors.filter(item=>!item.date||String(item.date)<=asOf).reduce((sum,item)=>sum+remainingOpening(item),0);
+ const expenseRowsData=db.expenses.filter(item=>item.paymentType==='Due'&&item.dueDirection==='i_owe'&&String(item.date||'')<=asOf).map(item=>({item,balance:expenseOutstandingAt(item,asOf)})).filter(row=>row.balance>0.000001);
+ const expenseTotal=expenseRowsData.reduce((sum,row)=>sum+row.balance,0);
+ totalNode.textContent=money(supplierBillTotal+expenseTotal+openingTotal);recentTotalNode.textContent=money(supplierBillTotal+expenseTotal);startingTotalNode.textContent=money(openingTotal);asOfNode.textContent='As of '+fmt(asOf);
+ const supplierRows=supplierRowsData.map(group=>{
+  const openingDetails=group.openingOriginal>0.000001?`<div class="ledger-party-detail"><span>Starting balance</span><strong>${money(group.openingOriginal)}</strong></div><div class="ledger-party-detail"><span>Paid against starting balance</span><strong class="ledger-paid-amount">− ${money(group.openingPaid)}</strong></div><div class="ledger-party-detail ledger-party-subtotal"><span>Starting balance remaining</span><strong>${money(group.openingRemaining)}</strong></div>`:'';
+  const billDetails=group.billTotal>0.000001?`<div class="ledger-party-detail"><span>Unpaid due purchases</span><strong>${money(group.billTotal)}</strong></div>`:'';
+  const billActions=group.bills.map(row=>`<button type="button" class="secondary ledger-party-action" data-creditor="${esc(row.name)}" data-creditor-asof="${esc(asOf)}">Pay purchases</button>`).join('');
+  const openingActions=group.openingItems.filter(item=>remainingOpening(item)>0.000001).map(item=>`<button type="button" class="secondary ledger-party-action" data-opening-balance="creditor" data-opening-id="${esc(item.id)}">Repay starting balance</button>`).join('');
+  return `<details class="creditor-page-party"><summary><span class="creditor-page-row-main"><strong>${esc(group.name)}</strong><small>Supplier</small></span><strong class="creditor-page-row-amount">${money(group.total)}</strong></summary><div class="ledger-party-details">${openingDetails}${billDetails}<div class="ledger-party-actions">${billActions}${openingActions}</div></div></details>`;
+ }).join('');
+ const expenseGroups=new Map();
+ expenseRowsData.forEach(({item,balance})=>{const name=String(item.duePerson||'Unknown creditor').trim()||'Unknown creditor',key=accountPartyKey(name);if(!expenseGroups.has(key))expenseGroups.set(key,{name,items:[],total:0});const group=expenseGroups.get(key);group.items.push({item,balance});group.total+=balance});
+ const expenseRows=[...expenseGroups.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(group=>{
+  const details=group.items.map(({item,balance})=>`<div class="ledger-party-detail"><span>${esc(item.name||item.category||'Expense')} · ${fmt(item.date)}</span><strong>${money(balance)}</strong><button type="button" class="secondary ledger-party-action" data-due-expense="${esc(item.id)}">Pay</button></div>`).join('');
+  return `<details class="creditor-page-party creditor-page-expense-party"><summary><span class="creditor-page-row-main"><strong>${esc(group.name)}</strong><small>Expense creditor</small></span><strong class="creditor-page-row-amount">${money(group.total)}</strong></summary><div class="ledger-party-details">${details}</div></details>`;
+ }).join('');
+ recent.innerHTML=supplierRows+expenseRows||empty('No outstanding supplier or expense creditor balances as of '+fmt(asOf)+'.');
  const history=[];
- const addHistory=(date,name,activity,method,amount,detail='',action=null)=>{
-  const when=String(date||''),value=Number(amount||0);
-  if(!inRange(when)||!Number.isFinite(value)||value<=0.000001)return;
-  history.push({date:when,name:String(name||'Unknown creditor'),activity,method,amount:value,detail,action});
- };
- (Array.isArray(db.purchaseBills)?db.purchaseBills:[]).forEach(bill=>{
-  if(!bill.supplier||String(bill.date||'')>asOf)return;
-  addHistory(bill.date,bill.supplier,'Purchase credit','Credit',billCredit(bill),bill.billNo?'Bill #'+bill.billNo:'');
- });
- (Array.isArray(db.supplierPayments)?db.supplierPayments:[]).forEach((payment,index)=>{
-  if(String(payment.date||'')>asOf)return;
-  addHistory(payment.date,payment.supplier,'Repayment',payment.method||'Cash',payment.amount,payment.note||'',{kind:'supplierPayment',parentId:'',index});
-  addHistory(payment.date,payment.supplier,'Discount','Discount',payment.discount,payment.note||'');
- });
- openingCreditors.forEach(item=>{
-  if(item.date&&String(item.date)>asOf)return;
-  const name=item.party||item.name||'Unknown creditor';
-  addHistory(item.date||asOf,name,'Starting balance','Opening',item.amount,'');
-  (Array.isArray(item.settlements)?item.settlements:[]).forEach((settlement,index)=>{
-   const when=settlement.date||item.date||asOf;if(String(when)>asOf)return;
-   addHistory(when,name,'Repayment',settlement.method||'Cash',settlement.amount,settlement.note||'',{kind:'openingCreditor',parentId:item.id,index});
-  });
- });
- (Array.isArray(db.expenses)?db.expenses:[]).filter(item=>item.paymentType==='Due'&&item.dueDirection==='i_owe'&&String(item.date||'')<=asOf).forEach(item=>{
-  const name=item.duePerson||'Unknown creditor';
-  addHistory(item.date,name,'Expense due','Due',item.amount,item.name||item.category||'');
-  expenseSettlements(item).forEach((settlement,index)=>{
-   const when=settlement.date||item.date||asOf;if(String(when)>asOf)return;
-   addHistory(when,name,'Repayment',settlement.method||'Cash',settlement.amount,settlement.note||item.name||'',{kind:'expenseSettlement',parentId:item.id,index});
-  });
- });
+ const addHistory=(date,name,activity,method,amount,detail='',action=null)=>{const when=String(date||''),value=Number(amount||0);if(!inRange(when)||!Number.isFinite(value)||value<=0.000001)return;history.push({date:when,name:String(name||'Unknown creditor'),activity,method,amount:value,detail,action})};
+ (Array.isArray(db.purchaseBills)?db.purchaseBills:[]).forEach(bill=>{if(!bill.supplier||String(bill.date||'')>asOf)return;addHistory(bill.date,bill.supplier,'Purchase credit','Credit',billCredit(bill),bill.billNo?'Bill #'+bill.billNo:'')});
+ (Array.isArray(db.supplierPayments)?db.supplierPayments:[]).forEach((payment,index)=>{if(String(payment.date||'')>asOf)return;addHistory(payment.date,payment.supplier,'Repayment',payment.method||'Cash',payment.amount,payment.note||'',{kind:'supplierPayment',parentId:'',index});addHistory(payment.date,payment.supplier,'Discount','Discount',payment.discount,payment.note||'')});
+ openingCreditors.forEach(item=>{if(item.date&&String(item.date)>asOf)return;const name=item.party||item.name||'Unknown creditor';addHistory(item.date||asOf,name,'Starting balance','Opening',item.amount,'');(Array.isArray(item.settlements)?item.settlements:[]).forEach((settlement,index)=>{const when=settlement.date||item.date||asOf;if(String(when)>asOf)return;addHistory(when,name,'Repayment',settlement.method||'Cash',settlement.amount,settlement.note||'',{kind:'openingCreditor',parentId:item.id,index})})});
+ (Array.isArray(db.expenses)?db.expenses:[]).filter(item=>item.paymentType==='Due'&&item.dueDirection==='i_owe'&&String(item.date||'')<=asOf).forEach(item=>{const name=item.duePerson||'Unknown creditor';addHistory(item.date,name,'Expense due','Due',item.amount,item.name||item.category||'');expenseSettlements(item).forEach((settlement,index)=>{const when=settlement.date||item.date||asOf;if(String(when)>asOf)return;addHistory(when,name,'Repayment',settlement.method||'Cash',settlement.amount,settlement.note||item.name||'',{kind:'expenseSettlement',parentId:item.id,index})})});
  history.sort((a,b)=>b.date.localeCompare(a.date)||a.name.localeCompare(b.name)||a.activity.localeCompare(b.activity));
- historyList.innerHTML=history.map(row=>`<article class="creditor-history-row">
-  <div class="creditor-history-main"><strong>${esc(row.name)}</strong><small>${fmt(row.date)} · ${esc(row.activity)}${row.detail?' · '+esc(row.detail):''}</small></div>
-  <div class="creditor-history-amount"><span>${esc(row.method||'')}</span><strong>${money(row.amount)}</strong></div>
-  ${row.action?paymentHistoryActionMarkup(row.action.kind,row.action.parentId,row.action.index):''}
- </article>`).join('')||empty('No creditor transactions from '+fmt(from)+' to '+fmt(to)+'.');
-
- // A historical balance may have been repaid later; prevent a silent no-op.
- recent.querySelectorAll('[data-creditor]').forEach(button=>button.onclick=()=>{
-  const name=button.dataset.creditor;
-  if(supplierOutstanding(name)<=0.000001){alert('This supplier had an outstanding balance on '+fmt(button.dataset.creditorAsof)+', but has no balance remaining today.');return}
-  openSupplierRepayAction(name);
- });
- recent.querySelectorAll('[data-due-expense]').forEach(button=>button.onclick=()=>{
-  const item=db.expenses.find(row=>row.id===button.dataset.dueExpense);
-  if(!item||expenseOutstanding(item)<=0.000001){alert('This expense due has already been settled.');return}
-  openExpenseDueAction(button.dataset.dueExpense);
- });
- starting.querySelectorAll('[data-opening-balance="creditor"]').forEach(button=>button.onclick=()=>openStartingBalanceAction('creditor',button.dataset.openingId));
+ historyList.innerHTML=history.map(row=>`<article class="creditor-history-row"><div class="creditor-history-main"><strong>${esc(row.name)}</strong><small>${fmt(row.date)} · ${esc(row.activity)}${row.detail?' · '+esc(row.detail):''}</small></div><div class="creditor-history-amount"><span>${esc(row.method||'')}</span><strong>${money(row.amount)}</strong></div>${row.action?paymentHistoryActionMarkup(row.action.kind,row.action.parentId,row.action.index):''}</article>`).join('')||empty('No creditor transactions from '+fmt(from)+' to '+fmt(to)+'.');
+ recent.querySelectorAll('[data-creditor]').forEach(button=>button.onclick=()=>{const name=button.dataset.creditor;if(supplierOutstanding(name)<=0.000001){alert('This supplier had an outstanding balance on '+fmt(button.dataset.creditorAsof||asOf)+', but has no balance remaining today.');return}openSupplierRepayAction(name)});
+ recent.querySelectorAll('[data-opening-balance="creditor"]').forEach(button=>button.onclick=()=>openStartingBalanceAction('creditor',button.dataset.openingId));
+ recent.querySelectorAll('[data-due-expense]').forEach(button=>button.onclick=()=>{const item=db.expenses.find(row=>row.id===button.dataset.dueExpense);if(!item||expenseOutstanding(item)<=0.000001){alert('This expense due has already been settled.');return}openExpenseDueAction(button.dataset.dueExpense)});
 }
 $('creditorPageShow')?.addEventListener('click',()=>{
  const from=$('creditorPageFromDate')?.value||'',to=$('creditorPageToDate')?.value||'';
@@ -6219,102 +6161,53 @@ $('creditorPageShow')?.addEventListener('click',()=>{
 
 function renderDebtorsPage(){
  const fromInput=$('debtorPageFromDate'),toInput=$('debtorPageToDate');
- const totalNode=$('debtorPageTotal'),recent=$('debtorPageRecentList'),starting=$('debtorPageStartingList'),historyList=$('debtorPageHistoryList');
+ const totalNode=$('debtorPageTotal'),recent=$('debtorPageRecentList'),historyList=$('debtorPageHistoryList');
  const asOfNode=$('debtorPageAsOf'),recentTotalNode=$('debtorPageRecentTotal'),startingTotalNode=$('debtorPageStartingTotal');
- if(!fromInput||!toInput||!totalNode||!recent||!starting||!historyList||!asOfNode||!recentTotalNode||!startingTotalNode)return;
+ if(!fromInput||!toInput||!totalNode||!recent||!historyList||!asOfNode||!recentTotalNode||!startingTotalNode)return;
  if(!fromInput.value)fromInput.value=today().slice(0,8)+'01';
  if(!toInput.value)toInput.value=today();
  const from=String(fromInput.value||''),to=String(toInput.value||'');
- const validDate=value=>{
-  if(value.length!==10||value[4]!=='-'||value[7]!=='-')return false;
-  const year=Number(value.slice(0,4)),month=Number(value.slice(5,7)),day=Number(value.slice(8,10));
-  return year>=1000&&month>=1&&month<=12&&day>=1&&day<=new Date(year,month,0).getDate();
- };
- if(!validDate(from)||!validDate(to)||from>to){
-  const message=empty('Choose a valid From and To date. The From date must be on or before the To date.');
-  totalNode.textContent=money(0);recentTotalNode.textContent=money(0);startingTotalNode.textContent=money(0);if($('debtorPageStartingSummary'))$('debtorPageStartingSummary').textContent=money(0);asOfNode.textContent='Choose a valid date range';
-  recent.innerHTML=message;starting.innerHTML=message;historyList.innerHTML=message;return;
- }
+ const validDate=value=>{if(value.length!==10||value[4]!=='-'||value[7]!=='-')return false;const year=Number(value.slice(0,4)),month=Number(value.slice(5,7)),day=Number(value.slice(8,10));return year>=1000&&month>=1&&month<=12&&day>=1&&day<=new Date(year,month,0).getDate()};
+ if(!validDate(from)||!validDate(to)||from>to){const message=empty('Choose a valid From and To date. The From date must be on or before the To date.');totalNode.textContent=money(0);recentTotalNode.textContent=money(0);startingTotalNode.textContent=money(0);asOfNode.textContent='Choose a valid date range';recent.innerHTML=message;historyList.innerHTML=message;return}
  const asOf=to,inRange=date=>{const value=String(date||'');return !!value&&value>=from&&value<=to};
  const openingDebtors=Array.isArray(db.profile?.openingDebtors)?db.profile.openingDebtors:[];
  const remainingOpening=item=>openingBalanceRemainingAt(item,asOf);
  const expenses=Array.isArray(db.expenses)?db.expenses:[];
  const incomes=Array.isArray(db.incomes)?db.incomes:[];
- const owedExpenses=expenses.filter(item=>item.paymentType==='Due'&&item.dueDirection==='owed_to_me'&&String(item.date||'')<=asOf)
-  .map(item=>({item,balance:expenseOutstandingAt(item,asOf)})).filter(row=>row.balance>0.000001)
-  .sort((a,b)=>String(b.item.date||'').localeCompare(String(a.item.date||'')));
- const incomeDue=incomes.filter(item=>item.paymentType==='Due'&&String(item.date||'')<=asOf)
-  .map(item=>({item,balance:incomeOutstandingAt(item,asOf)})).filter(row=>row.balance>0.000001)
-  .sort((a,b)=>String(b.item.date||'').localeCompare(String(a.item.date||'')));
+ const owedExpenses=expenses.filter(item=>item.paymentType==='Due'&&item.dueDirection==='owed_to_me'&&String(item.date||'')<=asOf).map(item=>({item,balance:expenseOutstandingAt(item,asOf)})).filter(row=>row.balance>0.000001);
+ const incomeDue=incomes.filter(item=>item.paymentType==='Due'&&String(item.date||'')<=asOf).map(item=>({item,balance:incomeOutstandingAt(item,asOf)})).filter(row=>row.balance>0.000001);
  const openingAsOf=openingDebtors.filter(item=>!item.date||String(item.date)<=asOf);
  const openingTotal=openingAsOf.reduce((sum,item)=>sum+remainingOpening(item),0);
- const expenseTotal=owedExpenses.reduce((sum,row)=>sum+row.balance,0);
- const incomeTotal=incomeDue.reduce((sum,row)=>sum+row.balance,0);
- totalNode.textContent=money(openingTotal+expenseTotal+incomeTotal);
- recentTotalNode.textContent=money(expenseTotal+incomeTotal);
- startingTotalNode.textContent=money(openingTotal);
- if($('debtorPageStartingSummary'))$('debtorPageStartingSummary').textContent=money(openingTotal);
- asOfNode.textContent='As of '+fmt(asOf);
- const recentRows=[
-  ...incomeDue.map(({item,balance})=>({date:item.date||'',html:`<button type="button" class="creditor-page-row" data-debtor-income="${esc(item.id)}" data-debtor-asof="${esc(asOf)}">
-   <span class="creditor-page-row-main"><strong>${esc(item.duePerson||'Unknown customer')}</strong><small>${item.salesMemo?'Sales due':'Income due'} · ${esc(item.source||item.description||'Income')} · ${fmt(item.date)}</small></span>
-   <strong class="creditor-page-row-amount">${money(balance)}</strong>
-  </button>`})),
-  ...owedExpenses.map(({item,balance})=>({date:item.date||'',html:`<button type="button" class="creditor-page-row" data-debtor-expense="${esc(item.id)}" data-debtor-asof="${esc(asOf)}">
-   <span class="creditor-page-row-main"><strong>${esc(item.duePerson||'Unknown debtor')}</strong><small>Receivable expense · ${esc(item.name||item.category||'Expense')} · ${fmt(item.date)}</small></span>
-   <strong class="creditor-page-row-amount">${money(balance)}</strong>
-  </button>`})),
- ].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
- recent.innerHTML=recentRows.map(row=>row.html).join('')||empty('No outstanding debtor or customer balances as of '+fmt(asOf)+'.');
- const startingRows=openingAsOf.map(item=>({item,balance:remainingOpening(item)})).filter(row=>row.balance>0.000001)
-  .sort((a,b)=>String(b.item.date||'').localeCompare(String(a.item.date||''))||String(a.item.party||'').localeCompare(String(b.item.party||'')))
-  .map(({item,balance})=>`<button type="button" class="creditor-page-row" data-opening-balance="debtor" data-opening-id="${esc(item.id)}" data-debtor-asof="${esc(asOf)}">
-   <span class="creditor-page-row-main"><strong>${esc(item.party||item.name||'Unknown debtor')}</strong><small>Starting balance · ${fmt(item.date||asOf)}</small></span>
-   <strong class="creditor-page-row-amount">${money(balance)}</strong>
-  </button>`);
- starting.innerHTML=startingRows.join('')||empty('No unpaid starting debtor balances as of '+fmt(asOf)+'.');
+ const expenseTotal=owedExpenses.reduce((sum,row)=>sum+row.balance,0),incomeTotal=incomeDue.reduce((sum,row)=>sum+row.balance,0);
+ totalNode.textContent=money(openingTotal+expenseTotal+incomeTotal);recentTotalNode.textContent=money(expenseTotal+incomeTotal);startingTotalNode.textContent=money(openingTotal);asOfNode.textContent='As of '+fmt(asOf);
+ // One expandable row per debtor, combining opening balances, income dues and receivable expenses.
+ const groups=new Map();
+ const ensureParty=name=>{const label=String(name||'Unknown debtor').replace(/\s+/g,' ').trim()||'Unknown debtor',key=accountPartyKey(label);if(!groups.has(key))groups.set(key,{name:label,openingItems:[],incomeItems:[],expenseItems:[]});return groups.get(key)};
+ openingAsOf.forEach(item=>ensureParty(item.party||item.name).openingItems.push(item));
+ incomeDue.forEach(row=>ensureParty(row.item.duePerson||'Unknown customer').incomeItems.push(row));
+ owedExpenses.forEach(row=>ensureParty(row.item.duePerson||'Unknown debtor').expenseItems.push(row));
+ const partyRows=[...groups.values()].map(group=>{
+  const openingOriginal=group.openingItems.reduce((sum,item)=>sum+Math.max(0,Number(item.amount)||0),0);
+  const openingRemaining=group.openingItems.reduce((sum,item)=>sum+remainingOpening(item),0),openingPaid=Math.max(0,openingOriginal-openingRemaining);
+  const incomeAmount=group.incomeItems.reduce((sum,row)=>sum+row.balance,0),expenseAmount=group.expenseItems.reduce((sum,row)=>sum+row.balance,0);
+  return {...group,openingOriginal,openingRemaining,openingPaid,total:openingRemaining+incomeAmount+expenseAmount};
+ }).filter(group=>group.total>0.000001).sort((a,b)=>a.name.localeCompare(b.name));
+ recent.innerHTML=partyRows.map(group=>{
+  const openingDetails=group.openingOriginal>0.000001?`<div class="ledger-party-detail"><span>Starting balance</span><strong>${money(group.openingOriginal)}</strong></div><div class="ledger-party-detail"><span>Collected against starting balance</span><strong class="ledger-paid-amount">− ${money(group.openingPaid)}</strong></div><div class="ledger-party-detail ledger-party-subtotal"><span>Starting balance remaining</span><strong>${money(group.openingRemaining)}</strong></div>${group.openingItems.filter(item=>remainingOpening(item)>0.000001).map(item=>`<button type="button" class="secondary ledger-party-action" data-opening-balance="debtor" data-opening-id="${esc(item.id)}">Collect starting balance</button>`).join('')}`:'';
+  const incomeDetails=group.incomeItems.map(({item,balance})=>`<div class="ledger-party-detail"><span>${item.salesMemo?'Sales due':'Income due'} · ${esc(item.source||item.description||'Income')} · ${fmt(item.date)}</span><strong>${money(balance)}</strong><button type="button" class="secondary ledger-party-action" data-debtor-income="${esc(item.id)}" data-debtor-asof="${esc(asOf)}">Collect</button></div>`).join('');
+  const expenseDetails=group.expenseItems.map(({item,balance})=>`<div class="ledger-party-detail"><span>Receivable expense · ${esc(item.name||item.category||'Expense')} · ${fmt(item.date)}</span><strong>${money(balance)}</strong><button type="button" class="secondary ledger-party-action" data-debtor-expense="${esc(item.id)}" data-debtor-asof="${esc(asOf)}">Collect</button></div>`).join('');
+  return `<details class="creditor-page-party"><summary><span class="creditor-page-row-main"><strong>${esc(group.name)}</strong><small>Debtor</small></span><strong class="creditor-page-row-amount">${money(group.total)}</strong></summary><div class="ledger-party-details">${openingDetails}${incomeDetails}${expenseDetails}</div></details>`;
+ }).join('')||empty('No outstanding debtor or customer balances as of '+fmt(asOf)+'.');
  const history=[];
- const addHistory=(date,name,activity,method,amount,detail='',action=null)=>{
-  const when=String(date||''),value=Number(amount||0);
-  if(!inRange(when)||!Number.isFinite(value)||value<=0.000001)return;
-  history.push({date:when,name:String(name||'Unknown debtor'),activity,method,amount:value,detail,action});
- };
- expenses.filter(item=>item.paymentType==='Due'&&item.dueDirection==='owed_to_me'&&String(item.date||'')<=asOf).forEach(item=>{
-  const name=item.duePerson||'Unknown debtor';
-  addHistory(item.date,name,'Receivable expense','Due',item.amount,item.name||item.category||'');
-  expenseSettlements(item).forEach((settlement,index)=>addHistory(settlement.date||item.date,name,'Collection',settlement.method||'Cash',settlement.amount,settlement.note||item.name||'',{kind:'expenseSettlement',parentId:item.id,index}));
- });
- incomes.filter(item=>item.paymentType==='Due'&&String(item.date||'')<=asOf).forEach(item=>{
-  const name=item.duePerson||'Unknown customer';
-  addHistory(item.date,name,item.salesMemo?'Sales due':'Income due','Due',item.amount,item.salesMemo?.memoNo||item.source||'');
-  incomeCollections(item).forEach((collection,index)=>addHistory(collection.date||item.date,name,'Collection',collection.method||'Cash',collection.amount,collection.note||item.source||'',{kind:'incomeCollection',parentId:item.id,index}));
- });
- openingDebtors.forEach(item=>{
-  if(item.date&&String(item.date)>asOf)return;
-  const name=item.party||item.name||'Unknown debtor';
-  addHistory(item.date||asOf,name,'Starting balance','Opening',item.amount,'');
-  (Array.isArray(item.settlements)?item.settlements:[]).forEach((settlement,index)=>{
-   const when=settlement.date||item.date||asOf;if(String(when)>asOf)return;
-   addHistory(when,name,'Collection',settlement.method||'Cash',settlement.amount,settlement.note||'',{kind:'openingDebtor',parentId:item.id,index});
-  });
- });
+ const addHistory=(date,name,activity,method,amount,detail='',action=null)=>{const when=String(date||''),value=Number(amount||0);if(!inRange(when)||!Number.isFinite(value)||value<=0.000001)return;history.push({date:when,name:String(name||'Unknown debtor'),activity,method,amount:value,detail,action})};
+ expenses.filter(item=>item.paymentType==='Due'&&item.dueDirection==='owed_to_me'&&String(item.date||'')<=asOf).forEach(item=>{const name=item.duePerson||'Unknown debtor';addHistory(item.date,name,'Receivable expense','Due',item.amount,item.name||item.category||'');expenseSettlements(item).forEach((settlement,index)=>addHistory(settlement.date||item.date,name,'Collection',settlement.method||'Cash',settlement.amount,settlement.note||item.name||'',{kind:'expenseSettlement',parentId:item.id,index}))});
+ incomes.filter(item=>item.paymentType==='Due'&&String(item.date||'')<=asOf).forEach(item=>{const name=item.duePerson||'Unknown customer';addHistory(item.date,name,item.salesMemo?'Sales due':'Income due','Due',item.amount,item.salesMemo?.memoNo||item.source||'');incomeCollections(item).forEach((collection,index)=>addHistory(collection.date||item.date,name,'Collection',collection.method||'Cash',collection.amount,collection.note||item.source||'',{kind:'incomeCollection',parentId:item.id,index}))});
+ openingDebtors.forEach(item=>{if(item.date&&String(item.date)>asOf)return;const name=item.party||item.name||'Unknown debtor';addHistory(item.date||asOf,name,'Starting balance','Opening',item.amount,'');(Array.isArray(item.settlements)?item.settlements:[]).forEach((settlement,index)=>{const when=settlement.date||item.date||asOf;if(String(when)>asOf)return;addHistory(when,name,'Collection',settlement.method||'Cash',settlement.amount,settlement.note||'',{kind:'openingDebtor',parentId:item.id,index})})});
  history.sort((a,b)=>b.date.localeCompare(a.date)||a.name.localeCompare(b.name)||a.activity.localeCompare(b.activity));
- historyList.innerHTML=history.map(row=>`<article class="creditor-history-row">
-  <div class="creditor-history-main"><strong>${esc(row.name)}</strong><small>${fmt(row.date)} · ${esc(row.activity)}${row.detail?' · '+esc(row.detail):''}</small></div>
-  <div class="creditor-history-amount"><span>${esc(row.method||'')}</span><strong>${money(row.amount)}</strong></div>
-  ${row.action?paymentHistoryActionMarkup(row.action.kind,row.action.parentId,row.action.index):''}
- </article>`).join('')||empty('No debtor transactions from '+fmt(from)+' to '+fmt(to)+'.');
- recent.querySelectorAll('[data-debtor-income]').forEach(button=>button.onclick=()=>{
-  const item=db.incomes.find(row=>row.id===button.dataset.debtorIncome);
-  if(!item||incomeOutstanding(item)<=0.000001){alert('This receivable was outstanding on '+fmt(button.dataset.debtorAsof)+', but has no balance remaining today.');return}
-  openCollectIncome(button.dataset.debtorIncome);
- });
- recent.querySelectorAll('[data-debtor-expense]').forEach(button=>button.onclick=()=>{
-  const item=db.expenses.find(row=>row.id===button.dataset.debtorExpense);
-  if(!item||expenseOutstanding(item)<=0.000001){alert('This expense receivable was outstanding on '+fmt(button.dataset.debtorAsof)+', but has no balance remaining today.');return}
-  openExpenseDueAction(button.dataset.debtorExpense);
- });
- starting.querySelectorAll('[data-opening-balance="debtor"]').forEach(button=>button.onclick=()=>openStartingBalanceAction('debtor',button.dataset.openingId));
+ historyList.innerHTML=history.map(row=>`<article class="creditor-history-row"><div class="creditor-history-main"><strong>${esc(row.name)}</strong><small>${fmt(row.date)} · ${esc(row.activity)}${row.detail?' · '+esc(row.detail):''}</small></div><div class="creditor-history-amount"><span>${esc(row.method||'')}</span><strong>${money(row.amount)}</strong></div>${row.action?paymentHistoryActionMarkup(row.action.kind,row.action.parentId,row.action.index):''}</article>`).join('')||empty('No debtor transactions from '+fmt(from)+' to '+fmt(to)+'.');
+ recent.querySelectorAll('[data-debtor-income]').forEach(button=>button.onclick=()=>{const item=db.incomes.find(row=>row.id===button.dataset.debtorIncome);if(!item||incomeOutstanding(item)<=0.000001){alert('This receivable was outstanding on '+fmt(button.dataset.debtorAsof||asOf)+', but has no balance remaining today.');return}openCollectIncome(button.dataset.debtorIncome)});
+ recent.querySelectorAll('[data-debtor-expense]').forEach(button=>button.onclick=()=>{const item=db.expenses.find(row=>row.id===button.dataset.debtorExpense);if(!item||expenseOutstanding(item)<=0.000001){alert('This expense receivable was outstanding on '+fmt(button.dataset.debtorAsof||asOf)+', but has no balance remaining today.');return}openExpenseDueAction(button.dataset.debtorExpense)});
+ recent.querySelectorAll('[data-opening-balance="debtor"]').forEach(button=>button.onclick=()=>openStartingBalanceAction('debtor',button.dataset.openingId));
 }
 $('debtorPageShow')?.addEventListener('click',()=>{
  const from=$('debtorPageFromDate')?.value||'',to=$('debtorPageToDate')?.value||'';
@@ -6391,7 +6284,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261209-creditors-mobile-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261210-creditor-party-dropdown-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
