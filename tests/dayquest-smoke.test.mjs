@@ -814,20 +814,23 @@ test("Expenses use the default name, rate, quantity, amount and payment layout w
 
 
 test("Expense Name is typeable with suggestions from its separate saved expense-name list", () => {
-  const form = html.match(/<form id="expenseForm"[\\s\\S]*?<\\/form>/)?.[0] || "";
-  assert.match(form, /<input id="expenseName" type="text" list="expenseNameSuggestions"/);
-  assert.match(form, /<datalist id="expenseNameSuggestions"><\\/datalist>/);
-  assert.doesNotMatch(form, /id="addExpenseName"/);
-  assert.match(app, /function normalizeExpenseName\\(value\\)/);
-  assert.match(app, /function resolveExpenseName\\(value\\)/);
-  assert.match(app, /function registerExpenseName\\(value\\)/);
-  assert.match(app, /const name=resolveExpenseName\\(\\$\\('expenseName'\\)\\.value\\)/);
-  assert.match(app, /registerExpenseName\\(name\\)/);
-  const suggestions = app.match(/function renderExpenseNameSuggestions\\(\\)\\{[\\s\\S]*?\\n\\}/)?.[0] || "";
-  assert.match(suggestions, /db\\.expenseNames/);
-  assert.doesNotMatch(suggestions, /productDictionary|productNames/);
+  const formStart = html.indexOf('<form id="expenseForm"');
+  const formEnd = html.indexOf('</form>', formStart);
+  const form = formStart >= 0 && formEnd >= 0 ? html.slice(formStart, formEnd + 7) : "";
+  assert.ok(form.includes('<input id="expenseName" type="text" list="expenseNameSuggestions"'));
+  assert.ok(form.includes('<datalist id="expenseNameSuggestions"></datalist>'));
+  assert.ok(!form.includes('id="addExpenseName"'));
+  assert.ok(app.includes("function normalizeExpenseName(value)"));
+  assert.ok(app.includes("function resolveExpenseName(value)"));
+  assert.ok(app.includes("function registerExpenseName(value)"));
+  assert.ok(app.includes("const name=resolveExpenseName($('expenseName').value)"));
+  assert.ok(app.includes("registerExpenseName(name)"));
+  const suggestionStart = app.indexOf("function renderExpenseNameSuggestions()");
+  const suggestionEnd = app.indexOf("\n}", suggestionStart);
+  const suggestions = suggestionStart >= 0 && suggestionEnd >= 0 ? app.slice(suggestionStart, suggestionEnd + 2) : "";
+  assert.ok(suggestions.includes("db.expenseNames"));
+  assert.ok(!/productDictionary|productNames/.test(suggestions));
 });
-
 test("Expense Form Layout defaults are retained and each optional field can be selected in Settings", () => {
   for (const id of ["expenseFormLayoutSettingsList","expenseFormLayoutReset"]) assert.ok(html.includes('id="'+id+'"'));
   assert.ok(html.includes("<h3>Expense Form Layout</h3>"));
