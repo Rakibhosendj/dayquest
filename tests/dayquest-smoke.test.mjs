@@ -152,7 +152,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-creditor-party-dropdown-v2'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-account-transaction-history-v1'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -310,7 +310,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-creditor-party-dropdown-v2'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-account-transaction-history-v1'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -905,5 +905,24 @@ test("Menu and Expense entry assets and service worker cache versions match", ()
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-creditor-party-dropdown-v2'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-account-transaction-history-v1'\)/);
+});
+
+
+test("Creditor and Debtor date-range transactions expand details and distinguish transaction time from recorded time", () => {
+  const timestampSource = app.match(/function accountHistoryTimestamp\(record\)\{[\s\S]*?\n\}/)?.[0];
+  assert.ok(timestampSource, "account history timestamp formatter exists");
+  const timestamp = runInNewContext("(()=>{" + timestampSource + ";return accountHistoryTimestamp})()");
+  assert.equal(timestamp({}).short, "Time not recorded");
+  assert.notEqual(timestamp({ recordedAt: "2026-12-10T08:30:00.000Z" }).short, "Time not recorded");
+  assert.match(app, /function accountHistoryRowMarkup\(row\)/);
+  assert.match(app, /history\.map\(accountHistoryRowMarkup\)\.join\(\)/);
+  assert.match(app, /accountHistoryPurchaseDetails\(bill\)/);
+  assert.match(app, /accountHistoryExpenseDetails\(item\)/);
+  assert.match(app, /accountHistoryIncomeDetails\(item\)/);
+  assert.match(app, /recordedAt:new Date\(\)\.toISOString\(\)/);
+  assert.match(app, /data-recorded-at=/);
+  assert.match(html, /<summary><span>All Transactions<\/span><\/summary>/);
+  assert.match(css, /\.creditor-history-disclosure/);
+  assert.match(css, /\.creditor-history-detail/);
 });
