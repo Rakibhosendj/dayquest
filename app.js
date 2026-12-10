@@ -3104,11 +3104,27 @@ $('productionForm').onsubmit=e=>{
  resetProductionForm();save();
 };
 
+function applySupplierPaymentToBillRows(rows,payment){
+ const allocations=Array.isArray(payment?.allocations)?payment.allocations.filter(item=>item&&item.billId):[];
+ if(allocations.length){
+  allocations.forEach(allocation=>{
+   const row=rows.find(item=>String(item.bill.id)===String(allocation.billId));
+   if(!row||String(row.bill.date||'')>String(payment.date||''))return;
+   const applied=Math.min(Math.max(0,Number(row.remaining)||0),Math.max(0,Number(allocation.amount)||0));
+   row.paid+=applied;row.remaining=Math.max(0,row.remaining-applied);
+  });
+  return;
+ }
+ let amount=Math.max(0,Number(payment?.amount||0)+Number(payment?.discount||0));
+ rows.filter(row=>String(row.bill.date||'')<=String(payment?.date||'')&&row.remaining>0).forEach(row=>{
+  if(amount<=0)return;
+  const applied=Math.min(row.remaining,amount);row.paid+=applied;row.remaining-=applied;amount-=applied;
+ });
+}
 function supplierBillBalances(supplier,excludePayment=null){
- const rows=db.purchaseBills.filter(b=>b.supplier===supplier).slice().sort((a,b)=>a.date.localeCompare(b.date)||String(a.id).localeCompare(String(b.id))).map(b=>({bill:b,credit:billCredit(b),paid:0,remaining:billCredit(b)}));
- const payments=db.supplierPayments.filter(p=>p.supplier===supplier&&p!==excludePayment).slice().sort((a,b)=>a.date.localeCompare(b.date)||String(a.id).localeCompare(String(b.id)));
- // Apply each payment only to bills that already existed on that payment date (oldest first).
- payments.forEach(payment=>{let amount=Number(payment.amount||0)+Number(payment.discount||0);rows.filter(r=>r.bill.date<=payment.date&&r.remaining>0).forEach(r=>{if(amount<=0)return;const applied=Math.min(r.remaining,amount);r.paid+=applied;r.remaining-=applied;amount-=applied})});
+ const rows=db.purchaseBills.filter(b=>b.supplier===supplier).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.id).localeCompare(String(b.id))).map(b=>({bill:b,credit:billCredit(b),paid:0,remaining:billCredit(b)}));
+ const payments=db.supplierPayments.filter(p=>p.supplier===supplier&&p!==excludePayment).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.recordedAt||'').localeCompare(String(b.recordedAt||''))||String(a.id).localeCompare(String(b.id)));
+ payments.forEach(payment=>applySupplierPaymentToBillRows(rows,payment));
  return rows;
 }
 function renderSupplierAccounts(){
@@ -3922,14 +3938,15 @@ function prepareCreditorRepaymentPage(title,remaining,action='Repay'){
  const pageTitle=$('pageContextTitle');if(pageTitle)pageTitle.textContent=action;
 }
 function openSupplierRepayAction(name){
- const supplier=String(name||'').trim(),remaining=supplierOutstanding(supplier);
+ const supplier=String(name||'').trim(),remaining=supplierCombinedOutstandingAt(supplier,today());
  if(!supplier||remaining<=0.000001)return;
  settlingExpenseId=null;
  settlingOpeningBalance={kind:'supplier',supplier};
- prepareCreditorRepaymentPage('Repay: '+supplier+' · Recent creditor',remaining,'Repay');
+ prepareCreditorRepaymentPage('Repay: '+supplier+' · Total balance',remaining,'Repay total');
 }
 function openStartingBalanceAction(kind,id){
  const key=kind==='creditor'?'openingCreditors':'openingDebtors';const item=(db.profile?.[key]||[]).find(x=>x.id===id);if(!item)return;
+ if(kind==='creditor'){openSupplierRepayAction(item.party||item.name);return}
  settlingOpeningBalance={kind,id};
  settlingExpenseId=null;
  const action=kind==='creditor'?'Repay':'Collect';
@@ -3979,15 +3996,30 @@ $('expenseDueActionForm').onsubmit=e=>{
   const state=settlingOpeningBalance,amount=Number($('expenseDueActionAmount').value),splits=expenseDuePaymentSplits(),date=$('expenseDueActionDate').value,note=$('expenseDueActionNote').value.trim();
   if(!splits.length||Math.abs(splits.reduce((total,part)=>total+part.amount,0)-amount)>0.009){alert('Enter a Cash amount, Bank amount, or both. The combined amount must be greater than 0.');return}
   if(state.kind==='supplier'){
-   const supplier=String(state.supplier||''),remaining=supplierOutstanding(supplier);
-   if(!supplier||!(amount>0)||!Number.isFinite(amount)||amount>remaining+0.000001){alert('Enter an amount greater than 0 and no more than '+money(remaining)+'.');return}
+   const supplier=String(state.supplier||''),targets=supplierRepaymentTargetsAt(supplier,date),remaining=targets.reduce((total,target)=>total+Math.max(0,Number(target.remaining)||0),0);
+   if(!supplier||!date||!(amount>0)||!Number.isFinite(amount)||amount>remaining+0.000001){alert('Enter an amount greater than 0 and no more than '+money(remaining)+' for this payment date.');return}
    for(const part of splits){const balanceError=paymentBalanceError(part.method,part.amount);if(balanceError){alert(balanceError);return}}
+   const recordedAt=new Date().toISOString(),repaymentBatchId=crypto.randomUUID();
    db.supplierPayments=Array.isArray(db.supplierPayments)?db.supplierPayments:[];
-   splits.forEach(part=>db.supplierPayments.push({id:crypto.randomUUID(),supplier,amount:part.amount,discount:0,date,method:part.method,note,recordedAt:new Date().toISOString()}));
+   for(const part of splits){
+    const result=allocateSupplierRepaymentTargets(targets,part.amount);
+    if(result.unallocated>0.000001){alert('This repayment could not be allocated fully. Refresh the balance and try again.');return}
+    const billAllocations=[];
+    result.allocations.forEach(({target,amount:applied})=>{
+     if(target.kind==='opening'){
+      target.item.settlements=Array.isArray(target.item.settlements)?target.item.settlements:[];
+      target.item.settlements.push({id:crypto.randomUUID(),amount:applied,date,method:part.method,note,recordedAt,repaymentBatchId});
+     }else billAllocations.push({billId:target.bill.id,amount:applied});
+    });
+    const purchaseAmount=billAllocations.reduce((total,item)=>total+item.amount,0);
+    if(purchaseAmount>0.000001)db.supplierPayments.push({id:crypto.randomUUID(),supplier,amount:purchaseAmount,discount:0,date,method:part.method,note,recordedAt,repaymentBatchId,allocations:billAllocations});
+   }
+   if($('creditorPageToDate'))$('creditorPageToDate').value=date;
    settlingOpeningBalance=null;pendingSaveAction=null;closeExpenseDueAction();save();
-   alert('Repay Successful\\nTo: '+supplier+'\\nAmount: '+money(amount));
+   alert('Repay Successful\\nTo: '+supplier+'\\nTotal paid: '+money(amount));
    openAccountReportPage('creditors',{addBrowserHistory:false,skipHistory:true});
    return;
+  }
   }
   const {kind,id}=state,key=kind==='creditor'?'openingCreditors':'openingDebtors',item=(db.profile?.[key]||[]).find(x=>x.id===id);
   if(!item)return closeExpenseDueAction();
@@ -5983,10 +6015,11 @@ const selectedIncomePerson=$('reportIncomePersonFilter').value;
  renderProductPurchaseReport(from,to);renderDueReport(from,to);updateReportSummaryMetrics();
 }
 
-function supplierBillBalancesAt(supplier,asOf){
- const rows=db.purchaseBills.filter(b=>b.supplier===supplier&&String(b.date||'')<=asOf).slice().sort((a,b)=>a.date.localeCompare(b.date)||String(a.id).localeCompare(String(b.id))).map(b=>({bill:b,credit:billCredit(b),paid:0,remaining:billCredit(b)}));
- const payments=db.supplierPayments.filter(p=>p.supplier===supplier&&String(p.date||'')<=asOf).slice().sort((a,b)=>a.date.localeCompare(b.date)||String(a.id).localeCompare(String(b.id)));
- payments.forEach(payment=>{let amount=Number(payment.amount||0)+Number(payment.discount||0);rows.filter(r=>r.bill.date<=payment.date&&r.remaining>0).forEach(r=>{if(amount<=0)return;const applied=Math.min(r.remaining,amount);r.paid+=applied;r.remaining-=applied;amount-=applied})});
+function supplierBillBalancesAt(supplier,asOf,excludePayment=null){
+ const date=String(asOf||today());
+ const rows=db.purchaseBills.filter(b=>b.supplier===supplier&&String(b.date||'')<=date).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.id).localeCompare(String(b.id))).map(b=>({bill:b,credit:billCredit(b),paid:0,remaining:billCredit(b)}));
+ const payments=db.supplierPayments.filter(p=>p.supplier===supplier&&p!==excludePayment&&String(p.date||'')<=date).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||''))||String(a.recordedAt||'').localeCompare(String(b.recordedAt||''))||String(a.id).localeCompare(String(b.id)));
+ payments.forEach(payment=>applySupplierPaymentToBillRows(rows,payment));
  return rows;
 }
 function renderDueReport(from,to){
@@ -6093,6 +6126,42 @@ function openingBalanceRemainingAt(item,asOfDate=today()){
 
 
 function accountPartyKey(value){return String(value||'').normalize('NFC').replace(/\s+/g,' ').trim().toLocaleLowerCase()}
+
+function supplierRepaymentTargetsAt(supplier,asOf=today()){
+ const key=accountPartyKey(supplier);if(!key)return [];
+ const date=String(asOf||today()),opening=Array.isArray(db.profile?.openingCreditors)?db.profile.openingCreditors:[];
+ const openingTargets=opening.filter(item=>accountPartyKey(item.party||item.name)===key&&(!item.date||String(item.date)<=date)).map(item=>({kind:'opening',item,date:String(item.date||'0000-01-01'),remaining:openingBalanceRemainingAt(item,date)}));
+ const supplierNames=[...new Set((Array.isArray(db.purchaseBills)?db.purchaseBills:[]).filter(bill=>accountPartyKey(bill.supplier)===key).map(bill=>String(bill.supplier||'')))];
+ const billTargets=supplierNames.flatMap(name=>supplierBillBalancesAt(name,date).map(row=>({kind:'bill',bill:row.bill,date:String(row.bill.date||'0000-01-01'),remaining:Math.max(0,Number(row.remaining)||0)})));
+ return [...openingTargets,...billTargets].filter(target=>target.remaining>0.000001).sort((a,b)=>a.date.localeCompare(b.date)||(a.kind==='opening'?0:1)-(b.kind==='opening'?0:1)||String(a.item?.recordedAt||a.bill?.recordedAt||'').localeCompare(String(b.item?.recordedAt||b.bill?.recordedAt||'')));
+}
+function supplierCombinedOutstandingAt(supplier,asOf=today()){
+ return supplierRepaymentTargetsAt(supplier,asOf).reduce((total,target)=>total+Math.max(0,Number(target.remaining)||0),0);
+}
+function allocateSupplierRepaymentTargets(targets,amount){
+ let remaining=Math.max(0,Math.round((Number(amount)||0)*100)/100);const allocations=[];
+ for(const target of Array.isArray(targets)?targets:[]){
+  if(remaining<=0.000001)break;
+  const available=Math.max(0,Number(target.remaining)||0),applied=Math.min(available,remaining);
+  if(applied<=0.000001)continue;
+  allocations.push({target,amount:Math.round(applied*100)/100});
+  target.remaining=Math.max(0,Math.round((available-applied)*100)/100);
+  remaining=Math.max(0,Math.round((remaining-applied)*100)/100);
+ }
+ return {allocations,unallocated:remaining};
+}
+function supplierBillAllocationsForPayment(supplier,date,amount,excludePayment=null){
+ const rows=supplierBillBalancesAt(supplier,date,excludePayment).filter(row=>row.remaining>0.000001);
+ let remaining=Math.max(0,Math.round((Number(amount)||0)*100)/100);const allocations=[];
+ for(const row of rows){
+  if(remaining<=0.000001)break;
+  const applied=Math.min(Math.max(0,Number(row.remaining)||0),remaining);
+  if(applied<=0.000001)continue;
+  allocations.push({billId:row.bill.id,amount:Math.round(applied*100)/100});
+  remaining=Math.max(0,Math.round((remaining-applied)*100)/100);
+ }
+ return {allocations,unallocated:remaining};
+}
 
 function accountPartyBalance(recentAmount,openingItems,asOfDate=today()){
  const recent=Math.max(0,Number(recentAmount)||0);
