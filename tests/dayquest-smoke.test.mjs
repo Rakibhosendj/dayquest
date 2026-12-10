@@ -964,3 +964,17 @@ test("Creditor and Debtor date-range transactions expand details and distinguish
   assert.match(css, /\.creditor-history-disclosure/);
   assert.match(css, /\.creditor-history-detail/);
 });
+
+
+test("Money amount fields replace an existing zero on focus and restore zero when left empty", () => {
+  assert.match(app, /function isMoneyAmountInput\(input\)/);
+  assert.match(app, /input\.dataset\.zeroEntryDefault=input\.value/);
+  assert.match(app, /input\.value=''/);
+  assert.match(app, /input\.dataset\.zeroEntryCleared==='true'/);
+  assert.match(app, /if\(input\.value\.trim\(\)===''\)input\.value=input\.dataset\.zeroEntryDefault\|\|'0'/);
+  assert.match(app, /document\.addEventListener\('focusin'/);
+  assert.match(app, /document\.addEventListener\('focusout'/);
+  assert.match(app, /20261210-zero-replace-amount-v1/);
+  assert.match(html, /app\.js\?v=20261210-zero-replace-amount-v1/);
+  assert.match(worker, /dayquest-cache-v320-zero-replace-amount-v1/);
+});
