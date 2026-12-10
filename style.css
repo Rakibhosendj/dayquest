@@ -3649,6 +3649,8 @@ body{color:var(--dq-font-color,#263b5c)}
 .expense-form-layout-settings-card[open]>summary::after{content:'−'}
 .expense-form-layout-list{display:grid;gap:7px}
 .expense-form-layout-toggle{min-height:40px;padding:8px 10px}
+.expense-form-layout-section-toggle{font-weight:700;background:#f8fafc;border-radius:9px}
+.expense-form-layout-subtoggle{margin-left:14px;padding-left:12px;border-left:3px solid #e2e8f0}
 .expense-form-layout-toggle strong{margin-left:auto;color:#64748b;font-size:10px}
 /* Amount-first Expense entry */
 .expense-amount-control{display:flex;align-items:center;gap:9px;border:1px solid #dce3ed;border-radius:11px;background:#fbfcfe;padding:3px 12px;color:#65738a;font-size:18px;font-weight:850}

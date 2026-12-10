@@ -1005,11 +1005,12 @@ const EXPENSE_FORM_LAYOUT_FIELDS=[
  {key:'unit',label:'Unit',defaultVisible:true},
  {key:'expenseAmount',label:'Amount',required:true,defaultVisible:true},
  {key:'paymentType',label:'Payment Method',required:true,defaultVisible:true},
- {key:'costOwner',label:'Cost Owner',defaultVisible:true},
- {key:'generalBudget',label:'General Budget',defaultVisible:false},
- {key:'category',label:'Category',defaultVisible:false},
- {key:'date',label:'Date',defaultVisible:false},
- {key:'note',label:'Note',defaultVisible:false}
+ {key:'moreDetails',label:'More Details',defaultVisible:true,section:true},
+ {key:'costOwner',label:'Assign cost to members',defaultVisible:true,moreDetailsField:true},
+ {key:'generalBudget',label:'General Budget',defaultVisible:false,moreDetailsField:true},
+ {key:'category',label:'Category',defaultVisible:false,moreDetailsField:true},
+ {key:'date',label:'Date',defaultVisible:false,moreDetailsField:true},
+ {key:'note',label:'Note',defaultVisible:false,moreDetailsField:true}
 ];
 function normalizeExpenseFormLayout(prefs=db.settings?.expenseFormLayout){
  if(db.settings.expenseFormLayoutVersion!==2){
@@ -1025,14 +1026,20 @@ function renderExpenseFormLayoutSettings(prefs=expenseFormLayoutVisibility()){
  const normalized=normalizeExpenseFormLayout(prefs);
  host.innerHTML=EXPENSE_FORM_LAYOUT_FIELDS.map(field=>{
   const visible=normalized[field.key]!==false;
-  return `<label class="settings-toggle-row expense-form-layout-toggle"><input type="checkbox" data-expense-layout-toggle="${field.key}" ${visible?'checked':''} ${field.required?'disabled':''}><span>${esc(field.label)}</span><strong>${field.required?'Required':(visible?'ON':'OFF')}</strong></label>`;
+  const rowClasses=['settings-toggle-row','expense-form-layout-toggle',field.section?'expense-form-layout-section-toggle':'',field.moreDetailsField?'expense-form-layout-subtoggle':''].filter(Boolean).join(' ');
+  return `<label class="${rowClasses}"><input type="checkbox" data-expense-layout-toggle="${field.key}" ${visible?'checked':''} ${field.required?'disabled':''}><span>${esc(field.label)}</span><strong>${field.required?'Required':(visible?'ON':'OFF')}</strong></label>`;
  }).join('');
 }
 function applyExpenseFormLayout(prefs=expenseFormLayoutVisibility()){
  const normalized=normalizeExpenseFormLayout(prefs);
  document.querySelectorAll('#expenseForm [data-expense-layout-field]').forEach(node=>{node.hidden=normalized[node.dataset.expenseLayoutField]===false});
  const details=$('expenseMoreDetails');
- if(details){const hasVisibleField=[...details.querySelectorAll('[data-expense-layout-field]')].some(node=>!node.hidden);details.hidden=!hasVisibleField;if(!hasVisibleField)details.open=false}
+ if(details){
+  const hasVisibleField=[...details.querySelectorAll('[data-expense-layout-field]')].some(node=>!node.hidden);
+  const sectionVisible=normalized.moreDetails!==false;
+  details.hidden=!sectionVisible||!hasVisibleField;
+  if(details.hidden)details.open=false;
+ }
 }
 function saveExpenseFormLayout(prefs){
  const normalized=normalizeExpenseFormLayout(prefs);db.settings.expenseFormLayout=normalized;save();applyExpenseFormLayout(normalized);renderExpenseFormLayoutSettings(normalized);
@@ -6629,7 +6636,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261210-expense-unit-main-form-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261210-expense-more-details-toggle-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
