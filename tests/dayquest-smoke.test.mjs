@@ -970,7 +970,7 @@ test("Money amount fields replace an existing zero on focus and restore zero whe
   assert.match(app, /function isMoneyAmountInput\(input\)/);
   assert.match(app, /input\.dataset\.zeroEntryDefault=input\.value/);
   assert.match(app, /input\.value=''/);
-  assert.match(app, /input\\.dataset\\.zeroEntryCleared!=='true'/);
+  assert.ok(app.includes("input.dataset.zeroEntryCleared!=='true'"));
   assert.match(app, /if\(input\.value\.trim\(\)===''\)input\.value=input\.dataset\.zeroEntryDefault\|\|'0'/);
   assert.match(app, /document\.addEventListener\('focusin'/);
   assert.match(app, /document\.addEventListener\('focusout'/);
