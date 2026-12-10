@@ -152,7 +152,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-account-transaction-history-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-creditor-total-repay-v1'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -310,7 +310,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-account-transaction-history-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-creditor-total-repay-v1'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -905,9 +905,45 @@ test("Menu and Expense entry assets and service worker cache versions match", ()
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-account-transaction-history-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-creditor-total-repay-v1'\)/);
 });
 
+
+test("Supplier total repayment uses one action and allocates oldest opening and purchase dues first", () => {
+  const allocatorSource = app.match(/function allocateSupplierRepaymentTargets\(targets,amount\)\{[\s\S]*?\n\}/)?.[0];
+  assert.ok(allocatorSource, "supplier repayment allocation helper exists");
+  const allocate = runInNewContext("(()=>{" + allocatorSource + ";return allocateSupplierRepaymentTargets})()");
+  const targets = [
+    { kind: "opening", remaining: 1800 },
+    { kind: "bill", remaining: 1350 },
+  ];
+  const result = allocate(targets, 2000);
+  assert.equal(result.unallocated, 0);
+  assert.deepEqual(result.allocations.map(item => [item.target.kind, item.amount]), [["opening", 1800], ["bill", 200]]);
+  assert.equal(targets[0].remaining, 0);
+  assert.equal(targets[1].remaining, 1150);
+  assert.match(app, /function supplierRepaymentTargetsAt\(supplier,asOf=today\(\)\)/);
+  assert.match(app, /allocations:billAllocations/);
+  assert.match(app, /data-creditor-total=/);
+  assert.match(app, />Repay Total<\/button>/);
+  assert.doesNotMatch(app, /data-creditor="\$\{esc\(row\.name\)\}">Pay purchases/);
+  assert.doesNotMatch(app, /data-opening-balance="creditor" data-opening-id=/);
+});
+
+test("Supplier purchase repayment allocations are respected, while legacy payments still use FIFO", () => {
+  const applySource = app.match(/function applySupplierPaymentToBillRows\(rows,payment\)\{[\s\S]*?\n\}/)?.[0];
+  assert.ok(applySource, "supplier bill allocation helper exists");
+  const apply = runInNewContext("(()=>{" + applySource + ";return applySupplierPaymentToBillRows})()");
+  const rows = [
+    { bill: { id: "bill-1", date: "2026-12-01" }, paid: 0, remaining: 1350 },
+    { bill: { id: "bill-2", date: "2026-12-02" }, paid: 0, remaining: 500 },
+  ];
+  apply(rows, { date: "2026-12-03", amount: 200, allocations: [{ billId: "bill-2", amount: 200 }] });
+  assert.equal(rows[0].remaining, 1350);
+  assert.equal(rows[1].remaining, 300);
+  apply(rows, { date: "2026-12-04", amount: 100 });
+  assert.equal(rows[0].remaining, 1250);
+});
 
 test("Creditor and Debtor date-range transactions expand details and distinguish transaction time from recorded time", () => {
   const timestampSource = app.match(/function accountHistoryTimestamp\(record\)\{[\s\S]*?\n\}/)?.[0];
