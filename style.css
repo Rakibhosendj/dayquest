@@ -3638,6 +3638,9 @@ body{color:var(--dq-font-color,#263b5c)}
 
 /* Configurable Expense entry layout */
 .expense-rate-quantity-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;min-width:0}
+.expense-entry-form [data-expense-layout-field="unit"] .select-add{width:100%;min-width:0}
+.expense-entry-form [data-expense-layout-field="unit"] .select-add select{min-width:0}
+.expense-entry-form [data-expense-layout-field="unit"] .mini-add{flex:0 0 auto}
 .expense-entry-form [data-expense-layout-field][hidden]{display:none!important}
 .expense-form-layout-settings-card>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;min-height:24px}
 .expense-form-layout-settings-card>summary::-webkit-details-marker{display:none}

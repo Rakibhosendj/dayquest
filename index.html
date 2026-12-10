@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png?v=20261121-coin-check">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=20261121-coin-check">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=20261210-expense-form-layout-settings-v1">
+<link rel="stylesheet" href="style.css?v=20261210-expense-unit-main-form-v1">
 <title>DayQuest</title>
 </head>
 <body>
@@ -612,6 +612,7 @@
    <label data-expense-layout-field="rate">Rate (৳) <input id="rate" type="number" min="0" step="any" value="0" inputmode="decimal"></label>
    <label data-expense-layout-field="quantity">Quantity <input id="quantity" type="number" min="0.001" step="0.001" value="1" inputmode="decimal"></label>
   </div>
+  <label data-expense-layout-field="unit">Unit <span class="select-add"><select id="unitName"></select><button type="button" class="mini-add" id="addUnit">＋ Add</button></span></label>
   <label data-expense-layout-field="expenseAmount">Amount <span class="expense-amount-control"><span>৳</span><input id="expenseAmount" type="number" min="0.01" step="0.01" inputmode="decimal" required></span></label>
   <label data-expense-layout-field="paymentType">Payment method <select id="paymentType"><option>Cash</option><option>Bank</option><option>Due</option></select></label>
   <div id="dueFields" class="due-fields" hidden>
@@ -624,7 +625,6 @@
    <summary>More Details</summary>
    <div class="expense-more-details-body">
     <div class="assignment-field" data-expense-layout-field="costOwner"><strong>Assign cost to members</strong><div id="expenseCostMembers" class="member-check-list"></div></div>
-    <label data-expense-layout-field="unit">Unit <span class="select-add"><select id="unitName"></select><button type="button" class="mini-add" id="addUnit">＋ Add</button></span></label>
     <label data-expense-layout-field="generalBudget">General Budget <select id="expenseGeneralBudget"><option value="">No budget link</option></select></label>
     <label data-expense-layout-field="category">Category <select id="category"><option>Food</option><option>Transport</option><option>Shopping</option><option>Bills</option><option>Health</option><option>Education</option><option>Entertainment</option><option>Other</option></select></label>
     <label data-expense-layout-field="date">Date <input id="expenseDate" type="date" required></label>
@@ -1371,5 +1371,5 @@
 <dialog id="dqMessageDialog" class="dq-message-dialog" aria-labelledby="dqMessageTitle"><div class="dq-message-card"><div class="dq-message-brand"><img src="icons/icon-192.png?v=20261121-coin-check" alt="DayQuest app icon"><h2 id="dqMessageTitle">DayQuest</h2></div><p id="dqMessageText"></p><input id="dqMessagePromptInput" class="dq-message-prompt-input" type="text" maxlength="200" autocomplete="off" aria-label="Enter a value" hidden><div class="dq-message-actions"><button id="dqMessageCancel" class="secondary" type="button" hidden>Cancel</button><button id="dqMessageOk" class="primary" type="button">OK</button></div></div></dialog>
 <script src="cloud-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" crossorigin="anonymous"></script>
-<script src="app.js?v=20261210-expense-form-layout-settings-v1"></script>
+<script src="app.js?v=20261210-expense-unit-main-form-v1"></script>
 </body></html>

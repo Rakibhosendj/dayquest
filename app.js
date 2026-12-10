@@ -1002,16 +1002,20 @@ const EXPENSE_FORM_LAYOUT_FIELDS=[
  {key:'expenseName',label:'Expense Name',required:true,defaultVisible:true},
  {key:'rate',label:'Rate',defaultVisible:true},
  {key:'quantity',label:'Quantity',defaultVisible:true},
+ {key:'unit',label:'Unit',defaultVisible:true},
  {key:'expenseAmount',label:'Amount',required:true,defaultVisible:true},
  {key:'paymentType',label:'Payment Method',required:true,defaultVisible:true},
  {key:'costOwner',label:'Cost Owner',defaultVisible:true},
- {key:'unit',label:'Unit',defaultVisible:false},
  {key:'generalBudget',label:'General Budget',defaultVisible:false},
  {key:'category',label:'Category',defaultVisible:false},
  {key:'date',label:'Date',defaultVisible:false},
  {key:'note',label:'Note',defaultVisible:false}
 ];
 function normalizeExpenseFormLayout(prefs=db.settings?.expenseFormLayout){
+ if(db.settings.expenseFormLayoutVersion!==2){
+  if(db.settings.expenseFormLayout&&Object.prototype.hasOwnProperty.call(db.settings.expenseFormLayout,'unit'))db.settings.expenseFormLayout.unit=true;
+  db.settings.expenseFormLayoutVersion=2;
+ }
  const source=prefs&&typeof prefs==='object'&&!Array.isArray(prefs)?prefs:{};
  return Object.fromEntries(EXPENSE_FORM_LAYOUT_FIELDS.map(field=>[field.key,field.required?true:(Object.prototype.hasOwnProperty.call(source,field.key)?source[field.key]!==false:field.defaultVisible)]));
 }
@@ -6625,7 +6629,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261210-expense-form-layout-settings-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261210-expense-unit-main-form-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
