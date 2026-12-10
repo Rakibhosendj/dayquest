@@ -152,7 +152,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-more-details-toggle-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-more-details-default-off-v1'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -310,7 +310,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-more-details-toggle-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-more-details-default-off-v1'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -823,7 +823,7 @@ test("Expense Form Layout defaults are retained and each optional field can be s
   for(const key of ["expenseName","expenseAmount","paymentType"]) assert.ok(defaults.includes("key:'"+key+"'")&&defaults.includes("required:true"));
   for(const key of ["rate","quantity","costOwner","unit"]) assert.ok(defaults.includes("key:'"+key+"'")&&defaults.includes("defaultVisible:true"));
   for(const key of ["generalBudget","category","date","note"]) assert.ok(defaults.includes("key:'"+key+"'")&&defaults.includes("defaultVisible:false"));
-  assert.match(defaults,/key:'moreDetails',label:'More Details',defaultVisible:true,section:true/);
+  assert.match(defaults,/key:'moreDetails',label:'More Details',defaultVisible:false,section:true/);
   for(const key of ["costOwner","generalBudget","category","date","note"]) assert.match(defaults,new RegExp("key:'"+key+"'[^}]*moreDetailsField:true"));
   assert.ok(app.includes("db.settings.expenseFormLayout=normalized"));
   assert.ok(app.includes("node.hidden=normalized[node.dataset.expenseLayoutField]===false"));
@@ -943,7 +943,7 @@ test("Menu and Expense entry assets and service worker cache versions match", ()
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-more-details-toggle-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-more-details-default-off-v1'\)/);
 });
 
 
@@ -1012,9 +1012,9 @@ test("Money amount fields replace an existing zero on focus and restore zero whe
   assert.match(app, /if\(input\.value\.trim\(\)===''\)input\.value=input\.dataset\.zeroEntryDefault\|\|'0'/);
   assert.match(app, /document\.addEventListener\('focusin'/);
   assert.match(app, /document\.addEventListener\('focusout'/);
-  assert.match(app, /20261210-expense-more-details-toggle-v1/);
-  assert.match(html, /app\.js\?v=20261210-expense-more-details-toggle-v1/);
-  assert.match(worker, /dayquest-cache-v326-20261210-expense-more-details-toggle-v1/);
+  assert.match(app, /20261210-expense-more-details-default-off-v1/);
+  assert.match(html, /app\.js\?v=20261210-expense-more-details-default-off-v1/);
+  assert.match(worker, /dayquest-cache-v326-20261210-expense-more-details-default-off-v1/);
 });
 
 
@@ -1075,9 +1075,9 @@ test("Recent Transactions includes a whole purchase bill once and keeps original
 test("Recent Transactions asset versions remain aligned with the service worker cache", () => {
   const cssAsset = html.match(/style\.css\?v=([^"']+)/)?.[1];
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
-  assert.equal(cssAsset, "20261210-expense-more-details-toggle-v1");
-  assert.equal(appAsset, "20261210-expense-more-details-toggle-v1");
+  assert.equal(cssAsset, "20261210-expense-more-details-default-off-v1");
+  assert.equal(appAsset, "20261210-expense-more-details-default-off-v1");
   assert.ok(worker.includes("./style.css?v=" + cssAsset));
   assert.ok(worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-more-details-toggle-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-more-details-default-off-v1'\)/);
 });

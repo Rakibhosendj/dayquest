@@ -1005,7 +1005,7 @@ const EXPENSE_FORM_LAYOUT_FIELDS=[
  {key:'unit',label:'Unit',defaultVisible:true},
  {key:'expenseAmount',label:'Amount',required:true,defaultVisible:true},
  {key:'paymentType',label:'Payment Method',required:true,defaultVisible:true},
- {key:'moreDetails',label:'More Details',defaultVisible:true,section:true},
+ {key:'moreDetails',label:'More Details',defaultVisible:false,section:true},
  {key:'costOwner',label:'Assign cost to members',defaultVisible:true,moreDetailsField:true},
  {key:'generalBudget',label:'General Budget',defaultVisible:false,moreDetailsField:true},
  {key:'category',label:'Category',defaultVisible:false,moreDetailsField:true},
@@ -6636,7 +6636,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261210-expense-more-details-toggle-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261210-expense-more-details-default-off-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
