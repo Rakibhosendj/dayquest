@@ -1,4 +1,4 @@
-const CACHE = 'dayquest-cache-v320-zero-replace-amount-v1';
+const CACHE = 'dayquest-cache-v321-20261210-expense-grouped-history-v1';
 const SUPABASE_SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js';
 const FILES = [
   './',
