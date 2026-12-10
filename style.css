@@ -3847,3 +3847,10 @@ body{color:var(--dq-font-color,#263b5c)}
 .expense-group-delete-btn{color:#b42318;background:#fff7f6;border-color:#f3d8d5}
 .expense-group-entry-right .collect-btn{min-height:28px;margin:0;padding:4px 7px;font-size:9px;white-space:nowrap}
 @media(max-width:380px){.expense-group-entry-right{gap:4px}.expense-group-icon-btn{flex-basis:26px;width:26px;height:26px;min-width:26px}.expense-group-entry-amount{font-size:11px}}
+
+/* Bazar List planned amounts and full-list grand total. */
+.bazar-purchase-option-amount{flex:0 0 auto;white-space:nowrap;font-size:11px;font-weight:850;font-variant-numeric:tabular-nums;color:var(--text,#26364b)}
+.bazar-purchase-grand-total{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px 8px;margin-top:2px;border-top:1px solid var(--line,#dce2ea)}
+.bazar-purchase-grand-total>span{font-size:11px;font-weight:800;color:var(--text,#34445d)}
+.bazar-purchase-grand-total>strong{font-size:15px;font-weight:900;color:var(--text,#172033);white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:380px){.bazar-purchase-option{gap:6px;padding:8px}.bazar-purchase-option-amount{font-size:10px}.bazar-purchase-grand-total{padding-top:9px}}

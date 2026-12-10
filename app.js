@@ -2550,6 +2550,27 @@ function updateBazarPurchasePickerSelection(){
  $('bazarPurchaseSelectAll').indeterminate=available.some(input=>input.checked)&&!$('bazarPurchaseSelectAll').checked;
  $('bazarPurchaseSelectAll').disabled=!available.length;
 }
+function bazarListPlannedItemAmount(item){
+ if(item?.plannedAmount!==undefined&&item?.plannedAmount!==null&&item?.plannedAmount!=='')return Math.max(0,Number(item.plannedAmount)||0);
+ const quantity=Math.max(0,Number(item?.plannedQty)||0),unit=String(item?.unit||'kg');
+ const previous=latestPurchaseRateForProduct(item?.product,unit);
+ const rate=Number(item?.plannedRate??item?.rate??(previous?.converted?previous.rate:0))||0;
+ return bazarPlanAmount(quantity,rate);
+}
+function bazarListPlannedItemRate(item){
+ const quantity=Math.max(0,Number(item?.plannedQty)||0);
+ const explicit=Number(item?.plannedRate);
+ if(Number.isFinite(explicit)&&item?.plannedRate!==undefined&&item?.plannedRate!==null&&item?.plannedRate!=='')return Math.max(0,explicit);
+ if(quantity>0&&item?.plannedAmount!==undefined&&item?.plannedAmount!==null&&item?.plannedAmount!=='')return bazarPlanRateFromAmount(item.plannedAmount,quantity);
+ const previous=latestPurchaseRateForProduct(item?.product,String(item?.unit||'kg'));
+ return Math.max(0,Number(item?.rate??(previous?.converted?previous.rate:0))||0);
+}
+function bazarListGrandTotal(list){
+ return Number((Array.isArray(list?.items)?list.items:[]).reduce((sum,item)=>{
+  if(!item||!String(item.product||'').trim())return sum;
+  return sum+bazarListPlannedItemAmount(item);
+ },0).toFixed(2));
+}
 function renderPurchaseBazarPicker(listId,show=true){
  const list=db.bazarLists.find(item=>String(item.id)===String(listId));
  const panel=$('bazarPurchasePicker'),host=$('bazarPurchasePickerItems');
@@ -2559,10 +2580,13 @@ function renderPurchaseBazarPicker(listId,show=true){
  $('bazarPurchasePickerTitle').textContent=list.name||'Bazar List';
  host.innerHTML=items.map(item=>{
   const planned=Math.max(0,Number(item.plannedQty||0)),purchased=Math.max(0,Number(item.purchasedQty||0)),remaining=Math.max(0,planned-purchased),unit=String(item.unit||'kg');
-  if(remaining<=0)return '<div class="bazar-purchase-option is-complete"><span><strong>'+esc(item.product)+'</strong><small>Purchased '+numberText(purchased)+' '+esc(unit)+'</small></span><em>Complete</em></div>';
+  const lineAmount=bazarListPlannedItemAmount(item),lineRate=bazarListPlannedItemRate(item);
+  const planText=numberText(planned)+' '+esc(unit)+' × '+money(lineRate);
+  if(remaining<=0)return '<div class="bazar-purchase-option is-complete"><span><strong>'+esc(item.product)+'</strong><small>'+planText+' · Purchased '+numberText(purchased)+' '+esc(unit)+'</small></span><strong class="bazar-purchase-option-amount">'+money(lineAmount)+'</strong><em>Complete</em></div>';
   const wasAdded=added.has(String(item.id));
-  return '<label class="bazar-purchase-option"><input type="checkbox" data-bazar-purchase-item value="'+esc(item.id)+'" '+(wasAdded?'checked disabled':'')+'><span><strong>'+esc(item.product)+'</strong><small>Remaining '+numberText(remaining)+' '+esc(unit)+'</small></span>'+(wasAdded?'<em>Added</em>':'')+'</label>';
+  return '<label class="bazar-purchase-option"><input type="checkbox" data-bazar-purchase-item value="'+esc(item.id)+'" '+(wasAdded?'checked disabled':'')+'><span><strong>'+esc(item.product)+'</strong><small>'+planText+' · Remaining '+numberText(remaining)+' '+esc(unit)+'</small></span><strong class="bazar-purchase-option-amount">'+money(lineAmount)+'</strong>'+(wasAdded?'<em>Added</em>':'')+'</label>';
  }).join('')||empty('No products in this Bazar List.');
+ const totalHost=$('bazarPurchaseGrandTotal');if(totalHost)totalHost.textContent=money(bazarListGrandTotal(list));
  panel.hidden=!show;
  updateBazarPurchasePickerSelection();
  return true;
@@ -6643,7 +6667,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261210-expense-name-typeahead-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261210-bazar-list-grand-total-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);

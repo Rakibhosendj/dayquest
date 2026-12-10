@@ -152,7 +152,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-name-typeahead-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-bazar-list-grand-total-v1'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -310,7 +310,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-name-typeahead-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-bazar-list-grand-total-v1'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -568,6 +568,26 @@ test("Bazar List is optional, adds checked products without clearing manual line
   assert.doesNotMatch(app, /bazarReopenPicker/);
   assert.doesNotMatch(html.match(/<section id="bazar" class="panel">[\s\S]*?<\/section>/)?.[0]||"", /Back to Budget/);
 });
+
+test("Bazar List picker shows each planned line amount and Grand Total across all items", () => {
+  const amountSource=app.match(/function bazarListPlannedItemAmount\(item\)\{[\s\S]*?\n\}/)?.[0];
+  const totalSource=app.match(/function bazarListGrandTotal\(list\)\{[\s\S]*?\n\}/)?.[0];
+  assert.ok(amountSource,"planned item amount helper exists");
+  assert.ok(totalSource,"Bazar List grand total helper exists");
+  const amount=runInNewContext("(" + amountSource + ")",{bazarPlanAmount:(q,r)=>Number((Math.max(0,Number(q)||0)*Math.max(0,Number(r)||0)).toFixed(2)),latestPurchaseRateForProduct:()=>null});
+  const total=runInNewContext("(" + totalSource + ")",{bazarListPlannedItemAmount:amount});
+  const items=[{product:"Rice",plannedQty:5,plannedRate:70,plannedAmount:350},{product:"Oil",plannedQty:2,plannedRate:180,plannedAmount:360},{product:"Tea",plannedQty:1,plannedRate:150,plannedAmount:150},{product:"Sugar",plannedQty:2,plannedRate:130,plannedAmount:260}];
+  assert.equal(total({items}),1120);
+  assert.equal(total({items:[...items,{product:"",plannedAmount:999}]}),1120);
+  assert.equal(total({items:items.map(item=>({...item,purchasedQty:item.plannedQty}))}),1120);
+  const picker=app.slice(app.indexOf("function renderPurchaseBazarPicker"),app.indexOf("function loadPurchaseLinesFromBazarList"));
+  assert.match(picker,/bazarPurchaseGrandTotal/);
+  assert.match(picker,/bazarListGrandTotal\(list\)/);
+  assert.match(picker,/bazarListPlannedItemAmount\(item\)/);
+  assert.ok(html.includes('id="bazarPurchaseGrandTotal"'));
+  assert.match(css,/\.bazar-purchase-grand-total/);
+});
+
 test("Bazar List overview and Purchase Form dropdown share Pending-first ordering", () => {
   const progressSource=app.match(/function bazarListProgress\(list\)\{[\s\S]*?\n\}/)?.[0];
   const sortSource=app.match(/function sortBazarListsByProgress\(lists\)\{[\s\S]*?\n\}/)?.[0];
@@ -962,7 +982,7 @@ test("Menu and Expense entry assets and service worker cache versions match", ()
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-name-typeahead-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-bazar-list-grand-total-v1'\)/);
 });
 
 
@@ -1031,9 +1051,9 @@ test("Money amount fields replace an existing zero on focus and restore zero whe
   assert.match(app, /if\(input\.value\.trim\(\)===''\)input\.value=input\.dataset\.zeroEntryDefault\|\|'0'/);
   assert.match(app, /document\.addEventListener\('focusin'/);
   assert.match(app, /document\.addEventListener\('focusout'/);
-  assert.match(app, /20261210-expense-name-typeahead-v1/);
-  assert.match(html, /app\.js\?v=20261210-expense-name-typeahead-v1/);
-  assert.match(worker, /dayquest-cache-v330-20261210-expense-name-typeahead-v1/);
+  assert.match(app, /20261210-bazar-list-grand-total-v1/);
+  assert.match(html, /app\.js\?v=20261210-bazar-list-grand-total-v1/);
+  assert.match(worker, /dayquest-cache-v330-20261210-bazar-list-grand-total-v1/);
 });
 
 
@@ -1111,9 +1131,9 @@ test("Recent Transactions includes a whole purchase bill once and keeps original
 test("Recent Transactions asset versions remain aligned with the service worker cache", () => {
   const cssAsset = html.match(/style\.css\?v=([^"']+)/)?.[1];
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
-  assert.equal(cssAsset, "20261210-expense-name-typeahead-v1");
-  assert.equal(appAsset, "20261210-expense-name-typeahead-v1");
+  assert.equal(cssAsset, "20261210-bazar-list-grand-total-v1");
+  assert.equal(appAsset, "20261210-bazar-list-grand-total-v1");
   assert.ok(worker.includes("./style.css?v=" + cssAsset));
   assert.ok(worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-name-typeahead-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-bazar-list-grand-total-v1'\)/);
 });
