@@ -5716,7 +5716,7 @@ function openInventoryLine(stockRef){
 }
 function expenseRecordedTime(item){if(!item.recordedAt)return 'Time not recorded';const date=new Date(item.recordedAt);return Number.isNaN(date.getTime())?'Time not recorded':new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).format(date)}
 function expenseRecordedOrder(item){const recorded=Date.parse(item.recordedAt||'');if(Number.isFinite(recorded))return recorded;const dated=Date.parse(String(item.date||'')+'T00:00:00');return Number.isFinite(dated)?dated:0}
-function expenseGroupKey(item){const owners=assignedMembers(item).map(name=>String(name).trim().toLocaleLowerCase()).sort();return JSON.stringify([String(item.name||item.note||item.category||'Expense').normalize('NFC').replace(/\\s+/g,' ').trim().toLocaleLowerCase(),item.paymentType||'Cash',item.category||'',item.dueDirection||'',String(item.duePerson||'').trim().toLocaleLowerCase(),item.duePaidFrom||'',owners])}
+function expenseGroupKey(item){return String(item.name||item.note||item.category||'Expense').normalize('NFC').replace(/\s+/g,' ').trim().toLocaleLowerCase()}
 function expenseEntryHTML(x,actions){let title=x.name||x.note||x.category,settled=expenseSettledAmount(x),remaining=expenseOutstanding(x),direction=x.dueDirection==='i_owe'?'I owe':x.dueDirection==='owed_to_me'?'Owed to me':'Old due',dueInfo=x.paymentType==='Due'?[direction,x.duePerson,`Settled ${money(settled)} · Remaining ${money(remaining)}`].filter(Boolean).join(' · '):'',owners=assignedMembers(x),costInfo=owners.length>1?`Shared by ${owners.join(', ')}`:owners.length?`For ${owners[0]}`:'Not assigned',details=[x.paymentType||'Cash',costInfo,dueInfo,x.quantity?`${x.quantity} ${x.unit||''} × ${money(x.rate||0)}`:x.category,fmt(x.date),expenseRecordedTime(x),x.note].filter(Boolean).join(' · ');let actionLabel=x.dueDirection==='i_owe'?'Pay due':'Collect';return `<div class="item expense-item"><div class="item-main"><div class="item-title">${esc(title)}</div><div class="item-sub">${esc(details)}</div></div><div class="expense-right"><div class="item-amount">${money(x.amount)}</div>${actions?`<div class="item-actions">${x.paymentType==='Due'&&remaining>0&&['i_owe','owed_to_me'].includes(x.dueDirection)?`<button class="collect-btn" onclick="openExpenseDueAction('${x.id}')">${actionLabel}</button>`:''}<button class="edit-btn" onclick="editExpense('${x.id}')" aria-label="Edit ${esc(title)}">Edit</button><button class="delete" onclick="delExpense('${x.id}')" aria-label="Delete ${esc(title)}">×</button></div>`:''}</div></div>`}
 function expenseHTML(items,actions){
  if(!items.length)return empty('No expenses yet. Add your first one above.');
@@ -6435,7 +6435,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261210-expense-grouped-history-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261210-expense-name-only-grouping-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
