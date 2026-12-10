@@ -1,9 +1,9 @@
-const CACHE = 'dayquest-cache-v317-creditor-party-dropdown-v2';
+const CACHE = 'dayquest-cache-v318-account-transaction-history-v1';
 const SUPABASE_SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js';
 const FILES = [
   './',
   './index.html',
-  './style.css?v=20261210-creditor-party-dropdown-v2',
+  './style.css?v=20261210-account-transaction-history-v1',
   './app.js?v=20261210-creditor-party-dropdown-v2',
   './manifest.json',
   './icons/icon-192.png?v=20261121-admin-password-gate',
