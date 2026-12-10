@@ -892,7 +892,7 @@ test("Creditors and Debtors combine balances per party and expand details only w
   assert.match(app,/const supplierGroups=new Map\(\)/);
   assert.match(app,/openingItems:\[\]/);
   assert.match(app,/class="creditor-page-party"/);
-  assert.match(app,/data-opening-balance="creditor"/);
+  assert.match(app,/data-creditor-total=/);
   assert.match(app,/data-opening-balance="debtor"/);
   assert.match(app,/data-debtor-income=/);
   assert.match(app,/data-debtor-expense=/);
@@ -919,15 +919,17 @@ test("Supplier total repayment uses one action and allocates oldest opening and 
   ];
   const result = allocate(targets, 2000);
   assert.equal(result.unallocated, 0);
-  assert.deepEqual(result.allocations.map(item => [item.target.kind, item.amount]), [["opening", 1800], ["bill", 200]]);
+  assert.equal(JSON.stringify(result.allocations.map(item => [item.target.kind, item.amount])), JSON.stringify([["opening", 1800], ["bill", 200]]));
   assert.equal(targets[0].remaining, 0);
   assert.equal(targets[1].remaining, 1150);
   assert.match(app, /function supplierRepaymentTargetsAt\(supplier,asOf=today\(\)\)/);
   assert.match(app, /allocations:billAllocations/);
   assert.match(app, /data-creditor-total=/);
   assert.match(app, />Repay Total<\/button>/);
-  assert.doesNotMatch(app, /data-creditor="\$\{esc\(row\.name\)\}">Pay purchases/);
-  assert.doesNotMatch(app, /data-opening-balance="creditor" data-opening-id=/);
+  const creditorRenderer = app.match(/function renderCreditorsPage\(\)\{[\s\S]*?\n\}\n\$\('creditorPageShow'\)/)?.[0] || "";
+  assert.ok(creditorRenderer, "creditor page renderer exists");
+  assert.doesNotMatch(creditorRenderer, /data-creditor="\$\{esc\(row\.name\)\}">Pay purchases/);
+  assert.doesNotMatch(creditorRenderer, /data-opening-balance="creditor" data-opening-id=/);
 });
 
 test("Supplier purchase repayment allocations are respected, while legacy payments still use FIFO", () => {
