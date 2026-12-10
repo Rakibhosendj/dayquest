@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { runInNewContext } from "node:vm";
+import { runInNewContext, Script } from "node:vm";
 import { isTrustedWebPushEndpoint } from "../supabase/functions/_shared/push-endpoint.mjs";
 
 const read = (path) => readFile(new URL(path, import.meta.url), "utf8");
@@ -15,7 +15,7 @@ const [app, html, css, worker, saveFunction, sendFunction] = await Promise.all([
 ]);
 
 test("main application JavaScript parses", () => {
-  assert.doesNotThrow(() => new Function(app));
+  assert.doesNotThrow(() => new Script(app, { filename: "app.js" }));
 });
 
 test("HTML has no duplicate IDs", () => {
@@ -916,7 +916,7 @@ test("Creditor and Debtor date-range transactions expand details and distinguish
   assert.equal(timestamp({}).short, "Time not recorded");
   assert.notEqual(timestamp({ recordedAt: "2026-12-10T08:30:00.000Z" }).short, "Time not recorded");
   assert.match(app, /function accountHistoryRowMarkup\(row\)/);
-  assert.match(app, /history\.map\(accountHistoryRowMarkup\)\.join\(\)/);
+  assert.match(app, /history\.map\(accountHistoryRowMarkup\)\.join\(''\)/);
   assert.match(app, /accountHistoryPurchaseDetails\(bill\)/);
   assert.match(app, /accountHistoryExpenseDetails\(item\)/);
   assert.match(app, /accountHistoryIncomeDetails\(item\)/);
