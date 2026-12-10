@@ -3756,3 +3756,28 @@ body{color:var(--dq-font-color,#263b5c)}
 #creditors .ledger-party-action,#debitors .ledger-party-action{min-height:32px;margin:0;padding:5px 9px;font-size:10px;font-weight:750}
 #creditors .ledger-party-detail>.ledger-party-action,#debitors .ledger-party-detail>.ledger-party-action{grid-column:1 / -1;justify-self:start}
 @media(max-width:380px){#creditors .creditor-page-party>summary,#debitors .creditor-page-party>summary{min-height:42px;padding:7px 8px;gap:6px}#creditors .creditor-page-party>summary .creditor-page-row-amount,#debitors .creditor-page-party>summary .creditor-page-row-amount{font-size:11px}#creditors .ledger-party-details,#debitors .ledger-party-details{padding:8px}}
+
+
+/* Date-filtered account transactions: compact rows that expand to show the complete record. */
+#creditorPageHistoryList,#debtorPageHistoryList{display:grid;gap:6px;min-width:0}
+.creditor-history-disclosure{border:1px solid var(--line,#e4e9f0);border-radius:10px;background:var(--card,#fff);overflow:hidden;min-width:0}
+.creditor-history-disclosure>summary{display:flex;align-items:center;gap:8px;min-height:48px;padding:8px 10px;list-style:none;cursor:pointer;color:var(--text,#172033)}
+.creditor-history-disclosure>summary::-webkit-details-marker{display:none}
+.creditor-history-disclosure>summary:after{content:'⌄';flex:0 0 auto;margin-left:1px;color:var(--muted,#7b8797);font-size:16px;line-height:1}
+.creditor-history-disclosure[open]>summary:after{content:'⌃'}
+.creditor-history-disclosure .creditor-history-main{flex:1 1 auto;min-width:0;display:grid;gap:3px}
+.creditor-history-disclosure .creditor-history-main>strong{font-size:11px;line-height:1.3;overflow-wrap:anywhere}
+.creditor-history-disclosure .creditor-history-main>small{font-size:10px;line-height:1.35;color:var(--muted,#7b8797);font-variant-numeric:tabular-nums}
+.creditor-history-disclosure .creditor-history-amount{display:grid;gap:2px;justify-items:end;flex:0 0 auto;text-align:right}
+.creditor-history-disclosure .creditor-history-amount>span{font-size:9px;color:var(--muted,#7b8797);font-weight:700}
+.creditor-history-disclosure .creditor-history-amount>strong{font-size:11px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.creditor-history-expanded{display:grid;gap:6px;padding:9px 10px 10px;border-top:1px solid var(--line,#e7ebf1);background:var(--surface,#f8fafc);min-width:0}
+.creditor-history-detail{display:grid;grid-template-columns:minmax(82px,34%) minmax(0,1fr);align-items:start;gap:8px;font-size:10px;line-height:1.4;min-width:0}
+.creditor-history-detail>span{color:var(--muted,#758195)}
+.creditor-history-detail>strong{text-align:right;font-weight:700;overflow-wrap:anywhere;min-width:0}
+.creditor-history-expanded .payment-history-actions{padding-top:4px;border-top:1px solid var(--line,#e4e9f0)}
+@media(max-width:480px){
+ .creditor-history-disclosure>summary{gap:6px;min-height:44px;padding:7px 8px}
+ .creditor-history-disclosure .creditor-history-main>strong,.creditor-history-disclosure .creditor-history-amount>strong{font-size:10px}
+ .creditor-history-detail{grid-template-columns:minmax(76px,31%) minmax(0,1fr);font-size:9px}
+}
