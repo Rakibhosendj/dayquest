@@ -719,7 +719,7 @@ test("General Budgets can link regular expenses, purchase bills and Bazar checko
   assert.match(html, /id="expenseGeneralBudget"/);
   assert.match(html, /id="purchaseGeneralBudget"/);
   assert.match(html, /id="bazarGeneralBudget"/);
-  assert.match(app, /generalBudgetId:\$\('expenseGeneralBudget'\)\?\.value/);
+  assert.match(app, /generalBudgetId:layout\.generalBudget\?\(\$\('expenseGeneralBudget'\)\?\.value\|\|''\):\(existingExpense\?\.generalBudgetId\|\|''\)/);
   assert.match(app, /generalBudgetId:\$\('purchaseGeneralBudget'\)\?\.value/);
   assert.match(app, /generalBudgetId:list\.generalBudgetId\|\|''/);
   assert.match(app, /function generalBudgetActual\(plan\)/);
