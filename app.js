@@ -731,6 +731,11 @@ $('paymentHistoryEditForm').onsubmit=event=>{
  const balanceError=paymentHistoryBalanceChangeError(info.record.method==='Bank'?'Bank':'Cash',Number(info.record.amount||0),info.effectSign,method,amount);
  if(balanceError){alert(balanceError);return}
  info.record.amount=amount;info.record.date=date;info.record.method=method;info.record.note=note;
+ if(info.kind==='supplierPayment'&&Array.isArray(info.record.allocations)){
+  const allocation=supplierBillAllocationsForPayment(info.record.supplier,date,settlement,info.record);
+  if(allocation.unallocated>0.000001){alert('This amount cannot be allocated to purchase bills available on '+fmt(date)+'.');return}
+  info.record.allocations=allocation.allocations;
+ }
  if(info.discountEnabled)info.record.discount=discount;
  const supplierName=info.kind==='supplierPayment'?String(info.record.supplier||''):'';
  closePaymentHistoryEditor();save();
@@ -3129,7 +3134,7 @@ function supplierBillBalances(supplier,excludePayment=null){
 }
 function renderSupplierAccounts(){
  const names=[...new Set([...db.suppliers,...db.purchaseBills.map(b=>b.supplier),...db.supplierPayments.map(p=>p.supplier)].filter(Boolean))].sort((a,b)=>a.localeCompare(b));
- $('supplierList').innerHTML=names.length?names.map(name=>{const bills=db.purchaseBills.filter(b=>b.supplier===name),billed=bills.reduce((t,b)=>t+billTotal(b),0),due=supplierOutstanding(name),paid=db.supplierPayments.filter(p=>p.supplier===name).reduce((t,p)=>t+Number(p.amount||0),0),discounts=db.supplierPayments.filter(p=>p.supplier===name).reduce((t,p)=>t+Number(p.discount||0),0);return `<button type="button" class="supplier-row" data-supplier="${esc(name)}"><span><strong>${esc(name)}</strong><small>${bills.length} bills · Billed ${money(billed)} · Paid ${money(paid)} · Discount ${money(discounts)}</small></span><span><strong>${money(due)}</strong><small>Outstanding credit</small></span></button>`}).join(''):empty('No supplier accounts yet. Save a purchase bill to create one.');
+ $('supplierList').innerHTML=names.length?names.map(name=>{const bills=db.purchaseBills.filter(b=>b.supplier===name),billed=bills.reduce((t,b)=>t+billTotal(b),0),due=supplierCombinedOutstandingAt(name,today()),paid=db.supplierPayments.filter(p=>p.supplier===name).reduce((t,p)=>t+Number(p.amount||0),0),discounts=db.supplierPayments.filter(p=>p.supplier===name).reduce((t,p)=>t+Number(p.discount||0),0);return `<button type="button" class="supplier-row" data-supplier="${esc(name)}"><span><strong>${esc(name)}</strong><small>${bills.length} bills · Billed ${money(billed)} · Paid ${money(paid)} · Discount ${money(discounts)}</small></span><span><strong>${money(due)}</strong><small>Outstanding credit</small></span></button>`}).join(''):empty('No supplier accounts yet. Save a purchase bill to create one.');
  $('supplierList').querySelectorAll('[data-supplier]').forEach(btn=>btn.onclick=()=>openSupplierAccount(btn.dataset.supplier));
  $('purchaseBillCount').textContent=`${db.purchaseBills.length} bills`;
  $('purchaseBillList').innerHTML=db.purchaseBills.length?db.purchaseBills.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(b=>{
@@ -3323,7 +3328,7 @@ document.addEventListener('click',event=>{
 function openSupplierAccount(name){
  setTab('supplierAccounts');
  activeSupplierName=name;$('supplierAccountPanel').hidden=false;$('supplierAccountTitle').textContent=name;$('supplierAccountSubtitle').textContent='Supplier / creditor ledger';
- const bills=db.purchaseBills.filter(b=>b.supplier===name).slice().sort((a,b)=>b.date.localeCompare(a.date)),billed=bills.reduce((t,b)=>t+billTotal(b),0),due=supplierOutstanding(name),allocations=supplierBillBalances(name);
+ const bills=db.purchaseBills.filter(b=>b.supplier===name).slice().sort((a,b)=>b.date.localeCompare(a.date)),billed=bills.reduce((t,b)=>t+billTotal(b),0),due=supplierCombinedOutstandingAt(name,today()),allocations=supplierBillBalances(name);
  $('supplierBilledTotal').textContent=money(billed);$('supplierDueTotal').textContent=money(due);$('paySupplierBtn').hidden=due<=0.000001;
  $('supplierAccountBills').innerHTML=bills.length?allocations.slice().reverse().map(({bill,credit,paid,remaining})=>`<article class="supplier-bill"><div class="supplier-bill-head"><div><strong>${fmt(bill.date)}${bill.billNo?` · Bill #${esc(bill.billNo)}`:''}</strong><small>${esc(bill.supplier)} · ${esc(bill.category||'Uncategorised')}</small></div><strong>${money(billTotal(bill))}</strong></div><div class="supplier-product-table"><div class="supplier-product-head"><span>Product</span><span>Qty</span><span>Rate</span><span>Amount</span></div>${(bill.lines||[]).map(l=>`<div class="supplier-product-row"><span><strong>${esc(l.product)}</strong><small>${esc(l.productType||'Other')}${l.spec?` · ${esc(l.spec)}`:''}</small></span><span>${numberText(l.quantity)} ${esc(l.unit)}</span><span>${money(l.rate)}</span><strong>${money(purchaseLineCost(bill,l))}</strong></div>`).join('')}</div><div class="supplier-bill-foot"><span>Cash ${money(bill.cashPaid)} · Bank ${money(bill.bankPaid)} · Transit ${money(bill.transitCost)} · Discount ${money(bill.discount)} · Credit ${money(credit)}</span><strong>Credit remaining ${money(remaining)}</strong></div>${bill.note?`<p class="item-sub">${esc(bill.note)}</p>`:''}</article>`).join(''):empty('No bills for this supplier.');
  const payments=db.supplierPayments.map((p,index)=>({...p,_historyIndex:index})).filter(p=>p.supplier===name).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
@@ -3332,8 +3337,8 @@ function openSupplierAccount(name){
 }
 $('closeSupplierAccount').onclick=()=>{$('supplierAccountPanel').hidden=true;activeSupplierName=null;$('supplierPaymentForm').hidden=true};
 $('paySupplierBtn').onclick=()=>{
- if(!activeSupplierName)return;const due=supplierOutstanding(activeSupplierName);if(due<=0)return;
- payingSupplierName=activeSupplierName;$('supplierPaymentTitle').textContent=`Payment to ${activeSupplierName}`;$('supplierPaymentRemaining').textContent=`Remaining: ${money(due)}`;$('supplierPaymentAmount').value=due.toFixed(2);$('supplierPaymentAmount').max=due.toFixed(2);$('supplierPaymentDiscount').value='0';$('supplierPaymentDate').value=today();$('supplierPaymentMethod').value='Cash';$('supplierPaymentNote').value='';updateSupplierPaymentPreview();$('supplierPaymentForm').hidden=false;$('supplierPaymentForm').scrollIntoView({behavior:'smooth',block:'center'});
+ if(!activeSupplierName)return;
+ openSupplierRepayAction(activeSupplierName);
 };
 $('cancelSupplierPayment').onclick=()=>{payingSupplierName=null;$('supplierPaymentForm').reset();$('supplierPaymentForm').hidden=true};
 function updateSupplierPaymentPreview(){
@@ -6232,9 +6237,8 @@ function renderCreditorsPage(){
  const supplierRows=supplierRowsData.map(group=>{
   const openingDetails=group.openingOriginal>0.000001?`<div class="ledger-party-detail"><span>Starting balance</span><strong>${money(group.openingOriginal)}</strong></div><div class="ledger-party-detail"><span>Paid against starting balance</span><strong class="ledger-paid-amount">− ${money(group.openingPaid)}</strong></div><div class="ledger-party-detail ledger-party-subtotal"><span>Starting balance remaining</span><strong>${money(group.openingRemaining)}</strong></div>`:'';
   const billDetails=group.billTotal>0.000001?`<div class="ledger-party-detail"><span>Unpaid due purchases</span><strong>${money(group.billTotal)}</strong></div>`:'';
-  const billActions=group.bills.map(row=>`<button type="button" class="secondary ledger-party-action" data-creditor="${esc(row.name)}" data-creditor-asof="${esc(asOf)}">Pay purchases</button>`).join('');
-  const openingActions=group.openingItems.filter(item=>remainingOpening(item)>0.000001).map(item=>`<button type="button" class="secondary ledger-party-action" data-opening-balance="creditor" data-opening-id="${esc(item.id)}">Repay starting balance</button>`).join('');
-  return `<details class="creditor-page-party"><summary><span class="creditor-page-row-main"><strong>${esc(group.name)}</strong><small>Supplier</small></span><strong class="creditor-page-row-amount">${money(group.total)}</strong></summary><div class="ledger-party-details">${openingDetails}${billDetails}<div class="ledger-party-actions">${billActions}${openingActions}</div></div></details>`;
+  const repayAction=`<button type="button" class="primary ledger-party-action" data-creditor-total="${esc(group.name)}">Repay Total</button>`;
+  return `<details class="creditor-page-party"><summary><span class="creditor-page-row-main"><strong>${esc(group.name)}</strong><small>Supplier</small></span><strong class="creditor-page-row-amount">${money(group.total)}</strong></summary><div class="ledger-party-details">${openingDetails}${billDetails}<div class="ledger-party-actions">${repayAction}</div></div></details>`;
  }).join('');
  const expenseGroups=new Map();
  expenseRowsData.forEach(({item,balance})=>{const name=String(item.duePerson||'Unknown creditor').trim()||'Unknown creditor',key=accountPartyKey(name);if(!expenseGroups.has(key))expenseGroups.set(key,{name,items:[],total:0});const group=expenseGroups.get(key);group.items.push({item,balance});group.total+=balance});
@@ -6251,8 +6255,7 @@ function renderCreditorsPage(){
  (Array.isArray(db.expenses)?db.expenses:[]).filter(item=>item.paymentType==='Due'&&item.dueDirection==='i_owe'&&String(item.date||'')<=asOf).forEach(item=>{const name=item.duePerson||'Unknown creditor';addHistory(item.date,name,'Expense due','Due',item.amount,item.name||item.category||'',null,item,accountHistoryExpenseDetails(item));expenseSettlements(item).forEach((settlement,index)=>{const when=settlement.date||item.date||asOf;if(String(when)>asOf)return;addHistory(when,name,'Repayment',settlement.method||'Cash',settlement.amount,settlement.note||item.name||'',{kind:'expenseSettlement',parentId:item.id,index},settlement,accountHistoryFields([['Creditor',name],['Expense',item.name||item.category||'Expense'],['Payment Method',settlement.method||'Cash'],['Note',settlement.note||'']]))})});
  history.sort((a,b)=>b.date.localeCompare(a.date)||a.name.localeCompare(b.name)||a.activity.localeCompare(b.activity));
  historyList.innerHTML=history.map(accountHistoryRowMarkup).join('')||empty('No creditor transactions from '+fmt(from)+' to '+fmt(to)+'.');
- recent.querySelectorAll('[data-creditor]').forEach(button=>button.onclick=()=>{const name=button.dataset.creditor;if(supplierOutstanding(name)<=0.000001){alert('This supplier had an outstanding balance on '+fmt(button.dataset.creditorAsof||asOf)+', but has no balance remaining today.');return}openSupplierRepayAction(name)});
- recent.querySelectorAll('[data-opening-balance="creditor"]').forEach(button=>button.onclick=()=>openStartingBalanceAction('creditor',button.dataset.openingId));
+ recent.querySelectorAll('[data-creditor-total]').forEach(button=>button.onclick=()=>openSupplierRepayAction(button.dataset.creditorTotal));
  recent.querySelectorAll('[data-due-expense]').forEach(button=>button.onclick=()=>{const item=db.expenses.find(row=>row.id===button.dataset.dueExpense);if(!item||expenseOutstanding(item)<=0.000001){alert('This expense due has already been settled.');return}openExpenseDueAction(button.dataset.dueExpense)});
 }
 $('creditorPageShow')?.addEventListener('click',()=>{
