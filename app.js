@@ -1,4 +1,24 @@
 const $=id=>document.getElementById(id), today=()=>new Date().toISOString().slice(0,10);
+function isMoneyAmountInput(input){
+ if(!(input instanceof HTMLInputElement)||input.type!=='number'||input.readOnly||input.disabled)return false;
+ const identity=[input.id,input.name,input.className,input.getAttribute('aria-label')||'',input.dataset.field||''].join(' ');
+ return /(amount|cost|discount|rate|price|paid|payment|settlement|balance)/i.test(identity);
+}
+document.addEventListener('focusin',event=>{
+ const input=event.target;
+ if(!isMoneyAmountInput(input)||input.value.trim()===''||!Number.isFinite(Number(input.value))||Number(input.value)!==0)return;
+ input.dataset.zeroEntryDefault=input.value;
+ input.dataset.zeroEntryCleared='true';
+ input.value='';
+});
+document.addEventListener('focusout',event=>{
+ const input=event.target;
+ if(!(input instanceof HTMLInputElement)||input.dataset.zeroEntryCleared!=='true')return;
+ if(input.value.trim()==='')input.value=input.dataset.zeroEntryDefault||'0';
+ delete input.dataset.zeroEntryDefault;
+ delete input.dataset.zeroEntryCleared;
+});
+
 const appPageHistory=[];
 let accountSettlementReturn=null;
 let adminCloudUnlocked=false;
@@ -6401,7 +6421,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261210-creditor-total-repay-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261210-zero-replace-amount-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
