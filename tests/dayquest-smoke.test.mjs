@@ -152,7 +152,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-group-actions-inline-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-name-typeahead-v1'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -310,7 +310,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-group-actions-inline-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-name-typeahead-v1'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -812,6 +812,22 @@ test("Expenses use the default name, rate, quantity, amount and payment layout w
   assert.ok(app.includes("amount<settled"));
 });
 
+
+test("Expense Name is typeable with suggestions from its separate saved expense-name list", () => {
+  const form = html.match(/<form id="expenseForm"[\\s\\S]*?<\\/form>/)?.[0] || "";
+  assert.match(form, /<input id="expenseName" type="text" list="expenseNameSuggestions"/);
+  assert.match(form, /<datalist id="expenseNameSuggestions"><\\/datalist>/);
+  assert.doesNotMatch(form, /id="addExpenseName"/);
+  assert.match(app, /function normalizeExpenseName\\(value\\)/);
+  assert.match(app, /function resolveExpenseName\\(value\\)/);
+  assert.match(app, /function registerExpenseName\\(value\\)/);
+  assert.match(app, /const name=resolveExpenseName\\(\\$\\('expenseName'\\)\\.value\\)/);
+  assert.match(app, /registerExpenseName\\(name\\)/);
+  const suggestions = app.match(/function renderExpenseNameSuggestions\\(\\)\\{[\\s\\S]*?\\n\\}/)?.[0] || "";
+  assert.match(suggestions, /db\\.expenseNames/);
+  assert.doesNotMatch(suggestions, /productDictionary|productNames/);
+});
+
 test("Expense Form Layout defaults are retained and each optional field can be selected in Settings", () => {
   for (const id of ["expenseFormLayoutSettingsList","expenseFormLayoutReset"]) assert.ok(html.includes('id="'+id+'"'));
   assert.ok(html.includes("<h3>Expense Form Layout</h3>"));
@@ -943,7 +959,7 @@ test("Menu and Expense entry assets and service worker cache versions match", ()
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-group-actions-inline-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-name-typeahead-v1'\)/);
 });
 
 
@@ -1012,9 +1028,9 @@ test("Money amount fields replace an existing zero on focus and restore zero whe
   assert.match(app, /if\(input\.value\.trim\(\)===''\)input\.value=input\.dataset\.zeroEntryDefault\|\|'0'/);
   assert.match(app, /document\.addEventListener\('focusin'/);
   assert.match(app, /document\.addEventListener\('focusout'/);
-  assert.match(app, /20261210-expense-group-actions-inline-v1/);
-  assert.match(html, /app\.js\?v=20261210-expense-group-actions-inline-v1/);
-  assert.match(worker, /dayquest-cache-v329-20261210-expense-group-actions-inline-v1/);
+  assert.match(app, /20261210-expense-name-typeahead-v1/);
+  assert.match(html, /app\.js\?v=20261210-expense-name-typeahead-v1/);
+  assert.match(worker, /dayquest-cache-v330-20261210-expense-name-typeahead-v1/);
 });
 
 
@@ -1092,9 +1108,9 @@ test("Recent Transactions includes a whole purchase bill once and keeps original
 test("Recent Transactions asset versions remain aligned with the service worker cache", () => {
   const cssAsset = html.match(/style\.css\?v=([^"']+)/)?.[1];
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
-  assert.equal(cssAsset, "20261210-expense-group-actions-inline-v1");
-  assert.equal(appAsset, "20261210-expense-group-actions-inline-v1");
+  assert.equal(cssAsset, "20261210-expense-name-typeahead-v1");
+  assert.equal(appAsset, "20261210-expense-name-typeahead-v1");
   assert.ok(worker.includes("./style.css?v=" + cssAsset));
   assert.ok(worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-group-actions-inline-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-name-typeahead-v1'\)/);
 });

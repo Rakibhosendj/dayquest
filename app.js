@@ -1456,9 +1456,13 @@ function fillGuestMemberOptions(selectedNames=[]){
  list.innerHTML=names.map(name=>`<label class="member-check"><input type="checkbox" value="${esc(name)}" ${selected.has(name.toLocaleLowerCase())?'checked':''}><span>${esc(name)}${db.guestPeople.some(n=>n.toLocaleLowerCase()===name.toLocaleLowerCase())?' · Guest':''}</span></label>`).join('')||'<span class="muted">Add a guest name first.</span>';
 }
 function selectedGuestMembers(){return [...($('guestMemberOptions')?.querySelectorAll('input[type=checkbox]:checked')||[])].map(input=>input.value)}
+function normalizeExpenseName(value){return String(value??'').normalize('NFC').replace(/\\s+/g,' ').trim()}
+function resolveExpenseName(value){const typed=normalizeExpenseName(value);if(!typed)return '';return db.expenseNames.find(name=>normalizeExpenseName(name).toLocaleLowerCase()===typed.toLocaleLowerCase())||typed}
+function renderExpenseNameSuggestions(){const list=$('expenseNameSuggestions');if(!list)return;const seen=new Set();list.innerHTML=db.expenseNames.map(value=>normalizeExpenseName(value)).filter(value=>{const key=value.toLocaleLowerCase();if(!value||seen.has(key))return false;seen.add(key);return true}).map(value=>`<option value="${esc(value)}"></option>`).join('')}
+function registerExpenseName(value){const name=resolveExpenseName(value);if(name&&!db.expenseNames.some(existing=>normalizeExpenseName(existing).toLocaleLowerCase()===name.toLocaleLowerCase()))db.expenseNames.push(name);renderExpenseNameSuggestions();return name}
 function fillChoices(){
  const currentCostMembers=selectedExpenseMembers();
- $('expenseName').innerHTML=db.expenseNames.map(n=>`<option>${esc(n)}</option>`).join('');
+ renderExpenseNameSuggestions();
  $('unitName').innerHTML=db.units.map(n=>`<option>${esc(n)}</option>`).join('');
  const source=$('incomeSource'),sourceValue=source.value;
  source.innerHTML=db.incomeHeads.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
@@ -1514,7 +1518,7 @@ document.querySelectorAll('[data-income-payment]').forEach(input=>input.addEvent
 $('incomePaymentType').onchange=()=>updateIncomePaymentType($('incomePaymentType').value);
 $('incomeAmount').oninput=()=>{$('incomeTotalPreview').textContent=money(Number($('incomeAmount').value)||0)};
 $('incomeDate').value=today();$('collectDate').value=today();$('expenseDueActionDate').value=today();
-$('addExpenseName').onclick=async()=>{let n=await window.dayQuestPrompt('Add an expense name:');if(n&&n.trim()){n=n.trim();if(!db.expenseNames.includes(n))db.expenseNames.push(n);fillChoices();$('expenseName').value=n;localSaveOnly()}};
+
 async function addUnitName(select,afterAdd){
  let n=await window.dayQuestPrompt('Add a unit name (e.g. bottle, sack, jar, metre):');if(!n||!n.trim())return;
  n=n.trim();const existing=db.units.find(value=>value.toLocaleLowerCase()===n.toLocaleLowerCase());if(existing)n=existing;else db.units.push(n);
@@ -3515,7 +3519,7 @@ function editExpense(id){
  const x=db.expenses.find(item=>item.id===id);if(!x)return;
  setTab('expenseEntries');
  editingExpenseId=id;
- if(x.name&&!db.expenseNames.includes(x.name))db.expenseNames.push(x.name);
+ if(x.name)registerExpenseName(x.name);
  if(x.unit&&!db.units.includes(x.unit))db.units.push(x.unit);
  fillChoices();
  renderExpenseMemberOptions(assignedMembers(x));
@@ -3543,7 +3547,8 @@ $('expenseForm').onsubmit=e=>{
  let amount=Number($('expenseAmount').value);
  let rate=layout.rate?Number($('rate').value):(quantity>0?amount/quantity:0);
  let unit=layout.unit?$('unitName').value:(existingExpense?.unit||'times');
- const name=$('expenseName').value,paymentType=$('paymentType').value;
+ const name=resolveExpenseName($('expenseName').value),paymentType=$('paymentType').value;
+ if(!name){alert('Enter an expense name.');$('expenseName').focus();return}
  if(layout.rate)amount=Number((quantity*rate).toFixed(2));
  if(!(quantity>0)||!(rate>=0)||!(amount>0)||!Number.isFinite(quantity)||!Number.isFinite(rate)||!Number.isFinite(amount)){
   alert('Enter a valid amount.');$('expenseAmount').focus();return;
@@ -3564,9 +3569,10 @@ $('expenseForm').onsubmit=e=>{
    if(settled>0&&(paymentType!=='Due'||amount<settled||$('dueDirection').value!==existing.dueDirection)){
     alert('This due already has payments or collections. Keep the Due type and direction, and set the amount to at least the amount already settled.');return;
    }
+   registerExpenseName(name);
    Object.assign(existing,values);
   }
- }else db.expenses.unshift({id:crypto.randomUUID(),...values,recordedAt:new Date().toISOString()});
+ }else{registerExpenseName(name);db.expenses.unshift({id:crypto.randomUUID(),...values,recordedAt:new Date().toISOString()});}
  resetExpenseForm();save();
 };
 function quickSelectedMembers(){return [...($('quickActionMembers')?.querySelectorAll('input[type=checkbox]:checked')||[])].map(input=>input.value)}
@@ -6637,7 +6643,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261210-expense-group-actions-inline-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261210-expense-name-typeahead-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
