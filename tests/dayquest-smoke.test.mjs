@@ -985,7 +985,7 @@ test("Repeated expenses group by matching expense identity with newest transacti
   assert.match(app, /function expenseGroupKey\(item\)/);
   assert.match(app, /expense-group-summary/);
   assert.match(app, /rows\.sort\(\(a,b\)=>expenseRecordedOrder\(b\)-expenseRecordedOrder\(a\)/);
-  assert.match(app, /Last: \\${fmt\(latest\.date\)\}/);
+  assert.ok(app.includes('Last: ${fmt(latest.date)}'));
   assert.match(app, /expenseRecordedTime\(item\)/);
   assert.match(css, /\.expense-group-details/);
 });
