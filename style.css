@@ -3781,3 +3781,17 @@ body{color:var(--dq-font-color,#263b5c)}
  .creditor-history-disclosure .creditor-history-main>strong,.creditor-history-disclosure .creditor-history-amount>strong{font-size:10px}
  .creditor-history-detail{grid-template-columns:minmax(76px,31%) minmax(0,1fr);font-size:9px}
 }
+
+/* Repeated expenses are grouped with the newest transaction first. */
+.expense-group{border:1px solid var(--line,#e5e7eb);border-radius:12px;background:var(--card,#fff);overflow:hidden;margin-bottom:9px}
+.expense-group-summary{display:flex;align-items:center;gap:9px;min-height:58px;padding:10px 12px;cursor:pointer;list-style:none}
+.expense-group-summary::-webkit-details-marker{display:none}
+.expense-group-main{display:grid;gap:3px;flex:1;min-width:0}
+.expense-group-main strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.expense-group-main small{font-size:11px;color:var(--muted,#667085);line-height:1.35}
+.expense-group-total{white-space:nowrap;font-size:14px}
+.expense-group-arrow{font-size:17px;transition:transform .15s ease;color:var(--muted,#667085)}
+.expense-group[open] .expense-group-arrow{transform:rotate(180deg)}
+.expense-group-details{border-top:1px solid var(--line,#e5e7eb);padding:7px 9px 1px}
+.expense-group-details .expense-item{border:0;border-radius:0;border-bottom:1px solid var(--line,#e5e7eb);padding:9px 2px}
+.expense-group-details .expense-item:last-child{border-bottom:0}
