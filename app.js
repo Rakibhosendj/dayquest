@@ -3134,7 +3134,7 @@ function supplierBillBalances(supplier,excludePayment=null){
 }
 function renderSupplierAccounts(){
  const names=[...new Set([...db.suppliers,...db.purchaseBills.map(b=>b.supplier),...db.supplierPayments.map(p=>p.supplier)].filter(Boolean))].sort((a,b)=>a.localeCompare(b));
- $('supplierList').innerHTML=names.length?names.map(name=>{const bills=db.purchaseBills.filter(b=>b.supplier===name),billed=bills.reduce((t,b)=>t+billTotal(b),0),due=supplierCombinedOutstandingAt(name,today()),paid=db.supplierPayments.filter(p=>p.supplier===name).reduce((t,p)=>t+Number(p.amount||0),0),discounts=db.supplierPayments.filter(p=>p.supplier===name).reduce((t,p)=>t+Number(p.discount||0),0);return `<button type="button" class="supplier-row" data-supplier="${esc(name)}"><span><strong>${esc(name)}</strong><small>${bills.length} bills · Billed ${money(billed)} · Paid ${money(paid)} · Discount ${money(discounts)}</small></span><span><strong>${money(due)}</strong><small>Outstanding credit</small></span></button>`}).join(''):empty('No supplier accounts yet. Save a purchase bill to create one.');
+ $('supplierList').innerHTML=names.length?names.map(name=>{const bills=db.purchaseBills.filter(b=>b.supplier===name),billed=bills.reduce((t,b)=>t+billTotal(b),0),due=supplierCombinedOutstandingAt(name,today()),paid=db.supplierPayments.filter(p=>p.supplier===name).reduce((t,p)=>t+Number(p.amount||0),0)+supplierOpeningPaidAt(name,today()),discounts=db.supplierPayments.filter(p=>p.supplier===name).reduce((t,p)=>t+Number(p.discount||0),0);return `<button type="button" class="supplier-row" data-supplier="${esc(name)}"><span><strong>${esc(name)}</strong><small>${bills.length} bills · Billed ${money(billed)} · Paid ${money(paid)} · Discount ${money(discounts)}</small></span><span><strong>${money(due)}</strong><small>Outstanding credit</small></span></button>`}).join(''):empty('No supplier accounts yet. Save a purchase bill to create one.');
  $('supplierList').querySelectorAll('[data-supplier]').forEach(btn=>btn.onclick=()=>openSupplierAccount(btn.dataset.supplier));
  $('purchaseBillCount').textContent=`${db.purchaseBills.length} bills`;
  $('purchaseBillList').innerHTML=db.purchaseBills.length?db.purchaseBills.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(b=>{
@@ -3331,8 +3331,11 @@ function openSupplierAccount(name){
  const bills=db.purchaseBills.filter(b=>b.supplier===name).slice().sort((a,b)=>b.date.localeCompare(a.date)),billed=bills.reduce((t,b)=>t+billTotal(b),0),due=supplierCombinedOutstandingAt(name,today()),allocations=supplierBillBalances(name);
  $('supplierBilledTotal').textContent=money(billed);$('supplierDueTotal').textContent=money(due);$('paySupplierBtn').hidden=due<=0.000001;
  $('supplierAccountBills').innerHTML=bills.length?allocations.slice().reverse().map(({bill,credit,paid,remaining})=>`<article class="supplier-bill"><div class="supplier-bill-head"><div><strong>${fmt(bill.date)}${bill.billNo?` · Bill #${esc(bill.billNo)}`:''}</strong><small>${esc(bill.supplier)} · ${esc(bill.category||'Uncategorised')}</small></div><strong>${money(billTotal(bill))}</strong></div><div class="supplier-product-table"><div class="supplier-product-head"><span>Product</span><span>Qty</span><span>Rate</span><span>Amount</span></div>${(bill.lines||[]).map(l=>`<div class="supplier-product-row"><span><strong>${esc(l.product)}</strong><small>${esc(l.productType||'Other')}${l.spec?` · ${esc(l.spec)}`:''}</small></span><span>${numberText(l.quantity)} ${esc(l.unit)}</span><span>${money(l.rate)}</span><strong>${money(purchaseLineCost(bill,l))}</strong></div>`).join('')}</div><div class="supplier-bill-foot"><span>Cash ${money(bill.cashPaid)} · Bank ${money(bill.bankPaid)} · Transit ${money(bill.transitCost)} · Discount ${money(bill.discount)} · Credit ${money(credit)}</span><strong>Credit remaining ${money(remaining)}</strong></div>${bill.note?`<p class="item-sub">${esc(bill.note)}</p>`:''}</article>`).join(''):empty('No bills for this supplier.');
- const payments=db.supplierPayments.map((p,index)=>({...p,_historyIndex:index})).filter(p=>p.supplier===name).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
- $('supplierAccountPayments').innerHTML=payments.length?payments.map(p=>`<div class="breakrow"><span>${fmt(p.date)} · ${esc(p.method||'Cash')} paid ${money(p.amount)} · Discount ${money(p.discount||0)}${p.note?` · ${esc(p.note)}`:''}</span><strong>${money(Number(p.amount||0)+Number(p.discount||0))} settled</strong>${paymentHistoryActionMarkup('supplierPayment','',p._historyIndex)}</div>`).join(''):empty('No supplier payments recorded yet.');
+ const payments=[
+  ...db.supplierPayments.map((p,index)=>({...p,_historyIndex:index,_historyKind:'supplierPayment',_historyParent:''})).filter(p=>p.supplier===name),
+  ...(db.profile?.openingCreditors||[]).filter(item=>accountPartyKey(item.party||item.name)===accountPartyKey(name)).flatMap(item=>(item.settlements||[]).map((p,index)=>({...p,_historyIndex:index,_historyKind:'openingCreditor',_historyParent:item.id})))
+ ].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(b.recordedAt||'').localeCompare(String(a.recordedAt||'')));
+ $('supplierAccountPayments').innerHTML=payments.length?payments.map(p=>`<div class="breakrow"><span>${fmt(p.date)} · ${esc(p.method||'Cash')} paid ${money(p.amount)} · Discount ${money(p.discount||0)}${p.note?` · ${esc(p.note)}`:''}</span><strong>${money(Number(p.amount||0)+Number(p.discount||0))} settled</strong>${paymentHistoryActionMarkup(p._historyKind,p._historyParent,p._historyIndex)}</div>`).join(''):empty('No supplier payments recorded yet.');
  $('supplierAccountPanel').scrollIntoView({behavior:'smooth',block:'start'});
 }
 $('closeSupplierAccount').onclick=()=>{$('supplierAccountPanel').hidden=true;activeSupplierName=null;$('supplierPaymentForm').hidden=true};
@@ -3986,6 +3989,12 @@ function expenseDuePaymentSplits(){
 }
 $('expenseDueCashAmount').addEventListener('input',updateExpenseDuePaymentTotal);
 $('expenseDueBankAmount').addEventListener('input',updateExpenseDuePaymentTotal);
+$('expenseDueActionDate').addEventListener('change',()=>{
+ if(settlingOpeningBalance?.kind!=='supplier')return;
+ const available=supplierCombinedOutstandingAt(settlingOpeningBalance.supplier,$('expenseDueActionDate').value||today());
+ $('expenseDueActionAmount').max=available.toFixed(2);
+ updateExpenseDuePaymentTotal();
+});
 function closeExpenseDueAction(){
  settlingExpenseId=null;settlingOpeningBalance=null;
  $('expenseDueActionForm').reset();$('expenseDueActionDate').value=today();
@@ -6131,6 +6140,10 @@ function openingBalanceRemainingAt(item,asOfDate=today()){
 
 
 function accountPartyKey(value){return String(value||'').normalize('NFC').replace(/\s+/g,' ').trim().toLocaleLowerCase()}
+function supplierOpeningPaidAt(supplier,asOf=today()){
+ const key=accountPartyKey(supplier),date=String(asOf||today());
+ return (db.profile?.openingCreditors||[]).filter(item=>accountPartyKey(item.party||item.name)===key).reduce((sum,item)=>sum+(item.settlements||[]).filter(settlement=>!settlement.date||String(settlement.date)<=date).reduce((total,settlement)=>total+Math.max(0,Number(settlement.amount)||0),0),0);
+}
 
 function supplierRepaymentTargetsAt(supplier,asOf=today()){
  const key=accountPartyKey(supplier);if(!key)return [];
