@@ -1032,7 +1032,7 @@ test("Expenses group by normalized name only while preserving newest-first expan
   assert.match(app, /function expenseEntryHTML\(x,actions\)/);
   assert.match(app, /rows\.sort\(\(a,b\)=>expenseRecordedOrder\(b\)-expenseRecordedOrder\(a\)/);
   assert.ok(app.includes('Last: ${fmt(latest.date)}'));
-  assert.match(app, /rows\.map\(item=>expenseEntryHTML\(item,actions\)\)\.join\(''\)/);
+  assert.match(app, /rows\.map\(item=>expenseGroupedEntryHTML\(item,actions\)\)\.join\(''\)/);
   assert.match(app, /let filtered=db\.expenses\.filter/);
   assert.match(app, /expenseRecordedTime\(item\)/);
   assert.match(css, /\.expense-group-details/);
