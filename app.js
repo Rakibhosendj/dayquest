@@ -4941,7 +4941,8 @@ function readStartingRows(kind){
    party:row.querySelector('[data-starting-party]')?.value.trim()||'',
    member:row.querySelector('[data-starting-member]')?.value||'',
    type:row.querySelector('[data-starting-type]')?.value==='taken'?'taken':'given',
-   date:row.querySelector('[data-starting-date]')?.value||today(),\n   recordedAt:previous.recordedAt||row.dataset.recordedAt||''
+   date:row.querySelector('[data-starting-date]')?.value||today(),
+   recordedAt:previous.recordedAt||row.dataset.recordedAt||''
   };
   if(kind==='Creditor'||kind==='Debtor')item.settlements=Array.isArray(previous.settlements)?previous.settlements:[];
   return item;
