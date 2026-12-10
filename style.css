@@ -3734,3 +3734,25 @@ body{color:var(--dq-font-color,#263b5c)}
  #creditors .creditor-page-row-main>strong,#debitors .creditor-page-row-main>strong{font-size:10px}
  #creditors .creditor-page-row-amount,#debitors .creditor-page-row-amount{font-size:10px}
 }
+
+
+/* One-line creditor/debtor balances with expandable per-party breakdowns. */
+#creditors .creditor-page-party,#debitors .creditor-page-party{margin:0 0 5px;border:1px solid var(--line,#e4e9f0);border-radius:10px;background:var(--card,#fff);overflow:hidden;min-width:0}
+#creditors .creditor-page-party>summary,#debitors .creditor-page-party>summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 10px;list-style:none;cursor:pointer;color:var(--text,#172033)}
+#creditors .creditor-page-party>summary::-webkit-details-marker,#debitors .creditor-page-party>summary::-webkit-details-marker{display:none}
+#creditors .creditor-page-party>summary:after,#debitors .creditor-page-party>summary:after{content:'⌄';font-size:17px;line-height:1;color:var(--muted,#7b8797);margin-left:2px}
+#creditors .creditor-page-party[open]>summary:after,#debitors .creditor-page-party[open]>summary:after{content:'⌃'}
+#creditors .creditor-page-party>summary .creditor-page-row-main,#debitors .creditor-page-party>summary .creditor-page-row-main{flex:1;min-width:0}
+#creditors .creditor-page-party>summary .creditor-page-row-main>strong,#debitors .creditor-page-party>summary .creditor-page-row-main>strong{font-size:11px}
+#creditors .creditor-page-party>summary .creditor-page-row-main>small,#debitors .creditor-page-party>summary .creditor-page-row-main>small{font-size:9px}
+#creditors .creditor-page-party>summary .creditor-page-row-amount,#debitors .creditor-page-party>summary .creditor-page-row-amount{flex:0 0 auto;font-size:12px;font-weight:900;white-space:nowrap;font-variant-numeric:tabular-nums}
+#creditors .ledger-party-details,#debitors .ledger-party-details{display:grid;gap:7px;padding:9px 10px 10px;border-top:1px solid var(--line,#e7ebf1);background:var(--card,#fff)}
+#creditors .ledger-party-detail,#debitors .ledger-party-detail{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px;min-width:0}
+#creditors .ledger-party-detail>span,#debitors .ledger-party-detail>span{font-size:10px;line-height:1.3;color:var(--muted,#687386);overflow-wrap:anywhere}
+#creditors .ledger-party-detail>strong,#debitors .ledger-party-detail>strong{font-size:11px;font-weight:800;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#creditors .ledger-party-detail .ledger-paid-amount,#debitors .ledger-party-detail .ledger-paid-amount{color:#16834b}
+#creditors .ledger-party-subtotal,#debitors .ledger-party-subtotal{padding-top:5px;border-top:1px dashed var(--line,#dce2ea)}
+#creditors .ledger-party-actions,#debitors .ledger-party-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}
+#creditors .ledger-party-action,#debitors .ledger-party-action{min-height:32px;margin:0;padding:5px 9px;font-size:10px;font-weight:750}
+#creditors .ledger-party-detail>.ledger-party-action,#debitors .ledger-party-detail>.ledger-party-action{grid-column:1 / -1;justify-self:start}
+@media(max-width:380px){#creditors .creditor-page-party>summary,#debitors .creditor-page-party>summary{min-height:42px;padding:7px 8px;gap:6px}#creditors .creditor-page-party>summary .creditor-page-row-amount,#debitors .creditor-page-party>summary .creditor-page-row-amount{font-size:11px}#creditors .ledger-party-details,#debitors .ledger-party-details{padding:8px}}
