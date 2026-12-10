@@ -4,7 +4,7 @@ const FILES = [
   './',
   './index.html',
   './style.css?v=20261210-account-transaction-history-v1',
-  './app.js?v=20261210-creditor-party-dropdown-v2',
+  './app.js?v=20261210-account-transaction-history-v1',
   './manifest.json',
   './icons/icon-192.png?v=20261121-admin-password-gate',
   './icons/icon-512.svg',
