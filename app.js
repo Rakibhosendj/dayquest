@@ -6093,6 +6093,15 @@ function openingBalanceRemainingAt(item,asOfDate=today()){
 
 function accountPartyKey(value){return String(value||'').normalize('NFC').replace(/\s+/g,' ').trim().toLocaleLowerCase()}
 
+function accountPartyBalance(recentAmount,openingItems,asOfDate=today()){
+ const recent=Math.max(0,Number(recentAmount)||0);
+ const items=Array.isArray(openingItems)?openingItems:[];
+ const openingOriginal=items.reduce((sum,item)=>sum+Math.max(0,Number(item.amount)||0),0);
+ const openingRemaining=items.reduce((sum,item)=>sum+openingBalanceRemainingAt(item,asOfDate),0);
+ const openingPaid=Math.max(0,openingOriginal-openingRemaining);
+ return {recent,openingOriginal,openingPaid,openingRemaining,total:recent+openingRemaining};
+}
+
 function renderCreditorsPage(){
  const fromInput=$('creditorPageFromDate'),toInput=$('creditorPageToDate');
  const recent=$('creditorPageRecentList'),historyList=$('creditorPageHistoryList');
@@ -6116,10 +6125,8 @@ function renderCreditorsPage(){
  const supplierRowsData=[...supplierGroups.values()].map(group=>{
   const bills=[...group.names].map(name=>({name,balance:supplierBillBalancesAt(name,asOf).reduce((sum,row)=>sum+Math.max(0,Number(row.remaining)||0),0)})).filter(row=>row.balance>0.000001);
   const billTotal=bills.reduce((sum,row)=>sum+row.balance,0);
-  const openingOriginal=group.openingItems.reduce((sum,item)=>sum+Math.max(0,Number(item.amount)||0),0);
-  const openingRemaining=group.openingItems.reduce((sum,item)=>sum+remainingOpening(item),0);
-  const openingPaid=Math.max(0,openingOriginal-openingRemaining);
-  return {...group,bills,billTotal,openingOriginal,openingRemaining,openingPaid,total:billTotal+openingRemaining};
+  const breakdown=accountPartyBalance(billTotal,group.openingItems,asOf);
+  return {...group,bills,billTotal,...breakdown};
  }).filter(group=>group.total>0.000001).sort((a,b)=>a.name.localeCompare(b.name));
  const supplierBillTotal=supplierRowsData.reduce((sum,group)=>sum+group.billTotal,0);
  const openingTotal=openingCreditors.filter(item=>!item.date||String(item.date)<=asOf).reduce((sum,item)=>sum+remainingOpening(item),0);
@@ -6187,10 +6194,9 @@ function renderDebtorsPage(){
  incomeDue.forEach(row=>ensureParty(row.item.duePerson||'Unknown customer').incomeItems.push(row));
  owedExpenses.forEach(row=>ensureParty(row.item.duePerson||'Unknown debtor').expenseItems.push(row));
  const partyRows=[...groups.values()].map(group=>{
-  const openingOriginal=group.openingItems.reduce((sum,item)=>sum+Math.max(0,Number(item.amount)||0),0);
-  const openingRemaining=group.openingItems.reduce((sum,item)=>sum+remainingOpening(item),0),openingPaid=Math.max(0,openingOriginal-openingRemaining);
   const incomeAmount=group.incomeItems.reduce((sum,row)=>sum+row.balance,0),expenseAmount=group.expenseItems.reduce((sum,row)=>sum+row.balance,0);
-  return {...group,openingOriginal,openingRemaining,openingPaid,total:openingRemaining+incomeAmount+expenseAmount};
+  const breakdown=accountPartyBalance(incomeAmount+expenseAmount,group.openingItems,asOf);
+  return {...group,incomeAmount,expenseAmount,...breakdown};
  }).filter(group=>group.total>0.000001).sort((a,b)=>a.name.localeCompare(b.name));
  recent.innerHTML=partyRows.map(group=>{
   const openingDetails=group.openingOriginal>0.000001?`<div class="ledger-party-detail"><span>Starting balance</span><strong>${money(group.openingOriginal)}</strong></div><div class="ledger-party-detail"><span>Collected against starting balance</span><strong class="ledger-paid-amount">− ${money(group.openingPaid)}</strong></div><div class="ledger-party-detail ledger-party-subtotal"><span>Starting balance remaining</span><strong>${money(group.openingRemaining)}</strong></div>${group.openingItems.filter(item=>remainingOpening(item)>0.000001).map(item=>`<button type="button" class="secondary ledger-party-action" data-opening-balance="debtor" data-opening-id="${esc(item.id)}">Collect starting balance</button>`).join('')}`:'';
@@ -6284,7 +6290,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261210-creditor-party-dropdown-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261210-creditor-party-dropdown-v2').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
