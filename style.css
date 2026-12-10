@@ -3795,3 +3795,25 @@ body{color:var(--dq-font-color,#263b5c)}
 .expense-group-details{border-top:1px solid var(--line,#e5e7eb);padding:7px 9px 1px}
 .expense-group-details .expense-item{border:0;border-radius:0;border-bottom:1px solid var(--line,#e5e7eb);padding:9px 2px}
 .expense-group-details .expense-item:last-child{border-bottom:0}
+
+/* Unified chronological transaction timeline for Overview and All Transactions */
+.recent-transactions-list{display:grid;gap:8px}
+.recent-transaction-card{border:1px solid #e5eaf1;border-radius:12px;background:#fff;overflow:hidden}
+.recent-transaction-summary{display:flex;align-items:center;gap:9px;min-height:58px;padding:10px 12px;cursor:pointer;list-style:none}
+.recent-transaction-summary::-webkit-details-marker{display:none}
+.recent-transaction-main{display:grid;gap:4px;flex:1;min-width:0}
+.recent-transaction-main strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent-transaction-main small{font-size:10px;color:#8993a2;line-height:1.4}
+.recent-transaction-amount{font-size:12px;white-space:nowrap;text-align:right}
+.recent-transaction-amount.is-outgoing{color:#b42318}
+.recent-transaction-amount.is-positive{color:#16804a}
+.recent-transaction-amount.is-neutral,.recent-transaction-amount.is-transfer{color:#34445d}
+.recent-transaction-arrow{font-size:17px;color:#8993a2;transition:transform .15s ease}
+.recent-transaction-card[open] .recent-transaction-arrow{transform:rotate(180deg)}
+.recent-transaction-details{display:grid;gap:0;padding:5px 12px 7px;border-top:1px solid #e8edf3;background:#f8fafc}
+.recent-transaction-detail{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #e9edf2;font-size:10px}
+.recent-transaction-detail:last-child{border-bottom:0}
+.recent-transaction-detail span{color:#7b8798;flex:0 0 38%}
+.recent-transaction-detail strong{color:#34445d;text-align:right;overflow-wrap:anywhere;font-weight:700}
+.recent-transactions-page>.section-head{margin-bottom:10px}
+@media(min-width:760px){.recent-transactions-page .recent-transactions-list{max-width:860px}}

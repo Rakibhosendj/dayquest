@@ -999,3 +999,47 @@ test("Expenses group by normalized name only while preserving newest-first expan
   assert.match(app, /expenseRecordedTime\(item\)/);
   assert.match(css, /\.expense-group-details/);
 });
+
+
+test("Overview Recent Transactions and All Transactions page share one full chronological event timeline", () => {
+  assert.match(html, /Recent Transactions[\s\S]*?data-go="recentTransactionsPage"[\s\S]*?id="recentExpenses"/);
+  assert.match(html, /id="recentTransactionsPage" class="panel/);
+  assert.match(html, /id="recentTransactionsAllList"/);
+  assert.match(app, /function buildRecentTransactionRows\(\)[\s\S]*?db\.expenses[\s\S]*?db\.purchaseBills[\s\S]*?db\.incomes[\s\S]*?db\.supplierPayments[\s\S]*?db\.loans[\s\S]*?db\.moneyTransfers/);
+  for (const label of ["Expense repayment", "Expense collection", "Sales memo", "Sales collection", "Income collection", "Supplier repayment", "Starting creditor repayment", "Starting debtor collection", "Loan collection", "Loan repayment", "Cash / Bank transfer"]) {
+    assert.ok(app.includes("'" + label + "'") || app.includes('"' + label + '"'), "missing timeline event type: " + label);
+  }
+  assert.match(app, /function renderRecentTransactions\(\)[\s\S]*?recentTransactionsAllList/);
+  assert.match(app, /recentTransactionsPage:'Recent Transactions'/);
+  assert.match(css, /\.recent-transaction-card/);
+});
+
+test("Recent Transactions sorts by recorded time and safely labels legacy entries without timestamps", () => {
+  const helper = app.match(/function recentTransactionSortTime\(event\)\{[\s\S]*?\n\}/)?.[0];
+  assert.ok(helper, "transaction timestamp sorter exists");
+  const sortTime = runInNewContext("(" + helper + ")", {});
+  assert.ok(sortTime({date:"2026-12-10",recordedAt:"2026-12-10T08:30:00.000Z"}) > sortTime({date:"2026-12-10"}));
+  assert.ok(sortTime({date:"2026-12-11"}) > sortTime({date:"2026-12-10",recordedAt:"2026-12-10T23:59:59.000Z"}));
+  assert.match(app, /function recentTransactionTimeLabel\(event\)[\s\S]*?Time not recorded/);
+  assert.match(app, /loan\.settlements\.push\(\{id:crypto\.randomUUID\(\),amount,date,method:paymentMethod,installmentId,recordedAt:new Date\(\)\.toISOString\(\)\}\)/);
+  assert.match(app, /salesMemoInitialPayment:true,recordedAt/);
+});
+
+test("Recent Transactions includes a whole purchase bill once and keeps original expense rows ungrouped", () => {
+  const recent = app.slice(app.indexOf("function buildRecentTransactionRows"), app.indexOf("function recentTransactionRowHTML"));
+  assert.match(recent, /db\.purchaseBills\)\?db\.purchaseBills:\[\]\)\.forEach\(bill/);
+  assert.match(recent, /'purchase:'\+bill\.id/);
+  assert.match(recent, /db\.expenses\)\?db\.expenses:\[\]\)\.forEach\(item/);
+  assert.match(recent, /'expense:'\+item\.id/);
+  assert.match(app, /function renderRecentTransactions\(\)[\s\S]*?rows\.slice\(0,8\)/);
+});
+
+test("Recent Transactions asset versions remain aligned with the service worker cache", () => {
+  const cssAsset = html.match(/style\.css\?v=([^"']+)/)?.[1];
+  const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
+  assert.equal(cssAsset, "20261210-unified-recent-transactions-v1");
+  assert.equal(appAsset, "20261210-unified-recent-transactions-v1");
+  assert.ok(worker.includes("./style.css?v=" + cssAsset));
+  assert.ok(worker.includes("./app.js?v=" + appAsset));
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-unified-recent-transactions-v1'\)/);
+});

@@ -784,7 +784,7 @@ function updatePageBalanceTitle(tab){
  const isBudgetPage=budgetPages.has(String(tab||''))||budgetPages.has(activePage);
  const budgetTitles={budget:'Budget',otherBudget:'Product Budget',budgetCreatePage:'Product Budget',budgetViewPage:'Product Budget',budgetSharePage:'Product Budget',otherBudgetHub:'Other Budget',generalBudgetPage:'General Budget',bazar:'Bazar List',bazarCreatePage:'Bazar List',bazarShoppingPage:'Shopping',bazarCheckoutPage:'Checkout'};
  const resolvedTab=isBudgetPage?(budgetTitles[activePage]?'__budget_child__':'budget'):(activePage||tab);
- const titles={home:'Overview',purchaseBills:'Purchase',inventory:'Inventory',budget:'Budget',budgetCreatePage:'Budget',budgetViewPage:'Budget',budgetSharePage:'Budget',production:'Production',supplierAccounts:'Supplier Accounts',supplierEntry:'Supplier Entry',creditors:'Creditors',debitors:'Debtors',accountDueSettlement:'Due Settlement',loans:'Loans',income:'Income',meals:'Meals',quests:'Daily Quest',questSetup:'Daily Quest',profile:'Profile',memberProfilePage:selectedMemberProfileName||'Member Profile',settings:'Settings',costChartPage:'Cost Chart',quickExpenses:'Quick Expenses',expenseEntries:'Expenses'};
+ const titles={home:'Overview',purchaseBills:'Purchase',inventory:'Inventory',budget:'Budget',budgetCreatePage:'Budget',budgetViewPage:'Budget',budgetSharePage:'Budget',production:'Production',supplierAccounts:'Supplier Accounts',supplierEntry:'Supplier Entry',creditors:'Creditors',debitors:'Debtors',accountDueSettlement:'Due Settlement',loans:'Loans',income:'Income',meals:'Meals',quests:'Daily Quest',questSetup:'Daily Quest',profile:'Profile',memberProfilePage:selectedMemberProfileName||'Member Profile',settings:'Settings',costChartPage:'Cost Chart',quickExpenses:'Quick Expenses',expenseEntries:'Expenses',recentTransactionsPage:'Recent Transactions'};
  let title=budgetTitles[activePage]||budgetTitles[String(tab||'')]||titles[resolvedTab]||String(resolvedTab||'DayQuest').replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase());
  if(resolvedTab==='reports'){
   const selected=activeReportSectionKey||document.querySelector('[data-report-go].active')?.dataset.reportGo||document.querySelector('[data-report-pane]:not([hidden])')?.dataset.reportPane||'members';
@@ -3274,7 +3274,7 @@ $('loanSettlementForm').onsubmit=event=>{
  if(!date||!Number.isFinite(amount)||amount<=0||amount>limit+0.000001||amount>loanOutstanding(loan)+0.000001){alert('Enter a valid amount up to '+money(limit)+' for this installment.');return}
  const paymentMethod=method==='Bank'?'Bank':'Cash';
  if(loan.type==='taken'){const balanceError=paymentBalanceError(paymentMethod,amount);if(balanceError){alert(balanceError);return}}
- loan.settlements.push({id:crypto.randomUUID(),amount,date,method:paymentMethod,installmentId});
+ loan.settlements.push({id:crypto.randomUUID(),amount,date,method:paymentMethod,installmentId,recordedAt:new Date().toISOString()});
  $('loanSettlementDialog').close();settlingLoanId=null;save();
 };
 $('loanType').addEventListener('change',()=>{$('loanDueDateLabel').textContent='First installment date'});
@@ -3301,7 +3301,7 @@ $('loanForm').onsubmit=event=>{
   if(loanSettledAmount(loan)>0.000001&&((loan.installments?.[0]?.dueDate||'')!==firstDueDate||(loan.installments?.length||1)!==installmentCount||(loan.installmentFrequency||'monthly')!==installmentFrequency)){alert('This loan already has a payment or collection. Its installment dates and count cannot be changed.');return}
   if(loanSettledAmount(loan)>0.000001)installments.forEach((item,index)=>{if(loan.installments?.[index]?.id)item.id=loan.installments[index].id});
   Object.assign(loan,{type,party,amount,method,date,dueDate:installments.at(-1)?.dueDate||'',installmentCount,installmentFrequency,installments:installments.length?installments:(loan.installments||[]),note});
- }else db.loans.unshift({id:crypto.randomUUID(),type,party,amount,method,date,dueDate:installments.at(-1)?.dueDate||'',installmentCount,installmentFrequency,installments,note,settlements:[]});
+ }else db.loans.unshift({id:crypto.randomUUID(),type,party,amount,method,date,dueDate:installments.at(-1)?.dueDate||'',installmentCount,installmentFrequency,installments,note,settlements:[],recordedAt:new Date().toISOString()});
  resetLoanForm();save();
 };
 function revealPurchaseBillActions(card,focusFirst=false){
@@ -4211,12 +4211,12 @@ $('salesMemoForm').onsubmit=e=>{
  if(!memoNo){alert('Select a valid sales date to generate the memo number.');return}
  if(db.incomes.some(x=>x.id!==editingSalesMemoId&&String(x.salesMemo?.memoNo||'').toLocaleLowerCase()===memoNo.toLocaleLowerCase())){alert('This sales memo number already exists. Please save again to generate a new number.');return}
  const id=old?old.id:crypto.randomUUID();
- const initialPayments=[{method:'Cash',amount:cashPaid},{method:'Bank',amount:bankPaid}].filter(payment=>payment.amount>0).map(payment=>({id:crypto.randomUUID(),amount:payment.amount,date,method:payment.method,note:'Sales memo initial payment',salesMemoInitialPayment:true}));
- const collections=[...previousCollections,...initialPayments];
+ const initialPayments=[{method:'Cash',amount:cashPaid},{method:'Bank',amount:bankPaid}].filter(payment=>payment.amount>0).map(payment=>({id:crypto.randomUUID(),amount:payment.amount,date,method:payment.method,note:'Sales memo initial payment',salesMemoInitialPayment:true,recordedAt}));
+ const recordedAt=new Date().toISOString();const collections=[...previousCollections,...initialPayments];
  const values={source:'Sales',incomeBy,amount,paymentType:'Due',duePerson:dueAmount>0?customerName:null,dueDate:dueAmount>0?$('salesMemoDueDate').value||null:null,date,note:$('salesMemoNote').value.trim(),salesMemo:{memoNo,customerName,customerPhone:$('salesMemoPhone').value.trim(),customerAddress:composeMemberAddress({country:$('salesMemoCountry').value,division:$('salesMemoDivision').value,district:$('salesMemoDistrict').value,subDistrict:$('salesMemoSubDistrict').value,village:$('salesMemoVillage').value,road:$('salesMemoRoad').value}),customerAddressDetails:{country:$('salesMemoCountry').value.trim(),division:$('salesMemoDivision').value.trim(),district:$('salesMemoDistrict').value.trim(),subDistrict:$('salesMemoSubDistrict').value.trim(),village:$('salesMemoVillage').value.trim(),road:$('salesMemoRoad').value.trim()},initialPayments:{cash:cashPaid,bank:bankPaid},items}};
  db.consumptions=db.consumptions.filter(c=>c.salesMemoId!==id);
  allocated.consumptions.forEach(c=>db.consumptions.push({id:crypto.randomUUID(),...c,salesMemoId:id,salesMemoNo:memoNo,date}));
- if(old){Object.assign(old,values);old.collections=collections}else db.incomes.unshift({id,...values,recordedAt:new Date().toISOString(),collections});
+ if(old){Object.assign(old,values);old.collections=collections;if(!old.recordedAt)old.recordedAt=recordedAt}else db.incomes.unshift({id,...values,recordedAt,collections});
  if(!db.incomeHeads.includes('Sales'))db.incomeHeads.push('Sales');if(!db.incomePeople.includes(incomeBy))db.incomePeople.push(incomeBy);
  resetSalesMemoForm();$('salesMemoWrap').hidden=true;save();
 };
@@ -5669,7 +5669,7 @@ function render(){
  $('todayTotal').textContent=money(sum(exToday)+billsToday.reduce((t,b)=>t+billTotal(b),0));$('questProgress').textContent=`${done}/${qToday.length}`;$('questBar').style.width=(qToday.length?done/qToday.length*100:0)+'%';$('todayQuestLabel').textContent=`${done} quests done`;
  let ws=startWeek(d),ms=d.slice(0,7);$('weekTotal').textContent=money(sum(db.expenses.filter(x=>x.date>=ws&&x.date<=d))+db.purchaseBills.filter(b=>b.date>=ws&&b.date<=d).reduce((t,b)=>t+billTotal(b),0));$('monthTotal').textContent=money(sum(db.expenses.filter(x=>x.date.startsWith(ms)))+db.purchaseBills.filter(b=>b.date.startsWith(ms)).reduce((t,b)=>t+billTotal(b),0));
  $('todayIncome').textContent=money(db.incomes.reduce((t,x)=>t+incomeReceivedOn(x,d),0));$('monthIncome').textContent=money(incomeReceivedBetween(ms+'-01',d));showBalances();renderBalanceTransfers();
- renderRecentExpenses();
+ renderRecentTransactions();
   renderOverviewAccountTotals();renderOverviewIncomeTotals();
   $('todayQuests').innerHTML=questHTML(qToday.slice(0,4),false);
  $('expenseCount').textContent=`${db.expenses.length} expenses · ${db.purchaseBills.length} bills`;renderLoans();
@@ -5684,22 +5684,169 @@ async function bazarDeleteList(id){
  if(!await window.dayQuestConfirm('Delete this Bazar List?'))return;
  db.bazarLists=db.bazarLists.filter(item=>item.id!==id);if(activeBazarListId===id)activeBazarListId=null;save();renderBazarList();
 }
-function renderRecentExpenses(){
- const rows=[];
- db.expenses.forEach(expense=>rows.push({kind:'expense',date:String(expense.date||''),expense}));
- db.purchaseBills.forEach(bill=>(bill.lines||[]).forEach(line=>rows.push({kind:'purchase',date:String(bill.date||''),bill,line})));
- rows.sort((a,b)=>b.date.localeCompare(a.date)||String(b.bill?.id||b.expense?.id||'').localeCompare(String(a.bill?.id||a.expense?.id||'')));
- const recent=rows.slice(0,6),list=$('recentExpenses');
- list.innerHTML=recent.length?recent.map(item=>{
-  if(item.kind==='purchase'){
-   const {bill,line}=item,amount=purchaseLineCost(bill,line);
-   return `<button type="button" class="recent-purchase-row" data-recent-purchase="${esc(bill.id)}" data-recent-line="${esc(line.id)}" aria-label="Open ${esc(line.product||'Product')} bill and inventory"><span class="recent-purchase-main"><strong>${esc(line.product||'Product')}</strong><small>${fmt(item.date)} · ${numberText(line.quantity)} ${esc(line.unit||'pcs')} · Purchase</small></span><strong class="recent-purchase-cost">${money(amount)}</strong></button>`;
-  }
-  const x=item.expense,title=x.name||x.note||x.category||'Expense';
-  return `<div class="item expense-item"><div class="item-main"><div class="item-title">${esc(title)}</div><div class="item-sub">${fmt(item.date)} · Expense${x.note&&x.note!==title?` · ${esc(x.note)}`:''}</div></div><div class="item-amount">${money(x.amount)}</div></div>`;
- }).join(''):empty('No expenses or purchase products yet.');
- list.querySelectorAll('[data-recent-purchase]').forEach(button=>button.onclick=()=>openRecentPurchase(button.dataset.recentPurchase,button.dataset.recentLine));
+function recentTransactionSortTime(event){
+ const raw=String(event?.recordedAt||event?.createdAt||'').trim();
+ const recorded=Date.parse(raw);
+ if(Number.isFinite(recorded))return recorded;
+ const date=String(event?.date||'').trim();
+ const fallback=Date.parse(date+'T00:00:00');
+ return Number.isFinite(fallback)?fallback:0;
 }
+function recentTransactionTimeLabel(event){
+ const raw=String(event?.recordedAt||event?.createdAt||'').trim();
+ if(!raw)return 'Time not recorded';
+ const date=new Date(raw);
+ return Number.isNaN(date.getTime())?'Time not recorded':date.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+}
+function recentTransactionFullTimestamp(event){
+ const raw=String(event?.recordedAt||event?.createdAt||'').trim();
+ if(!raw)return 'Time not recorded';
+ const date=new Date(raw);
+ return Number.isNaN(date.getTime())?'Time not recorded':date.toLocaleString(undefined,{day:'2-digit',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
+}
+function buildRecentTransactionRows(){
+ const rows=[];
+ const add=(type,title,record,amountLabel,amountTone,entries=[],id='')=>{
+  if(!record)return;
+  const date=String(record.date||'');
+  const details=[['Transaction Date',date?fmt(date):'Date not recorded'],['Recorded At',recentTransactionFullTimestamp(record)],...entries]
+   .filter(([,value])=>value!==undefined&&value!==null&&String(value).trim()!=='')
+   .map(([label,value])=>[String(label),String(value)]);
+  rows.push({id:String(id||type+'-'+rows.length),type:String(type),title:String(title||type),date,recordedAt:String(record.recordedAt||record.createdAt||''),amountLabel:String(amountLabel||''),amountTone:String(amountTone||'neutral'),details,sortTime:recentTransactionSortTime(record),sequence:rows.length});
+ };
+ const amountText=(prefix,value)=>prefix+money(Math.max(0,Number(value)||0));
+ (Array.isArray(db.expenses)?db.expenses:[]).forEach(item=>{
+  const amount=Number(item.amount||0);if(amount<=0)return;
+  const payable=item.paymentType==='Due'&&item.dueDirection==='i_owe';
+  const method=item.paymentType==='Due'?(payable?'Due':(item.duePaidFrom||'Cash')):(item.paymentType||'Cash');
+  const owners=assignedMembers(item);
+  const details=[
+   ['Payment',method],['Category',item.category||''],['Assigned to',owners.length?owners.join(', '):'Not assigned'],
+   ['Quantity',item.quantity?numberText(item.quantity)+' '+(item.unit||''):''],['Rate',item.quantity?money(item.rate||0):''],
+   ['Due direction',item.dueDirection==='i_owe'?'I owe':item.dueDirection==='owed_to_me'?'Owed to me':''],
+   ['Due person',item.duePerson||''],['Settled',item.paymentType==='Due'?money(expenseSettledAmount(item)):''],
+   ['Remaining',item.paymentType==='Due'?money(expenseOutstanding(item)):''],['Note',item.note||'']
+  ];
+  add('Expense',item.name||item.note||item.category||'Expense',item,payable?amountText('Due ',amount):amountText('− ',amount),payable?'neutral':'outgoing',details,'expense:'+item.id);
+  expenseSettlements(item).forEach((settlement,index)=>{
+   const value=Number(settlement.amount||0);if(value<=0)return;
+   const repayment=item.dueDirection==='i_owe',date=settlement.date||item.date||'',methodName=settlement.method||'Cash';
+   add(repayment?'Expense repayment':'Expense collection',(item.name||item.category||'Expense')+(item.duePerson?' · '+item.duePerson:''),{...settlement,date},amountText(repayment?'− ':'+ ',value),repayment?'outgoing':'positive',[
+    ['Person',item.duePerson||''],['Expense',item.name||item.category||'Expense'],['Payment method',methodName],['Note',settlement.note||'']
+   ],'expense-settlement:'+item.id+':'+index);
+  });
+ });
+ (Array.isArray(db.purchaseBills)?db.purchaseBills:[]).forEach(bill=>{
+  const lines=Array.isArray(bill.lines)?bill.lines:[];
+  const cash=Math.max(0,Number(bill.cashPaid||0)),bank=Math.max(0,Number(bill.bankPaid||0)),transit=Math.max(0,Number(bill.transitCost||0));
+  const paid=cash+bank+transit,credit=Math.max(0,Number(billCredit(bill)||0)),total=Math.max(0,Number(billTotal(bill)||0));
+  if(total<=0&&paid<=0&&credit<=0)return;
+  const products=lines.map(line=>[line.product||'Item',numberText(line.quantity||0)+' '+(line.unit||'pcs'),money(line.rate||0),money(purchaseLineCost(bill,line))].join(' · ')).join(' | ');
+  const title=bill.supplier||((lines[0]?.product||'Purchase')+(lines.length>1?' + '+(lines.length-1)+' more':''));
+  add('Purchase',title,bill,paid>0?amountText('− ',paid):amountText('Due ',credit||total),paid>0?'outgoing':'neutral',[
+   ['Supplier',bill.supplier||'Cash purchase'],['Bill number',bill.billNo||''],['Products',products],['Product lines',String(lines.length)],
+   ['Bill total',money(total)],['Cash paid',money(cash)],['Bank paid',money(bank)],['Transit cost',money(transit)],
+   ['Credit due',money(credit)],['Discount',money(bill.discount||0)],['Note',bill.note||'']
+  ],'purchase:'+bill.id);
+ });
+ (Array.isArray(db.incomes)?db.incomes:[]).forEach(item=>{
+  const amount=Math.max(0,Number(item.amount||0));
+  if(item.salesMemo){
+   const memo=item.salesMemo,collections=incomeCollections(item);
+   const initialCash=Number(memo.initialPayments?.cash??collections.filter(row=>row.salesMemoInitialPayment&&row.method==='Cash').reduce((total,row)=>total+Number(row.amount||0),0));
+   const initialBank=Number(memo.initialPayments?.bank??collections.filter(row=>row.salesMemoInitialPayment&&row.method==='Bank').reduce((total,row)=>total+Number(row.amount||0),0));
+   const products=(memo.items||[]).map(line=>[line.product||'Item',numberText(line.quantity||0)+' '+(line.unit||'pcs'),money(line.rate||0),money(line.amount||0)].join(' · ')).join(' | ');
+   add('Sales memo',memo.memoNo||memo.customerName||'Sales memo',item,amountText('Sale ',amount),'neutral',[
+    ['Customer',memo.customerName||''],['Memo number',memo.memoNo||''],['Prepared by',item.incomeBy||''],['Products',products],
+    ['Sales total',money(amount)],['Initial Cash received',money(initialCash)],['Initial Bank received',money(initialBank)],
+    ['Remaining due',money(incomeOutstanding(item))],['Note',item.note||'']
+   ],'sales:'+item.id);
+  }else{
+   const due=item.paymentType==='Due';
+   add('Income',item.source||'Income',item,due?amountText('Due ',amount):amountText('+ ',amount),due?'neutral':'positive',[
+    ['Income type',item.source||'Income'],['Earned by',item.incomeBy||'Unassigned'],['Payment',item.paymentType||'Cash'],
+    ['Customer / due person',item.duePerson||''],['Remaining due',due?money(incomeOutstanding(item)):''],['Note',item.note||'']
+   ],'income:'+item.id);
+  }
+  incomeCollections(item).forEach((collection,index)=>{
+   const amount=Math.max(0,Number(collection.amount||0));if(amount<=0)return;
+   const initial=!!(item.salesMemo&&collection.salesMemoInitialPayment);
+   const collectionTitle=item.salesMemo?(item.salesMemo.memoNo||item.salesMemo.customerName||'Sales memo'):(item.source||'Income');
+   add(item.salesMemo?(initial?'Sales initial receipt':'Sales collection'):'Income collection',collectionTitle,{...collection,date:collection.date||item.date||''},amountText('+ ',amount),'positive',[
+    ['Customer / source',item.salesMemo?(item.salesMemo.customerName||''):(item.duePerson||item.source||'')],
+    ['Payment method',collection.method||'Cash'],['Sales memo',item.salesMemo?.memoNo||''],
+    ['Receipt type',initial?'Initial receipt':'Collection'],['Note',collection.note||'']
+   ],'income-collection:'+item.id+':'+index);
+  });
+ });
+ (Array.isArray(db.supplierPayments)?db.supplierPayments:[]).forEach((payment,index)=>{
+  const paid=Math.max(0,Number(payment.amount||0)),discount=Math.max(0,Number(payment.discount||0));
+  if(paid<=0&&discount<=0)return;
+  const title=payment.supplier||'Supplier';
+  add(paid>0?'Supplier repayment':'Supplier discount',title,payment,paid>0?amountText('− ',paid):amountText('Discount ',discount),paid>0?'outgoing':'neutral',[
+   ['Supplier',title],['Payment method',payment.method||'Cash'],['Paid amount',money(paid)],['Discount',money(discount)],
+   ['Total settled',money(paid+discount)],['Applied bills',Array.isArray(payment.allocations)&&payment.allocations.length?payment.allocations.length+' bill(s)':''],['Note',payment.note||'']
+  ],'supplier-payment:'+payment.id+':'+index);
+ });
+ (Array.isArray(db.profile?.openingCreditors)?db.profile.openingCreditors:[]).forEach(item=>{
+  const party=item.party||item.name||'Unknown creditor';
+  (Array.isArray(item.settlements)?item.settlements:[]).forEach((settlement,index)=>{
+   const amount=Math.max(0,Number(settlement.amount||0));if(amount<=0)return;
+   add('Starting creditor repayment',party,{...settlement,date:settlement.date||item.date||''},amountText('− ',amount),'outgoing',[
+    ['Creditor',party],['Payment method',settlement.method||'Cash'],['Note',settlement.note||'']
+   ],'opening-creditor:'+item.id+':'+index);
+  });
+ });
+ (Array.isArray(db.profile?.openingDebtors)?db.profile.openingDebtors:[]).forEach(item=>{
+  const party=item.party||item.name||'Unknown debtor';
+  (Array.isArray(item.settlements)?item.settlements:[]).forEach((settlement,index)=>{
+   const amount=Math.max(0,Number(settlement.amount||0));if(amount<=0)return;
+   add('Starting debtor collection',party,{...settlement,date:settlement.date||item.date||''},amountText('+ ',amount),'positive',[
+    ['Debtor',party],['Payment method',settlement.method||'Cash'],['Note',settlement.note||'']
+   ],'opening-debtor:'+item.id+':'+index);
+  });
+ });
+ (Array.isArray(db.loans)?db.loans:[]).forEach(loan=>{
+  const party=loan.party||'Loan';
+  if(!loan.openingBalance&&Number(loan.amount)>0){
+   const taken=loan.type==='taken';
+   add(taken?'Loan taken':'Loan given',party,loan,amountText(taken?'+ ':'− ',loan.amount),taken?'positive':'outgoing',[
+    ['Loan type',taken?'Taken':'Given'],['Payment account',loan.method||'Cash'],['Loan amount',money(loan.amount)],
+    ['Due date',loan.dueDate?fmt(loan.dueDate):''],['Note',loan.note||'']
+   ],'loan:'+loan.id);
+  }
+  (Array.isArray(loan.settlements)?loan.settlements:[]).forEach((settlement,index)=>{
+   const amount=Math.max(0,Number(settlement.amount||0));if(amount<=0)return;
+   const given=loan.type!=='taken',installment=(loan.installments||[]).find(row=>row.id===settlement.installmentId);
+   add(given?'Loan collection':'Loan repayment',party,{...settlement,date:settlement.date||loan.date||''},amountText(given?'+ ':'− ',amount),given?'positive':'outgoing',[
+    ['Loan type',given?'Given · To collect':'Taken · To repay'],['Payment method',settlement.method||loan.method||'Cash'],
+    ['Installment',installment?'Installment '+((loan.installments||[]).indexOf(installment)+1)+' · '+fmt(installment.dueDate):'General payment'],
+    ['Note',settlement.note||loan.note||'']
+   ],'loan-settlement:'+loan.id+':'+index);
+  });
+ });
+ (Array.isArray(db.moneyTransfers)?db.moneyTransfers:[]).forEach(transfer=>{
+  const amount=Math.max(0,Number(transfer.amount||0));if(amount<=0)return;
+  add('Cash / Bank transfer',String(transfer.from||'Cash')+' → '+String(transfer.to||'Bank'),transfer,amountText('Transfer ',amount),'transfer',[
+   ['From account',transfer.from||''],['To account',transfer.to||''],['Transferred amount',money(amount)],
+   ['Transfer cost',money(transfer.cost||0)],['Note',transfer.note||'']
+  ],'transfer:'+transfer.id);
+ });
+ return rows.sort((a,b)=>b.sortTime-a.sortTime||b.sequence-a.sequence);
+}
+function recentTransactionRowHTML(event){
+ const dateLabel=event.date?fmt(event.date):'Date not recorded';
+ const details=event.details.map(([label,value])=>'<div class="recent-transaction-detail"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>').join('');
+ return '<details class="recent-transaction-card"><summary class="recent-transaction-summary"><span class="recent-transaction-main"><strong>'+esc(event.title)+'</strong><small>'+esc(event.type)+' · '+esc(dateLabel)+' · '+esc(recentTransactionTimeLabel(event))+'</small></span><strong class="recent-transaction-amount is-'+esc(event.amountTone)+'">'+esc(event.amountLabel)+'</strong><span class="recent-transaction-arrow" aria-hidden="true">⌄</span></summary><div class="recent-transaction-details">'+details+'</div></details>';
+}
+function renderRecentTransactions(){
+ const rows=buildRecentTransactionRows();
+ const overview=$('recentExpenses'),all=$('recentTransactionsAllList');
+ if(overview)overview.innerHTML=rows.length?rows.slice(0,8).map(recentTransactionRowHTML).join(''):empty('No transactions recorded yet.');
+ if(all)all.innerHTML=rows.length?rows.map(recentTransactionRowHTML).join(''):empty('No transactions recorded yet.');
+ const count=$('recentTransactionsCount');if(count)count.textContent=rows.length+' '+(rows.length===1?'transaction':'transactions');
+}
+
 function openRecentPurchase(billId,lineId){
  setTab('purchaseBills');
  const details=document.getElementById(`purchase-bill-detail-${billId}`);if(details)details.open=true;
@@ -6435,7 +6582,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261210-expense-name-only-grouping-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261210-unified-recent-transactions-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
