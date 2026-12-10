@@ -152,7 +152,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261209-creditors-mobile-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-creditor-party-dropdown-v1'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -310,7 +310,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-creditors-mobile-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-creditor-party-dropdown-v1'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -862,26 +862,29 @@ test("Menu Layout defaults to the requested groups and pages and supports indepe
   assert.match(css, /#sideNav \[data-menu-item\]\[hidden\]\{display:none!important\}/);
   assert.match(css, /menu-layout-group-toggle input:disabled/);
 });
-test("Creditors and Debtors use compact balance summaries and collapsed Starting Balance and History sections", () => {
-  for (const [page,total,recent,starting,history,nextPage] of [
-    ["creditors","creditorPageTotal","creditorPageRecentTotal","creditorPageStartingTotal","creditorPageHistoryList","debitors"],
-    ["debitors","debtorPageTotal","debtorPageRecentTotal","debtorPageStartingTotal","debtorPageHistoryList","expenseEntries"],
+test("Creditors and Debtors combine balances per party and expand details only when requested", () => {
+  for (const [page,total,recent,history,nextPage] of [
+    ["creditors","creditorPageTotal","creditorPageRecentList","creditorPageHistoryList","debitors"],
+    ["debitors","debtorPageTotal","debtorPageRecentList","debtorPageHistoryList","expenseEntries"],
   ]) {
     const start=html.indexOf('<section id="'+page+'"');
     const end=html.indexOf('<section id="'+nextPage+'"',start);
     assert.ok(start>=0 && end>start,"account panel exists: "+page);
     const panel=html.slice(start,end);
-    for (const id of [total,recent,starting,history]) assert.ok(panel.includes('id="'+id+'"'),"missing "+id);
-    assert.equal((panel.match(/<details class="creditor-page-collapse">/g)||[]).length,2);
-    assert.ok(!panel.includes('<details class="creditor-page-collapse" open'));
+    for (const id of [total,recent,history]) assert.ok(panel.includes('id="'+id+'"'),"missing "+id);
+    assert.equal((panel.match(/<details class="creditor-page-collapse">/g)||[]).length,1,"only history is a separate collapsed section");
+    assert.ok(!panel.includes('creditorPageStartingList')&&!panel.includes('debtorPageStartingList'));
   }
-  assert.match(app,/creditorPageRecentTotal/);
-  assert.match(app,/creditorPageStartingSummary/);
-  assert.match(app,/debtorPageRecentTotal/);
-  assert.match(app,/debtorPageStartingSummary/);
-  assert.ok(css.includes("#creditors .account-balance-hero,#debitors .account-balance-hero"));
-  assert.ok(css.includes("#creditors .creditor-page-collapse:not([open])>.creditor-page-collapse-body"));
-  assert.ok(css.includes("#debitors .creditor-page-collapse:not([open])>.creditor-page-collapse-body"));
+  assert.match(app,/function accountPartyKey\(value\)/);
+  assert.match(app,/const supplierGroups=new Map\(\)/);
+  assert.match(app,/openingItems:\[\]/);
+  assert.match(app,/class="creditor-page-party"/);
+  assert.match(app,/data-opening-balance="creditor"/);
+  assert.match(app,/data-opening-balance="debtor"/);
+  assert.match(app,/data-debtor-income=/);
+  assert.match(app,/data-debtor-expense=/);
+  assert.ok(css.includes("#creditors .creditor-page-party>summary"));
+  assert.ok(css.includes("#debitors .creditor-page-party>summary"));
 });
 
 test("Menu and Expense entry assets and service worker cache versions match", () => {
@@ -889,5 +892,5 @@ test("Menu and Expense entry assets and service worker cache versions match", ()
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261209-creditors-mobile-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-creditor-party-dropdown-v1'\)/);
 });
