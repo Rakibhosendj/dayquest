@@ -3834,11 +3834,16 @@ body{color:var(--dq-font-color,#263b5c)}
 .recent-transactions-page>.section-head{margin-bottom:10px}
 @media(min-width:760px){.recent-transactions-page .recent-transactions-list{max-width:860px}}
 
-/* Compact repeated-expense details: omit the repeated expense name. */
+/* Compact grouped expense detail rows with amount and icon actions on one line. */
 .expense-group-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 10px;padding:9px 2px;border-bottom:1px solid var(--line,#e5e7eb);min-width:0}
 .expense-group-entry:last-child{border-bottom:0}
 .expense-group-entry-main{display:grid;gap:3px;min-width:0}
 .expense-group-entry-main>small{font-size:10px;font-weight:750;color:var(--muted,#667085);font-variant-numeric:tabular-nums}
 .expense-group-entry-main>span{font-size:10px;line-height:1.35;color:var(--muted,#667085);overflow-wrap:anywhere}
-.expense-group-entry-amount{grid-column:2;grid-row:1 / span 2;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}
-.expense-group-entry>.item-actions{grid-column:1 / -1;justify-content:flex-end}
+.expense-group-entry-right{grid-column:2;grid-row:1 / span 2;display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
+.expense-group-entry-amount{white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums;margin-right:2px}
+.expense-group-icon-btn{display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px;width:28px;height:28px;min-width:28px;padding:0;margin:0;border:1px solid var(--line,#dfe4eb);border-radius:8px;background:var(--surface,#f8fafc);color:var(--text,#34445d);cursor:pointer}
+.expense-group-icon-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.expense-group-delete-btn{color:#b42318;background:#fff7f6;border-color:#f3d8d5}
+.expense-group-entry-right .collect-btn{min-height:28px;margin:0;padding:4px 7px;font-size:9px;white-space:nowrap}
+@media(max-width:380px){.expense-group-entry-right{gap:4px}.expense-group-icon-btn{flex-basis:26px;width:26px;height:26px;min-width:26px}.expense-group-entry-amount{font-size:11px}}

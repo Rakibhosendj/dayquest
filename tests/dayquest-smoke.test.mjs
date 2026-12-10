@@ -152,7 +152,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-group-details-no-name-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-group-actions-inline-v1'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -310,7 +310,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-group-details-no-name-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-group-actions-inline-v1'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -943,7 +943,7 @@ test("Menu and Expense entry assets and service worker cache versions match", ()
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-group-details-no-name-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-group-actions-inline-v1'\)/);
 });
 
 
@@ -1012,9 +1012,9 @@ test("Money amount fields replace an existing zero on focus and restore zero whe
   assert.match(app, /if\(input\.value\.trim\(\)===''\)input\.value=input\.dataset\.zeroEntryDefault\|\|'0'/);
   assert.match(app, /document\.addEventListener\('focusin'/);
   assert.match(app, /document\.addEventListener\('focusout'/);
-  assert.match(app, /20261210-expense-group-details-no-name-v1/);
-  assert.match(html, /app\.js\?v=20261210-expense-group-details-no-name-v1/);
-  assert.match(worker, /dayquest-cache-v328-20261210-expense-group-details-no-name-v1/);
+  assert.match(app, /20261210-expense-group-actions-inline-v1/);
+  assert.match(html, /app\.js\?v=20261210-expense-group-actions-inline-v1/);
+  assert.match(worker, /dayquest-cache-v329-20261210-expense-group-actions-inline-v1/);
 });
 
 
@@ -1048,7 +1048,12 @@ test("Repeated expense group details show date, time and amount without repeatin
   assert.match(grouped, /fmt\(x\.date\)/);
   assert.match(grouped, /expenseRecordedTime\(x\)/);
   assert.match(grouped, /money\(x\.amount\)/);
-  assert.match(css, /\.expense-group-entry/);
+  assert.match(css, /\.expense-group-entry-right/);
+  assert.match(grouped, /expense-group-entry-right/);
+  assert.match(grouped, /aria-label="Edit expense"/);
+  assert.match(grouped, /aria-label="Delete expense"/);
+  assert.doesNotMatch(grouped, />Edit</);
+  assert.doesNotMatch(grouped, />Delete</);
 });
 
 test("Overview Recent Transactions and All Transactions page share one full chronological event timeline", () => {
@@ -1087,9 +1092,9 @@ test("Recent Transactions includes a whole purchase bill once and keeps original
 test("Recent Transactions asset versions remain aligned with the service worker cache", () => {
   const cssAsset = html.match(/style\.css\?v=([^"']+)/)?.[1];
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
-  assert.equal(cssAsset, "20261210-expense-group-details-no-name-v1");
-  assert.equal(appAsset, "20261210-expense-group-details-no-name-v1");
+  assert.equal(cssAsset, "20261210-expense-group-actions-inline-v1");
+  assert.equal(appAsset, "20261210-expense-group-actions-inline-v1");
   assert.ok(worker.includes("./style.css?v=" + cssAsset));
   assert.ok(worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-group-details-no-name-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-group-actions-inline-v1'\)/);
 });
