@@ -3636,6 +3636,17 @@ body{color:var(--dq-font-color,#263b5c)}
  .meal-person-guest-setting .meal-guest-host-field select,.member-report-guest-checks select{min-height:40px;font-size:12px}
 }
 
+/* Configurable Expense entry layout */
+.expense-rate-quantity-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;min-width:0}
+.expense-entry-form [data-expense-layout-field][hidden]{display:none!important}
+.expense-form-layout-settings-card>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;min-height:24px}
+.expense-form-layout-settings-card>summary::-webkit-details-marker{display:none}
+.expense-form-layout-settings-card>summary::after{content:'＋';font-size:17px;line-height:1;color:#64748b;font-weight:700}
+.expense-form-layout-settings-card[open]>summary{margin-bottom:12px}
+.expense-form-layout-settings-card[open]>summary::after{content:'−'}
+.expense-form-layout-list{display:grid;gap:7px}
+.expense-form-layout-toggle{min-height:40px;padding:8px 10px}
+.expense-form-layout-toggle strong{margin-left:auto;color:#64748b;font-size:10px}
 /* Amount-first Expense entry */
 .expense-amount-control{display:flex;align-items:center;gap:9px;border:1px solid #dce3ed;border-radius:11px;background:#fbfcfe;padding:3px 12px;color:#65738a;font-size:18px;font-weight:850}
 .expense-amount-control input#expenseAmount{min-width:0;border:0;background:transparent;padding:10px 2px;font-size:25px;font-weight:850;color:#172033;outline:none;box-shadow:none}

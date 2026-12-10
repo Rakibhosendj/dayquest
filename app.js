@@ -998,6 +998,47 @@ function renderDashboardLayoutSettings(prefs=dashboardLayoutVisibility()){
   </label>`;
  }).join('');
 }
+const EXPENSE_FORM_LAYOUT_FIELDS=[
+ {key:'expenseName',label:'Expense Name',required:true,defaultVisible:true},
+ {key:'rate',label:'Rate',defaultVisible:true},
+ {key:'quantity',label:'Quantity',defaultVisible:true},
+ {key:'expenseAmount',label:'Amount',required:true,defaultVisible:true},
+ {key:'paymentType',label:'Payment Method',required:true,defaultVisible:true},
+ {key:'costOwner',label:'Cost Owner',defaultVisible:true},
+ {key:'unit',label:'Unit',defaultVisible:false},
+ {key:'generalBudget',label:'General Budget',defaultVisible:false},
+ {key:'category',label:'Category',defaultVisible:false},
+ {key:'date',label:'Date',defaultVisible:false},
+ {key:'note',label:'Note',defaultVisible:false}
+];
+function normalizeExpenseFormLayout(prefs=db.settings?.expenseFormLayout){
+ const source=prefs&&typeof prefs==='object'&&!Array.isArray(prefs)?prefs:{};
+ return Object.fromEntries(EXPENSE_FORM_LAYOUT_FIELDS.map(field=>[field.key,field.required?true:(Object.prototype.hasOwnProperty.call(source,field.key)?source[field.key]!==false:field.defaultVisible)]));
+}
+function expenseFormLayoutVisibility(){return normalizeExpenseFormLayout()}
+function renderExpenseFormLayoutSettings(prefs=expenseFormLayoutVisibility()){
+ const host=$('expenseFormLayoutSettingsList');if(!host)return;
+ const normalized=normalizeExpenseFormLayout(prefs);
+ host.innerHTML=EXPENSE_FORM_LAYOUT_FIELDS.map(field=>{
+  const visible=normalized[field.key]!==false;
+  return `<label class="settings-toggle-row expense-form-layout-toggle"><input type="checkbox" data-expense-layout-toggle="${field.key}" ${visible?'checked':''} ${field.required?'disabled':''}><span>${esc(field.label)}</span><strong>${field.required?'Required':(visible?'ON':'OFF')}</strong></label>`;
+ }).join('');
+}
+function applyExpenseFormLayout(prefs=expenseFormLayoutVisibility()){
+ const normalized=normalizeExpenseFormLayout(prefs);
+ document.querySelectorAll('#expenseForm [data-expense-layout-field]').forEach(node=>{node.hidden=normalized[node.dataset.expenseLayoutField]===false});
+ const details=$('expenseMoreDetails');
+ if(details){const hasVisibleField=[...details.querySelectorAll('[data-expense-layout-field]')].some(node=>!node.hidden);details.hidden=!hasVisibleField;if(!hasVisibleField)details.open=false}
+}
+function saveExpenseFormLayout(prefs){
+ const normalized=normalizeExpenseFormLayout(prefs);db.settings.expenseFormLayout=normalized;save();applyExpenseFormLayout(normalized);renderExpenseFormLayoutSettings(normalized);
+}
+function setupExpenseFormLayoutSettings(){
+ const host=$('expenseFormLayoutSettingsList');if(!host||host.dataset.expenseFormLayoutBound==='true')return;
+ host.dataset.expenseFormLayoutBound='true';
+ host.addEventListener('change',event=>{const input=event.target.closest('[data-expense-layout-toggle]');if(!input||!host.contains(input))return;const prefs=expenseFormLayoutVisibility();prefs[input.dataset.expenseLayoutToggle]=input.checked;saveExpenseFormLayout(prefs)});
+ $('expenseFormLayoutReset')?.addEventListener('click',()=>saveExpenseFormLayout({}));
+}
 function saveDashboardLayoutVisibility(prefs){
  const normalized=Object.fromEntries(DASHBOARD_LAYOUT_SECTIONS.map(section=>[section.key,prefs?.[section.key]!==false]));
  try{localStorage.setItem(dashboardLayoutStorageKey(),JSON.stringify(normalized))}
@@ -1299,7 +1340,7 @@ window.addEventListener('popstate',event=>{
 
 function setTab(t,options={}){
  const currentPage=document.querySelector('.panel.active')?.id;
- if(t==='settings')renderMenuLayoutSettings();
+ if(t==='settings'){renderMenuLayoutSettings();renderExpenseFormLayoutSettings()}
  if(t==='accountDueSettlement'&&currentPage&&currentPage!=='accountDueSettlement'){
   accountSettlementReturn=currentPage==='reports'
    ?{page:'reports',section:document.querySelector('[data-report-go].active')?.dataset.reportGo||'members'}
@@ -1317,6 +1358,7 @@ function setTab(t,options={}){
  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===t));
  // Refresh recent records and page lists whenever a page is opened, including after cloud/profile/settings changes.
  render();
+ if(t==='expenseEntries')applyExpenseFormLayout();
  const activeTab=tabs.find(b=>b.dataset.tab===activeMenuTab);
  const requestedReportSection=options.reportSection;
  const activeReportSection=t==='reports'
@@ -1345,7 +1387,7 @@ function setTab(t,options={}){
    activateReportSection('members');
   }
  }
- if(t==='settings'){renderPurchaseCategorySettings();renderMasterLists();renderProductCatalogSettings();renderMealPersonDates();renderNotificationSettings();renderDashboardLayoutSettings();$('quickButtonColorInput').value=db.settings.quickButtonColor||'#ee7d2f';$('quickButtonColorValue').textContent=(db.settings.quickButtonColor||'#ee7d2f').toUpperCase();if($('quickButtonVibration'))$('quickButtonVibration').checked=db.settings.quickButtonVibration!==false;if($('overviewSortingEnabled'))$('overviewSortingEnabled').checked=db.settings.overviewSortingEnabled!==false;$('requireSupplierForDuePurchase').checked=db.settings.requireSupplierForDuePurchase!==false;$('allowPurchaseBillEdits').checked=db.settings.allowPurchaseBillEdits!==false;$('bankCreditOption').checked=db.settings.bankCreditOption===true;fillQuickActionOptions($('quickActionIncomeType')?.value||'', $('quickActionIncomeBy')?.value||'');renderQuickMemberOptions(quickSelectedMembers());updateQuickActionTypeFields();renderQuickActionManager();}
+ if(t==='settings'){renderPurchaseCategorySettings();renderMasterLists();renderProductCatalogSettings();renderMealPersonDates();renderNotificationSettings();renderDashboardLayoutSettings();renderExpenseFormLayoutSettings();$('quickButtonColorInput').value=db.settings.quickButtonColor||'#ee7d2f';$('quickButtonColorValue').textContent=(db.settings.quickButtonColor||'#ee7d2f').toUpperCase();if($('quickButtonVibration'))$('quickButtonVibration').checked=db.settings.quickButtonVibration!==false;if($('overviewSortingEnabled'))$('overviewSortingEnabled').checked=db.settings.overviewSortingEnabled!==false;$('requireSupplierForDuePurchase').checked=db.settings.requireSupplierForDuePurchase!==false;$('allowPurchaseBillEdits').checked=db.settings.allowPurchaseBillEdits!==false;$('bankCreditOption').checked=db.settings.bankCreditOption===true;fillQuickActionOptions($('quickActionIncomeType')?.value||'', $('quickActionIncomeBy')?.value||'');renderQuickMemberOptions(quickSelectedMembers());updateQuickActionTypeFields();renderQuickActionManager();}
  if(t==='loans'){if(!$('loanDate').value)$('loanDate').value=today();renderLoans();}
  if(t==='quickExpenses'){renderQuickMemberOptions(quickSelectedMembers());fillQuickActionOptions($('quickActionIncomeType')?.value||'', $('quickActionIncomeBy')?.value||'');renderQuickActions();}
  if(t==='questSetup'){if($('questSetupList'))$('questSetupList').innerHTML=questHTML(dayQuests(questLocalDate()),true);}
@@ -1372,7 +1414,7 @@ function setTab(t,options={}){
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 $('backButton').onclick=goBackToPreviousPage;
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>setTab(b.dataset.go));
-setupSideMenuSectionToggles();setupSideMenuReordering();applySideMenuOrder();setupOverviewSectionReordering();setupDashboardLayoutSettings();setupMenuLayoutSettings();applyMenuLayoutVisibility();applyOverviewSectionOrder();setupOverviewButtonSorting();
+setupSideMenuSectionToggles();setupSideMenuReordering();applySideMenuOrder();setupOverviewSectionReordering();setupDashboardLayoutSettings();setupExpenseFormLayoutSettings();applyExpenseFormLayout();setupMenuLayoutSettings();applyMenuLayoutVisibility();applyOverviewSectionOrder();setupOverviewButtonSorting();
 $('menuToggle').onclick=()=>{
  if(window.innerWidth>=760){
   const hidden=$('appLayout').classList.toggle('sidebar-collapsed');
@@ -1430,18 +1472,17 @@ function fillChoices(){
 
 }
 function calcTotal(){
- const quantity=Number($('quantity').value)||0,rate=Number($('rate').value)||0;
- const total=Number((Math.max(0,quantity)*Math.max(0,rate)).toFixed(2));
+ const layout=expenseFormLayoutVisibility(),quantity=Number($('quantity').value)||1,rate=Number($('rate').value)||0;
  const amountField=$('expenseAmount');
- if(amountField&&document.activeElement!==amountField)amountField.value=total>0?total.toFixed(2):'';
+ const total=layout.rate?Number((Math.max(0,quantity)*Math.max(0,rate)).toFixed(2)):Math.max(0,Number(amountField?.value)||0);
+ if(layout.rate&&amountField&&document.activeElement!==amountField)amountField.value=total>0?total.toFixed(2):'';
  if($('calculatedTotal'))$('calculatedTotal').textContent=money(total);
 }
 $('quantity').oninput=calcTotal;$('rate').oninput=calcTotal;
 $('expenseAmount').oninput=()=>{
- const amount=Number($('expenseAmount').value),quantity=Number($('quantity').value)||0;
+ const amount=Number($('expenseAmount').value),quantity=Number($('quantity').value)||1;
  if(Number.isFinite(amount)&&amount>=0&&quantity>0)$('rate').value=String(amount/quantity);
- const total=Number((Math.max(0,quantity)*(Number($('rate').value)||0)).toFixed(2));
- if($('calculatedTotal'))$('calculatedTotal').textContent=money(total);
+ if($('calculatedTotal'))$('calculatedTotal').textContent=money(amount);
 };
 function updateExpenseDueFields(){let show=$('paymentType').value==='Due',owed=$('dueDirection').value==='owed_to_me';$('dueFields').hidden=!show;$('duePerson').required=show;$('expenseDueDate').disabled=!show;$('duePaidFromField').hidden=!(show&&owed)}
 $('paymentType').onchange=updateExpenseDueFields;$('dueDirection').onchange=updateExpenseDueFields;
@@ -3449,7 +3490,7 @@ $('cancelPurchaseEdit').onclick=resetPurchaseForm;
 async function deletePurchaseBill(id){const b=db.purchaseBills.find(x=>x.id===id);if(!b)return;if(db.supplierPayments.some(p=>p.supplier===b.supplier)){alert('This supplier has payment history. Keep the bill to preserve the supplier ledger.');return}if(db.consumptions.some(c=>c.billId===id)){alert('This bill has stock usage records. It cannot be deleted because that would break the inventory history.');return}if(await window.dayQuestConfirm('Delete this purchase bill?')){db.purchaseBills=db.purchaseBills.filter(x=>x.id!==id);if(b.bazarListId)syncBazarListPurchaseProgress(b.bazarListId);save()}}
 
 function resetExpenseForm(){
- editingExpenseId=null;$('expenseForm').reset();$('expenseDate').value=today();$('expenseDueDate').value='';$('expenseDueDate').disabled=true;$('quantity').value=1;$('rate').value='0';$('expenseAmount').value='';$('paymentType').value='Cash';$('expenseMoreDetails').open=false;
+ editingExpenseId=null;$('expenseForm').reset();$('expenseDate').value=today();$('expenseDueDate').value='';$('expenseDueDate').disabled=true;$('quantity').value=1;$('rate').value='0';$('expenseAmount').value='';$('paymentType').value='Cash';$('expenseMoreDetails').open=false;applyExpenseFormLayout();
  $('dueFields').hidden=true;$('duePaidFromField').hidden=true;$('duePerson').required=false;$('expenseFormTitle').textContent='Add expense';
  $('expenseSubmitBtn').textContent='Save expense';$('cancelExpenseEdit').hidden=true;$('expenseEditHint').hidden=true;
  fillChoices();renderExpenseMemberOptions([]);calcTotal();
@@ -3485,24 +3526,26 @@ function editExpense(id){
 $('cancelExpenseEdit').onclick=resetExpenseForm;
 $('expenseForm').onsubmit=e=>{
  e.preventDefault();
- let quantity=$('expenseMoreDetails').open?Number($('quantity').value):1;
+ const layout=expenseFormLayoutVisibility();
+ const existingExpense=editingExpenseId?db.expenses.find(item=>item.id===editingExpenseId):null;
+ let quantity=layout.quantity?Number($('quantity').value):(Number(existingExpense?.quantity)>0?Number(existingExpense.quantity):1);
  let amount=Number($('expenseAmount').value);
- let rate=$('expenseMoreDetails').open?Number($('rate').value):amount;
- let unit=$('expenseMoreDetails').open?$('unitName').value:'times';
+ let rate=layout.rate?Number($('rate').value):(quantity>0?amount/quantity:0);
+ let unit=layout.unit?$('unitName').value:(existingExpense?.unit||'times');
  const name=$('expenseName').value,paymentType=$('paymentType').value;
- if(!$('expenseMoreDetails').open){$('quantity').value=1;$('rate').value=amount}
- else amount=Number((quantity*rate).toFixed(2));
+ if(layout.rate)amount=Number((quantity*rate).toFixed(2));
  if(!(quantity>0)||!(rate>=0)||!(amount>0)||!Number.isFinite(quantity)||!Number.isFinite(rate)||!Number.isFinite(amount)){
   alert('Enter a valid amount.');$('expenseAmount').focus();return;
  }
  if(paymentType==='Due'&&!$('duePerson').value.trim()){alert('Enter the person name for this due.');$('duePerson').focus();return}
- const existingExpense=editingExpenseId?db.expenses.find(item=>item.id===editingExpenseId):null;
  const outgoingMethod=paymentType==='Due'?($('dueDirection').value==='owed_to_me'?$('duePaidFrom').value:''):paymentType;
  const previousOutgoingMethod=existingExpense?(existingExpense.paymentType==='Due'?(existingExpense.dueDirection==='owed_to_me'?existingExpense.duePaidFrom:''):existingExpense.paymentType):'';
  const balanceError=outgoingMethod?paymentBalanceError(outgoingMethod,amount,previousOutgoingMethod===outgoingMethod?Number(existingExpense?.amount||0):0):'';
  if(balanceError){alert(balanceError);return}
- const costMembers=selectedExpenseMembers();
- const values={amount,name,quantity,unit,rate,paymentType,generalBudgetId:$('expenseGeneralBudget')?.value||'',costType:costMembers.length?'members':'unassigned',costMember:costMembers.length===1?costMembers[0]:'',costMembers,dueDirection:paymentType==='Due'?$('dueDirection').value:null,duePerson:paymentType==='Due'?$('duePerson').value.trim():null,dueDate:paymentType==='Due'?$('expenseDueDate').value||null:null,duePaidFrom:paymentType==='Due'&&$('dueDirection').value==='owed_to_me'?$('duePaidFrom').value:null,category:$('category').value,date:$('expenseDate').value,note:$('note').value.trim()};
+ const costMembers=layout.costOwner?selectedExpenseMembers():(existingExpense?assignedMembers(existingExpense):[]);
+ const category=layout.category?$('category').value:(existingExpense?.category||'Other');
+ const date=layout.date?$('expenseDate').value:(existingExpense?.date||today());
+ const values={amount,name,quantity,unit,rate,paymentType,generalBudgetId:layout.generalBudget?($('expenseGeneralBudget')?.value||''):(existingExpense?.generalBudgetId||''),costType:layout.costOwner?(costMembers.length?'members':'unassigned'):(existingExpense?.costType||'unassigned'),costMember:costMembers.length===1?costMembers[0]:'',costMembers,dueDirection:paymentType==='Due'?$('dueDirection').value:null,duePerson:paymentType==='Due'?$('duePerson').value.trim():null,dueDate:paymentType==='Due'?$('expenseDueDate').value||null:null,duePaidFrom:paymentType==='Due'&&$('dueDirection').value==='owed_to_me'?$('duePaidFrom').value:null,category,date,note:layout.note?$('note').value.trim():(existingExpense?.note||'')};
  if(editingExpenseId){
   const existing=db.expenses.find(x=>x.id===editingExpenseId);
   if(existing){
@@ -6582,7 +6625,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261210-unified-recent-transactions-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261210-expense-form-layout-settings-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
@@ -6790,7 +6833,7 @@ db.quickSuppliers=Array.isArray(db.quickSuppliers)?[...new Set(db.quickSuppliers
  if(db.profile.name&&!db.incomePeople.includes(db.profile.name))db.incomePeople.unshift(db.profile.name);if(!db.incomePeople.includes('Unassigned'))db.incomePeople.push('Unassigned');
 }
 function refreshAfterCloudLoad(){
- try{renderSharedBudgetList();fillChoices();fillQuickActionOptions();updateQuickActionTypeFields();renderQuickMemberOptions([]);fillProductionOptions();loadProfileForm();applyThemeColor(db.settings.themeColor||'#263b5c',false);applySideMenuColor(db.settings.sideMenuColor||'#111d30',false);applyTopBarColor(db.settings.topBarColor||'#101827',false);renderPurchaseCategorySettings();renderMasterLists();updateAppBrand();render();renderReport()}catch(error){console.error('DayQuest refresh after cloud load failed',error)}
+ try{applyExpenseFormLayout();renderSharedBudgetList();fillChoices();fillQuickActionOptions();updateQuickActionTypeFields();renderQuickMemberOptions([]);fillProductionOptions();loadProfileForm();applyThemeColor(db.settings.themeColor||'#263b5c',false);applySideMenuColor(db.settings.sideMenuColor||'#111d30',false);applyTopBarColor(db.settings.topBarColor||'#101827',false);renderPurchaseCategorySettings();renderMasterLists();updateAppBrand();render();renderReport()}catch(error){console.error('DayQuest refresh after cloud load failed',error)}
 }
 function saveCloudMeta(version,dirty){writeCloudMeta({userId:cloudUser?.id||getCloudMeta().userId||null,version:Number(version||0),dirty:!!dirty})}
 async function withCloudRequestTimeout(request,ms=20000){

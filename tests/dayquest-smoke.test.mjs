@@ -152,7 +152,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-unified-recent-transactions-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-form-layout-settings-v1'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -310,7 +310,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-unified-recent-transactions-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-form-layout-settings-v1'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -785,7 +785,7 @@ test("Dashboard Layout can independently hide and show all eight existing Dashbo
   assert.match(css, /\.dashboard-layout-toggle\{min-height:44px/);
   assert.match(html, /Choose which sections appear on this device's Dashboard/);
 });
-test("Expenses use an amount-first form, collapsed details and no instructional hints", () => {
+test("Expenses use the default name, rate, quantity, amount and payment layout with collapsed optional details", () => {
   const formStart = html.indexOf('<form id="expenseForm"');
   const formEnd = html.indexOf('</form>', formStart);
   const form = formStart >= 0 && formEnd >= formStart ? html.slice(formStart, formEnd + 7) : "";
@@ -798,10 +798,35 @@ test("Expenses use an amount-first form, collapsed details and no instructional 
   assert.ok(!form.includes('class="hint') && !form.includes('placeholder='));
   assert.ok(!form.includes('expense-cost-hint'));
   assert.ok(app.includes("$('expenseAmount').oninput"));
-  assert.ok(app.includes("if(!$('expenseMoreDetails').open){$('quantity').value=1;$('rate').value=amount}"));
+  assert.ok(form.includes('data-expense-layout-field="expenseName"'));
+  assert.ok(form.includes('data-expense-layout-field="rate"'));
+  assert.ok(form.includes('data-expense-layout-field="quantity"'));
+  assert.ok(form.includes('data-expense-layout-field="paymentType"'));
+  assert.match(app,/function normalizeExpenseFormLayout\(/);
+  assert.match(app,/function applyExpenseFormLayout\(/);
+  assert.match(app,/function saveExpenseFormLayout\(/);
+  assert.match(app,/function setupExpenseFormLayoutSettings\(/);
+  assert.match(app,/if\(layout\.rate\)amount=Number\(\(quantity\*rate\)\.toFixed\(2\)\)/);
   assert.ok(app.includes("paymentBalanceError(outgoingMethod,amount"));
   assert.ok(app.includes("expenseSettledAmount(existing)"));
   assert.ok(app.includes("amount<settled"));
+});
+
+test("Expense Form Layout defaults are retained and each optional field can be selected in Settings", () => {
+  for (const id of ["expenseFormLayoutSettingsList","expenseFormLayoutReset"]) assert.ok(html.includes('id="'+id+'"'));
+  assert.ok(html.includes("<h3>Expense Form Layout</h3>"));
+  for (const key of ["expenseName","rate","quantity","expenseAmount","paymentType","costOwner","unit","generalBudget","category","date","note"]) {
+    assert.ok(app.includes("key:'"+key+"'"),"missing layout field "+key);
+    assert.ok(html.includes('data-expense-layout-field="'+key+'"'),"field is not controlled by layout: "+key);
+  }
+  const defaults=app.slice(app.indexOf("const EXPENSE_FORM_LAYOUT_FIELDS="),app.indexOf("function normalizeExpenseFormLayout"));
+  for(const key of ["expenseName","expenseAmount","paymentType"]) assert.ok(defaults.includes("key:'"+key+"'")&&defaults.includes("required:true"));
+  for(const key of ["rate","quantity","costOwner"]) assert.ok(defaults.includes("key:'"+key+"'")&&defaults.includes("defaultVisible:true"));
+  for(const key of ["unit","generalBudget","category","date","note"]) assert.ok(defaults.includes("key:'"+key+"'")&&defaults.includes("defaultVisible:false"));
+  assert.ok(app.includes("db.settings.expenseFormLayout=normalized"));
+  assert.ok(app.includes("node.hidden=normalized[node.dataset.expenseLayoutField]===false"));
+  assert.ok(css.includes(".expense-rate-quantity-grid"));
+  assert.ok(css.includes(".expense-form-layout-list"));
 });
 test("Menu Layout defaults to the requested groups and pages and supports independent visibility", () => {
   const navStart = html.indexOf('<nav id="sideNav"');
@@ -905,7 +930,7 @@ test("Menu and Expense entry assets and service worker cache versions match", ()
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-unified-recent-transactions-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-form-layout-settings-v1'\)/);
 });
 
 
@@ -974,9 +999,9 @@ test("Money amount fields replace an existing zero on focus and restore zero whe
   assert.match(app, /if\(input\.value\.trim\(\)===''\)input\.value=input\.dataset\.zeroEntryDefault\|\|'0'/);
   assert.match(app, /document\.addEventListener\('focusin'/);
   assert.match(app, /document\.addEventListener\('focusout'/);
-  assert.match(app, /20261210-unified-recent-transactions-v1/);
-  assert.match(html, /app\.js\?v=20261210-unified-recent-transactions-v1/);
-  assert.match(worker, /dayquest-cache-v323-20261210-unified-recent-transactions-v1/);
+  assert.match(app, /20261210-expense-form-layout-settings-v1/);
+  assert.match(html, /app\.js\?v=20261210-expense-form-layout-settings-v1/);
+  assert.match(worker, /dayquest-cache-v324-20261210-expense-form-layout-settings-v1/);
 });
 
 
@@ -1037,9 +1062,9 @@ test("Recent Transactions includes a whole purchase bill once and keeps original
 test("Recent Transactions asset versions remain aligned with the service worker cache", () => {
   const cssAsset = html.match(/style\.css\?v=([^"']+)/)?.[1];
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
-  assert.equal(cssAsset, "20261210-unified-recent-transactions-v1");
-  assert.equal(appAsset, "20261210-unified-recent-transactions-v1");
+  assert.equal(cssAsset, "20261210-expense-form-layout-settings-v1");
+  assert.equal(appAsset, "20261210-expense-form-layout-settings-v1");
   assert.ok(worker.includes("./style.css?v=" + cssAsset));
   assert.ok(worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-unified-recent-transactions-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-form-layout-settings-v1'\)/);
 });
