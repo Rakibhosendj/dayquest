@@ -152,7 +152,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-grouped-history-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-name-only-grouping-v1'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -310,7 +310,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-grouped-history-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-name-only-grouping-v1'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -905,7 +905,7 @@ test("Menu and Expense entry assets and service worker cache versions match", ()
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-grouped-history-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261210-expense-name-only-grouping-v1'\)/);
 });
 
 
@@ -974,18 +974,28 @@ test("Money amount fields replace an existing zero on focus and restore zero whe
   assert.match(app, /if\(input\.value\.trim\(\)===''\)input\.value=input\.dataset\.zeroEntryDefault\|\|'0'/);
   assert.match(app, /document\.addEventListener\('focusin'/);
   assert.match(app, /document\.addEventListener\('focusout'/);
-  assert.match(app, /20261210-expense-grouped-history-v1/);
-  assert.match(html, /app\.js\?v=20261210-expense-grouped-history-v1/);
-  assert.match(worker, /dayquest-cache-v321-20261210-expense-grouped-history-v1/);
+  assert.match(app, /20261210-expense-name-only-grouping-v1/);
+  assert.match(html, /app\.js\?v=20261210-expense-name-only-grouping-v1/);
+  assert.match(worker, /dayquest-cache-v321-20261210-expense-name-only-grouping-v1/);
 });
 
 
-test("Repeated expenses group by matching expense identity with newest transaction first and dated expandable history", () => {
+test("Expenses group by normalized name only while preserving newest-first expandable original transactions", () => {
   assert.match(app, /function expenseRecordedTime\(item\)/);
-  assert.match(app, /function expenseGroupKey\(item\)/);
-  assert.match(app, /expense-group-summary/);
+  const groupSource = app.match(/function expenseGroupKey\(item\)\{[^\n]*\}/)?.[0];
+  assert.ok(groupSource, "expense grouping helper exists");
+  const groupKey = runInNewContext("(() => {" + groupSource + "; return expenseGroupKey})()");
+  const cashTea = { name: "Tea", paymentType: "Cash", category: "Beverages", costMembers: ["Rakib"] };
+  const bankTea = { name: " tea ", paymentType: "Bank", category: "Other", costMembers: [] };
+  const dueTea = { name: "TEA", paymentType: "Due", duePerson: "Anando Vandar", dueDirection: "i_owe" };
+  assert.equal(groupKey(cashTea), groupKey(bankTea));
+  assert.equal(groupKey(bankTea), groupKey(dueTea));
+  assert.notEqual(groupKey(cashTea), groupKey({ name: "Smoke", paymentType: "Cash" }));
+  assert.match(app, /function expenseEntryHTML\(x,actions\)/);
   assert.match(app, /rows\.sort\(\(a,b\)=>expenseRecordedOrder\(b\)-expenseRecordedOrder\(a\)/);
   assert.ok(app.includes('Last: ${fmt(latest.date)}'));
+  assert.match(app, /rows\.map\(item=>expenseEntryHTML\(item,actions\)\)\.join\(''\)/);
+  assert.match(app, /let filtered=db\.expenses\.filter/);
   assert.match(app, /expenseRecordedTime\(item\)/);
   assert.match(css, /\.expense-group-details/);
 });
