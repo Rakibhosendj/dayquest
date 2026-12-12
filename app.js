@@ -3283,15 +3283,75 @@ function purchaseBillsInDateRange(){
  return db.purchaseBills.filter(b=>String(b.date||'')>=from&&String(b.date||'')<=to).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
 }
 function purchaseReportTotals(bills){return {products:bills.reduce((n,b)=>n+(b.lines||[]).length,0),total:bills.reduce((n,b)=>n+billTotal(b),0)}}
+function purchaseReportIsConsolidated(){return $('purchaseReportFormat')?.value==='consolidated'}
+function purchaseConsolidatedGroups(bills){
+ const suppliers=new Map();
+ bills.forEach(bill=>{
+  const supplier=String(bill.supplier||'Cash purchase').trim()||'Cash purchase',supplierKey=normalizeProductIdentity(supplier).toLocaleLowerCase();
+  if(!suppliers.has(supplierKey))suppliers.set(supplierKey,{name:supplier,bills:[],products:new Map(),total:0});
+  const group=suppliers.get(supplierKey);group.bills.push(bill);group.total+=billTotal(bill);
+  (bill.lines||[]).forEach(line=>{
+   const product=String(line.product||'Product').trim()||'Product',unit=String(line.unit||'').trim(),key=productMasterKey(product)+'|'+unit.toLocaleLowerCase();
+   if(!group.products.has(key))group.products.set(key,{name:product,unit,entries:[],amount:0});
+   const item=group.products.get(key),amount=purchaseLineCost(bill,line),date=String(bill.date||''),existing=item.entries.find(entry=>entry.date===date);
+   if(existing){existing.quantity+=Number(line.quantity||0);existing.amount+=amount}
+   else item.entries.push({date,quantity:Number(line.quantity||0),amount});
+   item.amount+=amount;
+  });
+ });
+ return [...suppliers.values()].sort((x,y)=>x.name.localeCompare(y.name)).map(group=>({...group,products:[...group.products.values()].sort((x,y)=>x.name.localeCompare(y.name))}));
+}
+function purchaseConsolidatedProductCount(groups){return new Set(groups.flatMap(group=>group.products.map(item=>productMasterKey(item.name)))).size}
+function purchaseConsolidatedShareText(bills,title,period){
+ const family=String(db.profile?.familyName||'DayQuest').trim()||'DayQuest',groups=purchaseConsolidatedGroups(bills),total=bills.reduce((sum,bill)=>sum+billTotal(bill),0),lines=[family,title,period,''];
+ groups.forEach(group=>{
+  lines.push(group.name+' · '+group.bills.length+' Bills');
+  lines.push('Bills: '+group.bills.map(bill=>[bill.billNo||'',fmt(bill.date||'')].filter(Boolean).join(' ')).join(', '));
+  group.products.forEach(item=>lines.push(item.name+' | '+item.entries.map(entry=>fmt(entry.date)+' · '+numberText(entry.quantity)+' '+item.unit).join(' / ')+' | '+money(item.amount)));
+  lines.push('Supplier Total: '+money(group.total),'');
+ });
+ lines.push('Total Products: '+purchaseConsolidatedProductCount(groups),'Grand Total: '+money(total));
+ return lines.filter((line,index)=>line!==''||lines[index-1]!=='').join('\\n');
+}
 function purchaseReportDocument(bills,title='Purchase Report',period=''){
- const family=String(db.profile?.familyName||'DayQuest').trim()||'DayQuest',totals=purchaseReportTotals(bills);
- const sections=bills.map((b,index)=>{const lines=(b.lines||[]).map(line=>`<tr><td>${esc(line.product||'Product')}</td><td class="amount">${numberText(line.quantity)} ${esc(line.unit||'')}</td><td class="amount">${money(purchaseLineCost(b,line))}</td></tr>`).join('');
- const cash=Math.max(0,Number(b.cashPaid||0)),bank=Math.max(0,Number(b.bankPaid||0)),due=billCredit(b);
- return `<section class="bill"><h3>${index+1}. ${esc(b.supplier||'Cash purchase')} <small>Bill ${esc(b.billNo||'')}</small></h3><p>${esc(fmt(b.date||''))}</p><table><thead><tr><th>Product</th><th class="amount">Qty</th><th class="amount">Amount</th></tr></thead><tbody>${lines}</tbody></table><div class="payment">Cash ${money(cash)} · Bank ${money(bank)} · Due ${money(due)}</div><strong class="bill-total">Bill Total: ${money(billTotal(b))}</strong></section>`}).join('');
- return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(family)} · ${esc(title)}</title><style>body{font:12px Arial,sans-serif;color:#172033;margin:24px}header{text-align:center;margin-bottom:18px}h1{font-size:21px;margin:0 0 5px}h2{font-size:16px;margin:0 0 5px}header small{color:#687386}.bill{break-inside:avoid;margin:0 0 18px;padding:0 0 14px;border-bottom:1px solid #d8dee8}.bill h3{font-size:14px;margin:0 0 4px}.bill h3 small{font-size:11px;color:#687386;font-weight:400}.bill p{font-size:10px;color:#687386;margin:0 0 8px}table{width:100%;border-collapse:collapse;margin:6px 0}th,td{text-align:left;padding:6px;border-bottom:1px solid #e4e8ef}.amount{text-align:right;white-space:nowrap}.payment{font-size:10px;color:#596579;margin-top:6px}.bill-total{display:block;text-align:right;margin-top:5px}.summary{display:flex;justify-content:space-between;gap:12px;font-weight:bold;border-top:2px solid #172033;padding-top:10px;margin-top:16px}.foot{text-align:center;color:#8993a2;font-size:9px;margin-top:20px}@media print{body{margin:12mm}}</style></head><body><header><h1>${esc(family)}</h1><h2>${esc(title)}</h2><small>${esc(period||fmt(today()))}</small></header>${sections}<div class="summary"><span>Total Products: ${totals.products}</span><span>Grand Total: ${money(totals.total)}</span></div><div class="foot">Generated by Day Quest</div></body></html>`;
+ const family=String(db.profile?.familyName||'DayQuest').trim()||'DayQuest',totals=purchaseReportTotals(bills),consolidated=purchaseReportIsConsolidated();
+ let sections='';
+ if(consolidated){
+  const groups=purchaseConsolidatedGroups(bills);
+  sections=groups.map(group=>{
+   const billRefs=group.bills.map(bill=>[bill.billNo?'#'+bill.billNo:'',fmt(bill.date||'')].filter(Boolean).join(' ')).filter(Boolean).join(' · ');
+   const rows=group.products.map(item=>{
+    const dates=item.entries.map(entry=>'<span class="product-date">'+esc(fmt(entry.date))+' · '+numberText(entry.quantity)+' '+esc(item.unit)+'</span>').join('');
+    return '<tr><td><strong>'+esc(item.name)+'</strong><small class="product-dates">'+dates+'</small></td><td class="amount">'+money(item.amount)+'</td></tr>';
+   }).join('');
+   return '<section class="bill consolidated-bill"><h3>'+esc(group.name)+' <small>· '+group.bills.length+' Bills</small></h3><p>'+esc(billRefs)+'</p><table><thead><tr><th>Product · Date / Qty</th><th class="amount">Amount</th></tr></thead><tbody>'+rows+'</tbody></table><div class="supplier-total"><span>'+group.products.length+' Products</span><strong>Supplier Total: '+money(group.total)+'</strong></div></section>';
+  }).join('');
+ }else{
+  sections=bills.map((b,index)=>{
+   const lines=(b.lines||[]).map(line=>'<tr><td>'+esc(line.product||'Product')+'</td><td class="amount">'+numberText(line.quantity)+' '+esc(line.unit||'')+'</td><td class="amount">'+money(purchaseLineCost(b,line))+'</td></tr>').join('');
+   const cash=Math.max(0,Number(b.cashPaid||0)),bank=Math.max(0,Number(b.bankPaid||0)),due=billCredit(b);
+   return '<section class="bill"><h3>'+(index+1)+'. '+esc(b.supplier||'Cash purchase')+' <small>Bill '+esc(b.billNo||'')+'</small></h3><p>'+esc(fmt(b.date||''))+'</p><table><thead><tr><th>Product</th><th class="amount">Qty</th><th class="amount">Amount</th></tr></thead><tbody>'+lines+'</tbody></table><div class="payment">Cash '+money(cash)+' · Bank '+money(bank)+' · Due '+money(due)+'</div><strong class="bill-total">Bill Total: '+money(billTotal(b))+'</strong></section>';
+  }).join('');
+ }
+ const productCount=consolidated?purchaseConsolidatedProductCount(purchaseConsolidatedGroups(bills)):totals.products;
+ const reportTitle=consolidated?(title.includes('Consolidated')?title:title.replace('Purchase Report','Consolidated Purchase Report')):title;
+ return '<!doctype html><html><head><meta charset="utf-8"><title>'+esc(family)+' · '+esc(reportTitle)+'</title><style>'+
+ 'body{font:11px Arial,sans-serif;color:#172033;margin:18px}header{text-align:center;margin-bottom:10px}h1{font-size:19px;margin:0 0 3px}h2{font-size:14px;margin:0 0 3px}header small{color:#687386}'+
+ '.bill{break-inside:avoid;margin:0 0 9px;padding:0 0 7px;border-bottom:1px solid #d8dee8}.bill h3{font-size:12px;margin:0 0 2px}.bill h3 small{font-size:9px;color:#687386;font-weight:400}.bill p{font-size:9px;color:#687386;margin:0 0 3px}'+
+ 'table{width:100%;border-collapse:collapse;margin:3px 0}th,td{text-align:left;padding:3px 5px;border-bottom:1px solid #e4e8ef;vertical-align:top}.amount{text-align:right;white-space:nowrap}.payment{font-size:9px;color:#596579;margin-top:3px}.bill-total{display:block;text-align:right;margin-top:3px}'+
+ '.product-dates{display:block;margin-top:2px;color:#596579;font-size:9px;line-height:1.25}.product-date{display:block}.supplier-total{display:flex;justify-content:space-between;gap:8px;padding-top:3px;font-size:10px}'+
+ '.summary{display:flex;justify-content:space-between;align-items:center;gap:12px;white-space:nowrap;font-size:11px;font-weight:bold;border-top:2px solid #172033;padding-top:6px;margin-top:8px}.foot{text-align:center;color:#8993a2;font-size:8px;margin-top:10px}@media print{body{margin:10mm}}'+
+ '</style></head><body><header><h1>'+esc(family)+'</h1><h2>'+esc(reportTitle)+'</h2><small>'+esc(period||fmt(today()))+'</small></header>'+sections+'<div class="summary"><span>Total Products: '+productCount+'</span><span>Grand Total: '+money(totals.total)+'</span></div><div class="foot">Generated by Day Quest</div></body></html>';
 }
 function printPurchaseBills(ids,title='Purchase Report',period=''){const bills=purchaseBillsByIds(ids);if(!bills.length)return;const popup=window.open('','_blank');if(!popup){alert('Allow pop-ups to print this purchase report.');return}popup.document.open();popup.document.write(purchaseReportDocument(bills,title,period));popup.document.close();popup.onload=()=>{popup.focus();popup.print()}}
-async function sharePurchaseBills(ids,title='Purchase Report',period=''){const bills=purchaseBillsByIds(ids);if(!bills.length)return;const family=String(db.profile?.familyName||'DayQuest').trim()||'DayQuest',totals=purchaseReportTotals(bills),lines=bills.map(b=>[`${fmt(b.date||'')} · ${b.supplier||'Cash purchase'} · ${b.billNo||''}`,...(b.lines||[]).map(line=>`  ${line.product||'Product'} · ${numberText(line.quantity)} ${line.unit||''} · ${money(purchaseLineCost(b,line))}`),`  Cash ${money(b.cashPaid)} · Bank ${money(b.bankPaid)} · Due ${money(billCredit(b))} · Total ${money(billTotal(b))}`].join('\\n'));const text=[family,title,period,'',...lines,'',`Total Products: ${totals.products}`,`Grand Total: ${money(totals.total)}`].filter(Boolean).join('\\n');try{if(typeof navigator.share==='function')await navigator.share({title:family+' · '+title,text});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);alert('Purchase report copied. You can paste it into a message.')}else alert(text)}catch(error){if(error?.name!=='AbortError')alert('Could not share the purchase report.')}}
+async function sharePurchaseBills(ids,title='Purchase Report',period=''){
+ const bills=purchaseBillsByIds(ids);if(!bills.length)return;
+ const family=String(db.profile?.familyName||'DayQuest').trim()||'DayQuest',totals=purchaseReportTotals(bills),consolidated=purchaseReportIsConsolidated();
+ const reportTitle=consolidated?(title.includes('Consolidated')?title:title.replace('Purchase Report','Consolidated Purchase Report')):title;
+ const lines=bills.map(b=>[fmt(b.date||'')+' · '+(b.supplier||'Cash purchase')+' · '+(b.billNo||''),...(b.lines||[]).map(line=>'  '+(line.product||'Product')+' · '+numberText(line.quantity)+' '+(line.unit||'')+' · '+money(purchaseLineCost(b,line))),'  Cash '+money(b.cashPaid)+' · Bank '+money(b.bankPaid)+' · Due '+money(billCredit(b))+' · Total '+money(billTotal(b))].join('\\n'));
+ const text=consolidated?purchaseConsolidatedShareText(bills,reportTitle,period):[family,title,period,'',...lines,'','Total Products: '+totals.products,'Grand Total: '+money(totals.total)].filter(Boolean).join('\\n');
+ try{if(typeof navigator.share==='function')await navigator.share({title:family+' · '+reportTitle,text});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);alert('Purchase report copied. You can paste it into a message.')}else alert(text)}catch(error){if(error?.name!=='AbortError')alert('Could not share the purchase report.')}
+}
 function renderPurchaseSelectionToolbar(){const bar=$('purchaseSelectionToolbar');if(!bar)return;const selected=[...selectedPurchaseBillIds].filter(id=>db.purchaseBills.some(b=>String(b.id)===id)),bills=purchaseBillsByIds(selected),totals=purchaseReportTotals(bills);bar.hidden=!selected.length;$('purchaseSelectionSummary').textContent=`${selected.length} bills · ${money(totals.total)}`;$('purchaseSelectionShare').disabled=!selected.length;$('purchaseSelectionPrint').disabled=!selected.length;const all=[...document.querySelectorAll('[data-purchase-select]')];$('purchaseSelectAll').checked=all.length>0&&all.every(input=>input.checked)}
 function setupPurchaseReportActions(){
  const from=$('purchaseReportFromDate'),to=$('purchaseReportToDate');if(!from||from.dataset.bound)return;from.dataset.bound='1';to.dataset.bound='1';
@@ -6731,7 +6791,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261212-purchase-print-share-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261212-supplier-consolidated-report-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
