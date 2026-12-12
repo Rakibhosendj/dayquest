@@ -152,7 +152,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261212-expense-print-share-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261212-purchase-print-share-v1'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -310,7 +310,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261212-expense-print-share-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261212-purchase-print-share-v1'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -982,7 +982,7 @@ test("Menu and Expense entry assets and service worker cache versions match", ()
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261212-expense-print-share-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261212-purchase-print-share-v1'\)/);
 });
 
 
@@ -1051,9 +1051,9 @@ test("Money amount fields replace an existing zero on focus and restore zero whe
   assert.match(app, /if\(input\.value\.trim\(\)===''\)input\.value=input\.dataset\.zeroEntryDefault\|\|'0'/);
   assert.match(app, /document\.addEventListener\('focusin'/);
   assert.match(app, /document\.addEventListener\('focusout'/);
-  assert.match(app, /20261212-expense-print-share-v1/);
-  assert.match(html, /app\.js\?v=20261212-expense-print-share-v1/);
-  assert.match(worker, /dayquest-cache-v334-20261212-expense-print-share-v1/);
+  assert.match(app, /20261212-purchase-print-share-v1/);
+  assert.match(html, /app\.js\?v=20261212-purchase-print-share-v1/);
+  assert.match(worker, /dayquest-cache-v335-20261212-purchase-print-share-v1/);
 });
 
 
@@ -1131,11 +1131,11 @@ test("Recent Transactions includes a whole purchase bill once and keeps original
 test("Recent Transactions asset versions remain aligned with the service worker cache", () => {
   const cssAsset = html.match(/style\.css\?v=([^"']+)/)?.[1];
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
-  assert.equal(cssAsset, "20261212-expense-print-share-v1");
-  assert.equal(appAsset, "20261212-expense-print-share-v1");
+  assert.equal(cssAsset, "20261212-purchase-print-share-v1");
+  assert.equal(appAsset, "20261212-purchase-print-share-v1");
   assert.ok(worker.includes("./style.css?v=" + cssAsset));
   assert.ok(worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261212-expense-print-share-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261212-purchase-print-share-v1'\)/);
 });
 
 test("Purchase Bazar List toggle hides the open product checklist without clearing its selection", () => {
@@ -1182,12 +1182,12 @@ test("Expense reports support single and selected multiple expenses with family 
  assert.ok(app.includes('data-expense-print='));
  assert.ok(app.includes('data-expense-select='));
  assert.ok(css.includes('.expense-selection-toolbar'));
- assert.ok(worker.includes('dayquest-cache-v334-20261212-expense-print-share-v1'));
+ assert.ok(worker.includes('dayquest-cache-v335-20261212-purchase-print-share-v1'));
 });
 
 test("Recent Purchase Bills are collapsed by default and support compact individual, selected and date-range share/print reports",()=>{
  assert.match(html,/class="purchase-recent-collapse"/);
- assert.match(html,/<summary class="purchase-recent-summary">Recent Purchase Bills|<summary class="purchase-recent-summary">/);
+ assert.ok(html.includes('<summary class="purchase-recent-summary">'));
  assert.ok(html.includes('id="purchaseReportFromDate"')&&html.includes('id="purchaseReportToDate"'));
  assert.ok(html.includes('id="purchaseRangeShare"')&&html.includes('id="purchaseRangePrint"'));
  assert.ok(html.includes('id="purchaseSelectionToolbar"'));
@@ -1198,8 +1198,8 @@ test("Recent Purchase Bills are collapsed by default and support compact individ
  assert.ok(app.includes('data-purchase-select='));
  assert.ok(app.includes('data-purchase-share='));
  assert.ok(app.includes('data-purchase-print='));
- assert.match(app,/Total Products: \\${totals\.products\}/);
- assert.match(app,/Grand Total: \\$\{money\(totals\.total\)\}/);
+ assert.ok(app.includes('Total Products: ${totals.products}'));
+ assert.ok(app.includes('Grand Total: ${money(totals.total)}'));
  assert.ok(css.includes('.purchase-recent-collapse[open]'));
  assert.ok(css.includes('.purchase-bill-compact-row'));
  assert.ok(worker.includes('dayquest-cache-v335-20261212-purchase-print-share-v1'));
