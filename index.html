@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png?v=20261121-coin-check">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=20261121-coin-check">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=20261212-cash-purchase-actions-v1">
+<link rel="stylesheet" href="style.css?v=20261212-purchase-form-layout-v1">
 <title>DayQuest</title>
 </head>
 <body>
@@ -313,40 +313,40 @@
  <datalist id="productNameSuggestions"></datalist>
  <form id="purchaseBillForm" class="form purchase-form">
   <div class="purchase-header-grid">
-   <div class="purchase-bazar-dropdown">
+   <div class="purchase-bazar-dropdown" data-purchase-layout-field="bazarList">
    <button type="button" class="purchase-bazar-dropdown-toggle" id="purchaseBazarDropdownToggle" aria-expanded="false" aria-controls="purchaseBazarListMenu"><span>Bazar List</span><span class="purchase-bazar-dropdown-arrow" aria-hidden="true">▾</span></button>
    <div class="purchase-bazar-list-menu" id="purchaseBazarListMenu" hidden><div class="purchase-bazar-list-options" id="purchaseBazarListOptions"></div></div>
    <select id="purchaseBazarList" class="purchase-bazar-select-state" aria-hidden="true" tabindex="-1" hidden><option value="">Bazar List</option></select>
   </div>
-   <div id="bazarPurchasePicker" class="bazar-purchase-picker" hidden>
+   <div id="bazarPurchasePicker" class="bazar-purchase-picker" data-purchase-layout-field="bazarList" hidden>
     <div class="bazar-purchase-picker-head"><strong id="bazarPurchasePickerTitle">Select products</strong><label><input type="checkbox" id="bazarPurchaseSelectAll"> Select All</label></div>
     <div id="bazarPurchasePickerItems" class="bazar-purchase-picker-items"></div>
     <div class="bazar-purchase-grand-total"><span>Grand Total · All products</span><strong id="bazarPurchaseGrandTotal">৳0.00</strong></div>
     <div class="bazar-purchase-picker-foot"><span id="bazarPurchaseSelectionCount">0 selected</span><button type="button" class="primary" id="bazarAddSelectedProducts" disabled>Add Selected</button></div>
    </div>
-   <label>Supplier / store <span class="select-add"><select id="purchaseSupplier"><option value="">Select supplier (optional for fully paid purchases)</option></select><button type="button" class="mini-add" id="addSupplier">＋ Add</button></span></label>
-   <label>Auto bill number <input id="purchaseBillNo" maxlength="50" placeholder="Generated automatically" readonly aria-readonly="true"></label>
-   <label>Purchase date <input id="purchaseDate" type="date" required></label>
-   <label>General Budget <select id="purchaseGeneralBudget"><option value="">No budget link</option></select></label>
+   <label data-purchase-layout-field="supplier">Supplier / store <span class="select-add"><select id="purchaseSupplier"><option value="">Select supplier (optional for fully paid purchases)</option></select><button type="button" class="mini-add" id="addSupplier">＋ Add</button></span></label>
+   <label data-purchase-layout-field="billNo">Auto bill number <input id="purchaseBillNo" maxlength="50" placeholder="Generated automatically" readonly aria-readonly="true"></label>
+   <label data-purchase-layout-field="date">Purchase date <input id="purchaseDate" type="date" required></label>
+   <label data-purchase-layout-field="generalBudget">General Budget <select id="purchaseGeneralBudget"><option value="">No budget link</option></select></label>
   </div>
   <p class="hint purchase-edit-hint" id="purchaseEditHint" hidden></p>
   <div class="section-head form-section-head purchase-lines-heading"><h3>Products in this bill</h3></div>
   <div id="purchaseLines" class="purchase-lines"></div>
   <div class="purchase-lines-footer">
-   <label>Calculate <select id="purchaseAmountMode"><option value="rate">Unit</option><option value="quantity">Quantity</option></select></label>
-   <label>Discount <input id="purchaseDiscount" type="number" min="0" step="0.01" value="0"></label>
+   <label data-purchase-layout-field="amountMode">Calculate <select id="purchaseAmountMode"><option value="rate">Unit</option><option value="quantity">Quantity</option></select></label>
+   <label data-purchase-layout-field="discount">Discount <input id="purchaseDiscount" type="number" min="0" step="0.01" value="0"></label>
    <div class="purchase-subtotal-inline"><span>Subtotal</span><strong id="purchaseSubtotal">৳0.00</strong></div>
    <button type="button" class="mini-add purchase-add-line-button" id="addPurchaseLine" aria-label="Add line" title="Add line">＋ Add line</button>
   </div>
   <div class="purchase-adjustments">
-   <label class="purchase-transit-separate">Transit Cost <input id="purchaseTransitCost" type="number" min="0" step="0.01" value="0"></label>
-   <label class="purchase-transit-method">Transit paid from <select id="purchaseTransitPaidFrom"><option value="Cash">Cash</option><option value="Bank">Bank</option></select></label>
+   <label class="purchase-transit-separate" data-purchase-layout-field="transitCost">Transit Cost <input id="purchaseTransitCost" type="number" min="0" step="0.01" value="0"></label>
+   <label class="purchase-transit-method" data-purchase-layout-field="transitPaidFrom">Transit paid from <select id="purchaseTransitPaidFrom"><option value="Cash">Cash</option><option value="Bank">Bank</option></select></label>
    <div class="total-preview"><span>Bill total</span><strong id="purchaseBillTotal">৳0.00</strong></div>
    <div class="total-preview purchase-landed-preview"><span>Product cost incl. transit</span><strong id="purchaseLandedCost">৳0.00</strong></div>
   </div>
   <div class="form-grid purchase-payment-grid">
-   <label>Cash paid now <input id="purchaseCashPaid" type="number" min="0" step="0.01" value="0"></label>
-   <label>Bank paid now <input id="purchaseBankPaid" type="number" min="0" step="0.01" value="0"></label>
+   <label data-purchase-layout-field="cashPaid">Cash paid now <input id="purchaseCashPaid" type="number" min="0" step="0.01" value="0"></label>
+   <label data-purchase-layout-field="bankPaid">Bank paid now <input id="purchaseBankPaid" type="number" min="0" step="0.01" value="0"></label>
   </div>
   <div class="total-preview credit-preview"><span>Credit / payable to supplier</span><strong id="purchaseCreditTotal">৳0.00</strong></div>
   <input id="purchaseNote" type="hidden">
@@ -920,6 +920,12 @@
   <div id="expenseFormLayoutSettingsList" class="expense-form-layout-list"></div>
   <div class="dashboard-layout-settings-actions"><button id="expenseFormLayoutReset" class="secondary" type="button">Restore Default</button></div>
  </details>
+ <details class="settings-card dashboard-layout-settings-card purchase-form-layout-settings-card">
+  <summary class="section-head settings-section-head"><h3>Purchase Form Layout</h3></summary>
+  <p class="settings-copy">Choose which fields appear in the Purchase form. Required fields stay visible. Hidden fields keep their saved values.</p>
+  <div id="purchaseFormLayoutSettingsList" class="purchase-form-layout-list"></div>
+  <div class="dashboard-layout-settings-actions"><button id="purchaseFormLayoutReset" class="secondary" type="button">Restore Default</button></div>
+ </details>
  <details class="settings-card menu-layout-settings-card">
   <summary class="section-head settings-section-head"><h3>Menu Layout</h3></summary>
   <div id="menuLayoutSettingsList" class="menu-layout-settings-list"></div>
@@ -1391,5 +1397,5 @@
 <dialog id="dqMessageDialog" class="dq-message-dialog" aria-labelledby="dqMessageTitle"><div class="dq-message-card"><div class="dq-message-brand"><img src="icons/icon-192.png?v=20261121-coin-check" alt="DayQuest app icon"><h2 id="dqMessageTitle">DayQuest</h2></div><p id="dqMessageText"></p><input id="dqMessagePromptInput" class="dq-message-prompt-input" type="text" maxlength="200" autocomplete="off" aria-label="Enter a value" hidden><div class="dq-message-actions"><button id="dqMessageCancel" class="secondary" type="button" hidden>Cancel</button><button id="dqMessageOk" class="primary" type="button">OK</button></div></div></dialog>
 <script src="cloud-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" crossorigin="anonymous"></script>
-<script src="app.js?v=20261212-cash-purchase-actions-v1"></script>
+<script src="app.js?v=20261212-purchase-form-layout-v1"></script>
 </body></html>

@@ -1051,6 +1051,58 @@ function setupExpenseFormLayoutSettings(){
  host.addEventListener('change',event=>{const input=event.target.closest('[data-expense-layout-toggle]');if(!input||!host.contains(input))return;const prefs=expenseFormLayoutVisibility();prefs[input.dataset.expenseLayoutToggle]=input.checked;saveExpenseFormLayout(prefs)});
  $('expenseFormLayoutReset')?.addEventListener('click',()=>saveExpenseFormLayout({}));
 }
+
+const PURCHASE_FORM_LAYOUT_FIELDS=[
+ {key:'bazarList',label:'Bazar List',defaultVisible:true},
+ {key:'supplier',label:'Supplier',defaultVisible:true},
+ {key:'billNo',label:'Bill No. (Auto-generated)',defaultVisible:false},
+ {key:'date',label:'Purchase Date',required:true,defaultVisible:true},
+ {key:'generalBudget',label:'General Budget',defaultVisible:false},
+ {key:'product',label:'Product',required:true,defaultVisible:true},
+ {key:'quantity',label:'Quantity',required:true,defaultVisible:true},
+ {key:'unit',label:'Unit',required:true,defaultVisible:true},
+ {key:'rate',label:'Rate per unit',required:true,defaultVisible:true},
+ {key:'amount',label:'Line amount',required:true,defaultVisible:true},
+ {key:'amountMode',label:'Calculate mode',defaultVisible:true},
+ {key:'discount',label:'Discount',defaultVisible:true},
+ {key:'transitCost',label:'Transit Cost',defaultVisible:true},
+ {key:'transitPaidFrom',label:'Transit paid from',defaultVisible:true},
+ {key:'cashPaid',label:'Cash paid now',defaultVisible:true},
+ {key:'bankPaid',label:'Bank paid now',defaultVisible:true}
+];
+function normalizePurchaseFormLayout(prefs=db.settings?.purchaseFormLayout){
+ const source=prefs&&typeof prefs==='object'&&!Array.isArray(prefs)?prefs:{};
+ return Object.fromEntries(PURCHASE_FORM_LAYOUT_FIELDS.map(field=>[field.key,field.required?true:(Object.prototype.hasOwnProperty.call(source,field.key)?source[field.key]!==false:field.defaultVisible)]));
+}
+function purchaseFormLayoutVisibility(){return normalizePurchaseFormLayout()}
+function renderPurchaseFormLayoutSettings(prefs=purchaseFormLayoutVisibility()){
+ const host=$('purchaseFormLayoutSettingsList');if(!host)return;
+ const normalized=normalizePurchaseFormLayout(prefs);
+ host.innerHTML=PURCHASE_FORM_LAYOUT_FIELDS.map(field=>{
+  const visible=normalized[field.key]!==false;
+  return `<label class="settings-toggle-row purchase-form-layout-toggle"><input type="checkbox" data-purchase-layout-toggle="${field.key}" ${visible?'checked':''} ${field.required?'disabled':''}><span>${esc(field.label)}</span><strong>${field.required?'Required':(visible?'ON':'OFF')}</strong></label>`;
+ }).join('');
+}
+function applyPurchaseFormLayout(prefs=purchaseFormLayoutVisibility()){
+ const normalized=normalizePurchaseFormLayout(prefs),form=$('purchaseBillForm');
+ if(!form)return;
+ form.querySelectorAll('[data-purchase-layout-field]').forEach(node=>{node.hidden=normalized[node.dataset.purchaseLayoutField]===false});
+ if(normalized.bazarList===false){
+  const picker=$('bazarPurchasePicker');if(picker)picker.hidden=true;
+  const menu=$('purchaseBazarListMenu');if(menu)menu.hidden=true;
+  const toggle=$('purchaseBazarDropdownToggle');if(toggle)toggle.setAttribute('aria-expanded','false');
+ }
+}
+function savePurchaseFormLayout(prefs){
+ const normalized=normalizePurchaseFormLayout(prefs);db.settings.purchaseFormLayout=normalized;save();applyPurchaseFormLayout(normalized);renderPurchaseFormLayoutSettings(normalized);
+}
+function setupPurchaseFormLayoutSettings(){
+ const host=$('purchaseFormLayoutSettingsList');if(!host||host.dataset.purchaseFormLayoutBound==='true')return;
+ host.dataset.purchaseFormLayoutBound='true';
+ host.addEventListener('change',event=>{const input=event.target.closest('[data-purchase-layout-toggle]');if(!input||!host.contains(input))return;const prefs=purchaseFormLayoutVisibility();prefs[input.dataset.purchaseLayoutToggle]=input.checked;savePurchaseFormLayout(prefs)});
+ $('purchaseFormLayoutReset')?.addEventListener('click',()=>savePurchaseFormLayout({}));
+}
+
 function saveDashboardLayoutVisibility(prefs){
  const normalized=Object.fromEntries(DASHBOARD_LAYOUT_SECTIONS.map(section=>[section.key,prefs?.[section.key]!==false]));
  try{localStorage.setItem(dashboardLayoutStorageKey(),JSON.stringify(normalized))}
@@ -1352,7 +1404,7 @@ window.addEventListener('popstate',event=>{
 
 function setTab(t,options={}){
  const currentPage=document.querySelector('.panel.active')?.id;
- if(t==='settings'){renderMenuLayoutSettings();renderExpenseFormLayoutSettings()}
+ if(t==='settings'){renderMenuLayoutSettings();renderExpenseFormLayoutSettings();renderPurchaseFormLayoutSettings()}
  if(t==='accountDueSettlement'&&currentPage&&currentPage!=='accountDueSettlement'){
   accountSettlementReturn=currentPage==='reports'
    ?{page:'reports',section:document.querySelector('[data-report-go].active')?.dataset.reportGo||'members'}
@@ -1371,6 +1423,7 @@ function setTab(t,options={}){
  // Refresh recent records and page lists whenever a page is opened, including after cloud/profile/settings changes.
  render();
  if(t==='expenseEntries')applyExpenseFormLayout();
+ if(t==='purchaseBills')applyPurchaseFormLayout();
  const activeTab=tabs.find(b=>b.dataset.tab===activeMenuTab);
  const requestedReportSection=options.reportSection;
  const activeReportSection=t==='reports'
@@ -1399,7 +1452,7 @@ function setTab(t,options={}){
    activateReportSection('members');
   }
  }
- if(t==='settings'){renderPurchaseCategorySettings();renderMasterLists();renderProductCatalogSettings();renderMealPersonDates();renderNotificationSettings();renderDashboardLayoutSettings();renderExpenseFormLayoutSettings();$('quickButtonColorInput').value=db.settings.quickButtonColor||'#ee7d2f';$('quickButtonColorValue').textContent=(db.settings.quickButtonColor||'#ee7d2f').toUpperCase();if($('quickButtonVibration'))$('quickButtonVibration').checked=db.settings.quickButtonVibration!==false;if($('overviewSortingEnabled'))$('overviewSortingEnabled').checked=db.settings.overviewSortingEnabled!==false;$('requireSupplierForDuePurchase').checked=db.settings.requireSupplierForDuePurchase!==false;$('allowPurchaseBillEdits').checked=db.settings.allowPurchaseBillEdits!==false;$('bankCreditOption').checked=db.settings.bankCreditOption===true;fillQuickActionOptions($('quickActionIncomeType')?.value||'', $('quickActionIncomeBy')?.value||'');renderQuickMemberOptions(quickSelectedMembers());updateQuickActionTypeFields();renderQuickActionManager();}
+ if(t==='settings'){renderPurchaseCategorySettings();renderMasterLists();renderProductCatalogSettings();renderMealPersonDates();renderNotificationSettings();renderDashboardLayoutSettings();renderExpenseFormLayoutSettings();renderPurchaseFormLayoutSettings();$('quickButtonColorInput').value=db.settings.quickButtonColor||'#ee7d2f';$('quickButtonColorValue').textContent=(db.settings.quickButtonColor||'#ee7d2f').toUpperCase();if($('quickButtonVibration'))$('quickButtonVibration').checked=db.settings.quickButtonVibration!==false;if($('overviewSortingEnabled'))$('overviewSortingEnabled').checked=db.settings.overviewSortingEnabled!==false;$('requireSupplierForDuePurchase').checked=db.settings.requireSupplierForDuePurchase!==false;$('allowPurchaseBillEdits').checked=db.settings.allowPurchaseBillEdits!==false;$('bankCreditOption').checked=db.settings.bankCreditOption===true;fillQuickActionOptions($('quickActionIncomeType')?.value||'', $('quickActionIncomeBy')?.value||'');renderQuickMemberOptions(quickSelectedMembers());updateQuickActionTypeFields();renderQuickActionManager();}
  if(t==='loans'){if(!$('loanDate').value)$('loanDate').value=today();renderLoans();}
  if(t==='quickExpenses'){renderQuickMemberOptions(quickSelectedMembers());fillQuickActionOptions($('quickActionIncomeType')?.value||'', $('quickActionIncomeBy')?.value||'');renderQuickActions();}
  if(t==='questSetup'){if($('questSetupList'))$('questSetupList').innerHTML=questHTML(dayQuests(questLocalDate()),true);}
@@ -1426,7 +1479,7 @@ function setTab(t,options={}){
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 $('backButton').onclick=goBackToPreviousPage;
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>setTab(b.dataset.go));
-setupSideMenuSectionToggles();setupSideMenuReordering();applySideMenuOrder();setupOverviewSectionReordering();setupDashboardLayoutSettings();setupExpenseFormLayoutSettings();applyExpenseFormLayout();setupMenuLayoutSettings();applyMenuLayoutVisibility();applyOverviewSectionOrder();setupOverviewButtonSorting();
+setupSideMenuSectionToggles();setupSideMenuReordering();applySideMenuOrder();setupOverviewSectionReordering();setupDashboardLayoutSettings();setupExpenseFormLayoutSettings();applyExpenseFormLayout();setupPurchaseFormLayoutSettings();applyPurchaseFormLayout();setupMenuLayoutSettings();applyMenuLayoutVisibility();applyOverviewSectionOrder();setupOverviewButtonSorting();
 $('menuToggle').onclick=()=>{
  if(window.innerWidth>=760){
   const hidden=$('appLayout').classList.toggle('sidebar-collapsed');
@@ -2365,10 +2418,10 @@ function purchaseLineTemplate(line,index){
  const bazarProgress=line.bazarListId?`<small class="purchase-bazar-progress">Planned ${numberText(line.bazarPlannedQty)} ${esc(line.unit||'')} · Already bought ${numberText(line.bazarPurchasedQty)} · Remaining ${numberText(line.bazarRemainingQty)}</small>`:'';
  return `<div class="purchase-line" data-line-index="${index}">
   <div class="purchase-line-top"><strong>Product ${index+1}</strong><button type="button" class="delete remove-purchase-line" data-index="${index}" ${purchaseLines.length===1&&!line.bazarItemId?'disabled':''}>Remove</button></div>
-  <div class="purchase-product-name-row"><label>Product name <span class="pl-product-input-wrap"><input class="pl-product" list="productNameSuggestions" maxlength="80" value="${esc(line.product||'')}" placeholder="Product name" ${line.bazarItemId?'readonly title="Linked to Bazar List"':''} required><span class="pl-last-rate-popup" hidden aria-hidden="true"></span></span></label></div>
+  <div class="purchase-product-name-row"><label data-purchase-layout-field="product">Product name <span class="pl-product-input-wrap"><input class="pl-product" list="productNameSuggestions" maxlength="80" value="${esc(line.product||'')}" placeholder="Product name" ${line.bazarItemId?'readonly title="Linked to Bazar List"':''} required><span class="pl-last-rate-popup" hidden aria-hidden="true"></span></span></label></div>
   ${bazarProgress}
-  <div class="purchase-numbers-grid"><div class="form-grid"><label>Quantity <input class="pl-quantity" type="number" min="0.001" step="any" value="${Number(line.quantity??1)}" required></label><label>Unit <span class="select-add"><select class="pl-unit">${units}</select><button type="button" class="mini-add pl-add-unit" data-index="${index}">＋ Add</button></span></label></div>
-  <div class="form-grid"><label>Rate per unit <input class="pl-rate" type="number" min="0" step="any" value="${Number(line.rate||0)}" required></label><label>Line amount <input class="pl-amount" type="number" min="0" step="any" value="${purchaseLineAmount(line)}" required></label></div></div>
+  <div class="purchase-numbers-grid"><div class="form-grid"><label data-purchase-layout-field="quantity">Quantity <input class="pl-quantity" type="number" min="0.001" step="any" value="${Number(line.quantity??1)}" required></label><label data-purchase-layout-field="unit">Unit <span class="select-add"><select class="pl-unit">${units}</select><button type="button" class="mini-add pl-add-unit" data-index="${index}">＋ Add</button></span></label></div>
+  <div class="form-grid"><label data-purchase-layout-field="rate">Rate per unit <input class="pl-rate" type="number" min="0" step="any" value="${Number(line.rate||0)}" required></label><label data-purchase-layout-field="amount">Line amount <input class="pl-amount" type="number" min="0" step="any" value="${purchaseLineAmount(line)}" required></label></div></div>
   <p class="pl-calc-message" role="status" aria-live="polite">${esc(line.calcError||'')}</p>
  </div>`;
 }
@@ -2393,6 +2446,7 @@ function applyPurchaseLineAmount(index){
 }
 function renderPurchaseLines(){
  $('purchaseLines').innerHTML=purchaseLines.map(purchaseLineTemplate).join('');
+ applyPurchaseFormLayout();
  $('purchaseLines').querySelectorAll('.purchase-line').forEach((node,index)=>node.querySelectorAll('input,select').forEach(el=>{
   const prop=el.classList.contains('pl-product')?'product':el.classList.contains('pl-product-type')?'productType':el.classList.contains('pl-category')?'category':el.classList.contains('pl-quantity')?'quantity':el.classList.contains('pl-unit')?'unit':el.classList.contains('pl-rate')?'rate':'amount';
   const handle=()=>{
@@ -6809,7 +6863,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261212-cash-purchase-actions-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261212-purchase-form-layout-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
