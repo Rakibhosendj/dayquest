@@ -2576,16 +2576,26 @@ function renderPurchaseBazarPicker(listId,show=true){
  const panel=$('bazarPurchasePicker'),host=$('bazarPurchasePickerItems');
  if(!list||!panel||!host)return false;
  const items=Array.isArray(list.items)?list.items.filter(item=>item&&String(item.product||'').trim()):[];
+ const pendingItems=items.filter(item=>Math.max(0,Number(item.plannedQty||0)-Number(item.purchasedQty||0))>0);
+ const completedItems=items.filter(item=>Math.max(0,Number(item.plannedQty||0)-Number(item.purchasedQty||0))<=0);
  const added=new Set(purchaseLines.filter(line=>String(line.bazarListId||'')===String(listId)&&line.bazarItemId).map(line=>String(line.bazarItemId)));
  $('bazarPurchasePickerTitle').textContent=list.name||'Bazar List';
- host.innerHTML=items.map(item=>{
+ const pendingMarkup=pendingItems.map(item=>{
   const planned=Math.max(0,Number(item.plannedQty||0)),purchased=Math.max(0,Number(item.purchasedQty||0)),remaining=Math.max(0,planned-purchased),unit=String(item.unit||'kg');
   const lineAmount=bazarListPlannedItemAmount(item),lineRate=bazarListPlannedItemRate(item);
-  const planText=numberText(planned)+' '+esc(unit)+' × '+money(lineRate);
-  if(remaining<=0)return '<div class="bazar-purchase-option is-complete"><span><strong>'+esc(item.product)+'</strong><small>'+planText+' · Purchased '+numberText(purchased)+' '+esc(unit)+'</small></span><strong class="bazar-purchase-option-amount">'+money(lineAmount)+'</strong><em>Complete</em></div>';
-  const wasAdded=added.has(String(item.id));
+  const planText=numberText(planned)+' '+esc(unit)+' × '+money(lineRate),wasAdded=added.has(String(item.id));
   return '<label class="bazar-purchase-option"><input type="checkbox" data-bazar-purchase-item value="'+esc(item.id)+'" '+(wasAdded?'checked disabled':'')+'><span><strong>'+esc(item.product)+'</strong><small>'+planText+' · Remaining '+numberText(remaining)+' '+esc(unit)+'</small></span><strong class="bazar-purchase-option-amount">'+money(lineAmount)+'</strong>'+(wasAdded?'<em>Added</em>':'')+'</label>';
- }).join('')||empty('No products in this Bazar List.');
+ }).join('');
+ const completedMarkup=completedItems.map(item=>{
+  const planned=Math.max(0,Number(item.plannedQty||0)),purchased=Math.max(0,Number(item.purchasedQty||0)),unit=String(item.unit||'kg');
+  const lineAmount=bazarListPlannedItemAmount(item),lineRate=bazarListPlannedItemRate(item);
+  const planText=numberText(planned)+' '+esc(unit)+' × '+money(lineRate);
+  return '<div class="bazar-purchase-option is-complete"><span><strong>'+esc(item.product)+'</strong><small>'+planText+' · Purchased '+numberText(purchased)+' '+esc(unit)+'</small></span><strong class="bazar-purchase-option-amount">'+money(lineAmount)+'</strong><em>Complete</em></div>';
+ }).join('');
+ const sections=[];
+ if(pendingItems.length)sections.push('<div class="bazar-purchase-group-title"><strong>Uncompleted Products</strong><span>'+pendingItems.length+' remaining</span></div>'+pendingMarkup);
+ if(completedItems.length)sections.push('<div class="bazar-purchase-group-title is-complete"><strong>Completed Products</strong><span>'+completedItems.length+' purchased</span></div>'+completedMarkup);
+ host.innerHTML=sections.join('')||empty('No products in this Bazar List.');
  const totalHost=$('bazarPurchaseGrandTotal');if(totalHost)totalHost.textContent=money(bazarListGrandTotal(list));
  panel.hidden=!show;
  updateBazarPurchasePickerSelection();
@@ -6673,7 +6683,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261212-bazar-picker-toggle-close-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261212-bazar-pending-first-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
