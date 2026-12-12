@@ -1228,7 +1228,8 @@ test("Recent Purchase Bills group supplier-less cash purchases under one expanda
  assert.match(app,/data-purchase-share-group="cash"/);
  assert.match(app,/data-purchase-print-group="cash"/);
  assert.match(app,/db\.purchaseBills\.filter\(isCashPurchaseBill\)/);
- assert.match(app,/purchaseBillCardHTML\(bill\)/);\n assert.match(app,/class="purchase-bill-compact-row" data-bill-summary/);
+ assert.match(app,/purchaseBillCardHTML\(bill\)/);
+ assert.match(app,/class="purchase-bill-compact-row" data-bill-summary/);
  assert.match(css,/\.purchase-cash-group-details\[hidden\]/);
  assert.match(css,/\.purchase-cash-group-row/);
  assert.match(worker,/dayquest-cache-v337-20261212-cash-purchase-actions-v1/);
