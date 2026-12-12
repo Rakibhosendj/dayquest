@@ -3909,3 +3909,5 @@ body{color:var(--dq-font-color,#263b5c)}
 .purchase-form-layout-toggle{min-height:40px;padding:8px 10px}
 .purchase-form-layout-toggle strong{margin-left:auto;color:#64748b;font-size:10px}
 .purchase-form [data-purchase-layout-field][hidden]{display:none!important}
+
+.purchase-subtotal-inline[hidden]{display:none!important}

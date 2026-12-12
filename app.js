@@ -2501,6 +2501,7 @@ function updatePurchaseTotals(){
   if(message)message.textContent=l.calcError||'';
  });
  const subtotal=currentPurchaseSubtotal(),transit=Math.max(0,Number($('purchaseTransitCost')?.value||0)),discount=Math.max(0,Number($('purchaseDiscount')?.value||0)),total=currentPurchaseTotal(),landedTotal=roundPurchaseAmount(total+transit),cash=Number($('purchaseCashPaid').value||0),bank=Number($('purchaseBankPaid').value||0),credit=Math.max(0,total-cash-bank),balances=calculateBalances();
+ const subtotalPreview=$('purchaseSubtotal')?.closest('.purchase-subtotal-inline');if(subtotalPreview)subtotalPreview.hidden=discount<=0;
  if($('purchaseSubtotal'))$('purchaseSubtotal').textContent=money(subtotal);$('purchaseBillTotal').textContent=money(total);$('purchaseLandedCost').textContent=money(landedTotal);$('purchaseCreditTotal').textContent=money(credit);$('purchaseCashBalance').textContent=money(balances.cash);$('purchaseBankBalance').textContent=money(balances.bank);
  const paymentTooHigh=cash+bank>total+0.000001,discountTooHigh=discount>subtotal+0.000001,invalid=paymentTooHigh||discountTooHigh;$('purchaseCreditTotal').classList.toggle('invalid-total',invalid);$('purchaseBillSubmit').disabled=invalid;if(editingPurchaseBillId&&invalid&&$('purchaseEditHint')){$('purchaseEditHint').textContent=paymentTooHigh?'Cash paid plus bank paid is greater than the corrected bill total. Reduce one of the paid amounts before updating.':'The discount cannot exceed the product subtotal.';$('purchaseEditHint').hidden=false}
 
@@ -6863,7 +6864,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261212-purchase-transit-layout-v2').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261212-purchase-subtotal-toggle-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
