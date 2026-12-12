@@ -1,4 +1,4 @@
-const CACHE = 'dayquest-cache-v332-20261212-bazar-pending-first-v1';
+const CACHE = 'dayquest-cache-v333-20261212-bazar-pending-first-v1';
 const SUPABASE_SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js';
 const FILES = [
   './',
