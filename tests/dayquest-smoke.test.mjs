@@ -559,7 +559,8 @@ test("Bazar List is optional, adds checked products without clearing manual line
   assert.match(app, /\$\('bazarPurchasePicker'\)\.hidden=true;[\s\S]*?\$\('purchaseBazarList'\)\.value='';[\s\S]*?\$\('purchaseBazarList'\)\.dataset\.loadedListId='';/);
   assert.doesNotMatch(app.match(/async function handlePurchaseBazarListChange\(\)[\s\S]*?\n\}/)?.[0]||'', /Replace the current purchase lines|purchaseLines=\[defaultPurchaseLine\(\)\]/);
   assert.match(app, /bazarListId:sourceBazarList\?\.id\|\|linkedBazarListIds\[0\]/);
-  assert.match(app, /renderPurchaseBazarPicker\(listId\)/);
+  const bazarLoader=app.slice(app.indexOf("function loadPurchaseLinesFromBazarList(listId)"),app.indexOf("async function startBazarPurchase"));
+  assert.doesNotMatch(bazarLoader, /renderPurchaseBazarPicker\(listId\)/);
   assert.match(app, /new Set\(\[previousBazarListId,values\.bazarListId,\.\.\.lines\.map\(line=>String\(line\.bazarListId\|\|''\)\)\]\.filter\(Boolean\)\)\.forEach\(listId=>syncBazarListPurchaseProgress\(listId\)\)/);
   assert.match(app, /syncBazarListPurchaseProgress\(b\.bazarListId\)/);
   assert.match(app, /data-bazar-purchase/);
@@ -1338,7 +1339,7 @@ test("Purchase line shows one Product N label with the name input and accessible
 
 test("Importing Bazar List products and adding a manual product line keep both Bazar panels collapsed", () => {
   const loadStart=app.indexOf("function loadPurchaseLinesFromBazarList(listId){");
-  const loadEnd=app.indexOf("\\nasync function startBazarPurchase",loadStart);
+  const loadEnd=app.indexOf("\nasync function startBazarPurchase",loadStart);
   const loader=loadStart>=0&&loadEnd>loadStart?app.slice(loadStart,loadEnd):"";
   assert.ok(loader,"Bazar List product loader exists");
   assert.match(loader,/\$\('bazarPurchasePicker'\)\.hidden=true/);
