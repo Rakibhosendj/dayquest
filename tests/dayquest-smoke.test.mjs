@@ -1182,13 +1182,14 @@ test("Expense reports support single and selected multiple expenses with family 
  assert.ok(app.includes('data-expense-print='));
  assert.ok(app.includes('data-expense-select='));
  assert.ok(css.includes('.expense-selection-toolbar'));
- assert.ok(worker.includes('dayquest-cache-v335-20261212-supplier-consolidated-report-v1'));
+ assert.ok(worker.includes('dayquest-cache-v336-20261212-supplier-consolidated-report-v1'));
 });
 
 test("Recent Purchase Bills are collapsed by default and support compact individual, selected and date-range share/print reports",()=>{
  assert.match(html,/class="purchase-recent-collapse"/);
  assert.ok(html.includes('<summary class="purchase-recent-summary">'));
  assert.ok(html.includes('id="purchaseReportFromDate"')&&html.includes('id="purchaseReportToDate"'));
+ assert.ok(html.includes('id="purchaseReportFormat"'));
  assert.ok(html.includes('id="purchaseRangeShare"')&&html.includes('id="purchaseRangePrint"'));
  assert.ok(html.includes('id="purchaseSelectionToolbar"'));
  assert.ok(app.includes('function purchaseReportDocument(bills'));
@@ -1198,11 +1199,11 @@ test("Recent Purchase Bills are collapsed by default and support compact individ
  assert.ok(app.includes('data-purchase-select='));
  assert.ok(app.includes('data-purchase-share='));
  assert.ok(app.includes('data-purchase-print='));
- assert.ok(app.includes('Total Products: ${totals.products}'));
- assert.ok(app.includes('Grand Total: ${money(totals.total)}'));
+ assert.ok(app.includes("'Total Products: '+productCount"));
+ assert.ok(app.includes("'Grand Total: '+money(totals.total)"));
  assert.ok(css.includes('.purchase-recent-collapse[open]'));
  assert.ok(css.includes('.purchase-bill-compact-row'));
- assert.ok(worker.includes('dayquest-cache-v335-20261212-supplier-consolidated-report-v1'));
+ assert.ok(worker.includes('dayquest-cache-v336-20261212-supplier-consolidated-report-v1'));
 });
 
 test("Supplier-wise consolidated purchase reports combine matching products by supplier and date with compact totals",()=>{
