@@ -2679,8 +2679,9 @@ function loadPurchaseLinesFromBazarList(listId){
  if($('purchaseGeneralBudget'))$('purchaseGeneralBudget').value=list.generalBudgetId||'';
  if($('purchaseNote')&&!String($('purchaseNote').value||'').trim())$('purchaseNote').value='Bazar List: '+String(list.name||'');
  renderPurchaseLines();updatePurchaseTotals();
- $('bazarPurchasePicker').hidden=false;
- renderPurchaseBazarPicker(listId);
+ // Keep the Bazar List checklist collapsed after importing products into the purchase.
+ $('bazarPurchasePicker').hidden=true;
+ setPurchaseBazarDropdownOpen(false);
  return true;
 }
 async function startBazarPurchase(){
@@ -2937,7 +2938,7 @@ $('purchaseAmountMode').addEventListener('change',()=>{
  purchaseLines.forEach((line,index)=>{line.amountMode=mode;if(purchaseLineAmount(line)>0)applyPurchaseLineAmount(index);else{line.calcError='';line.amountPending=false}});
  renderPurchaseLines();
 });
-$('addPurchaseLine').onclick=()=>{const line=defaultPurchaseLine();line.amountMode=$('purchaseAmountMode').value==='quantity'?'quantity':'rate';purchaseLines.push(line);renderPurchaseLines()};
+$('addPurchaseLine').onclick=()=>{const line=defaultPurchaseLine();line.amountMode=$('purchaseAmountMode').value==='quantity'?'quantity':'rate';purchaseLines.push(line);renderPurchaseLines();$('bazarPurchasePicker').hidden=true;setPurchaseBazarDropdownOpen(false)};
 $('purchaseCashPaid').oninput=updatePurchaseTotals;$('purchaseBankPaid').oninput=updatePurchaseTotals;$('purchaseTransitCost').oninput=updatePurchaseTotals;$('purchaseTransitPaidFrom').onchange=updatePurchaseTotals;$('purchaseDiscount').oninput=updatePurchaseTotals;
 const purchaseSupplierDialog=$('purchaseSupplierDialog'),purchaseSupplierDialogForm=$('purchaseSupplierDialogForm'),purchaseSupplierDialogName=$('purchaseSupplierDialogName');
 $('addSupplier').onclick=()=>{
@@ -6863,7 +6864,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261212-purchase-product-row-v2').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261212-purchase-bazar-collapse-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
