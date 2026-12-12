@@ -2409,16 +2409,7 @@ function purchaseLineAmount(line){
 function purchaseLineTemplate(line,index){
  if(line.bazarAlreadyPurchased){
   return `<div class="purchase-line purchase-bazar-complete" data-line-index="${index}">
-   <div class="purchase-line-top"><strong>Product ${index+1}</strong><span class="purchase-bazar-complete-tag">Purchased</span></div>
-   <div class="purchase-bazar-complete-name">${esc(line.product||'Product')}</div>
-   <small>Planned ${numberText(line.bazarPlannedQty)} ${esc(line.unit||'')} · Purchased ${numberText(line.bazarPurchasedQty)} ${esc(line.unit||'')}</small>
-  </div>`;
- }
- const units=db.units.map(u=>`<option value="${esc(u)}" ${line.unit===u?'selected':''}>${esc(u)}</option>`).join('');
- const bazarProgress=line.bazarListId?`<small class="purchase-bazar-progress">Planned ${numberText(line.bazarPlannedQty)} ${esc(line.unit||'')} · Already bought ${numberText(line.bazarPurchasedQty)} · Remaining ${numberText(line.bazarRemainingQty)}</small>`:'';
- return `<div class="purchase-line" data-line-index="${index}">
-  <div class="purchase-line-top"><strong>Product ${index+1}</strong><button type="button" class="delete remove-purchase-line" data-index="${index}" ${purchaseLines.length===1&&!line.bazarItemId?'disabled':''}>Remove</button></div>
-  <div class="purchase-product-name-row"><label data-purchase-layout-field="product">Product name <span class="pl-product-input-wrap"><input class="pl-product" list="productNameSuggestions" maxlength="80" value="${esc(line.product||'')}" placeholder="Product name" ${line.bazarItemId?'readonly title="Linked to Bazar List"':''} required><span class="pl-last-rate-popup" hidden aria-hidden="true"></span></span></label></div>
+   <div class="purchase-product-name-row"><label data-purchase-layout-field="product"><strong>Product \${index+1}</strong><span class="pl-product-input-wrap"><input class="pl-product" list="productNameSuggestions" maxlength="80" value="\${esc(line.product||'')}" placeholder="Product name" aria-label="Product \${index+1} name" \${line.bazarItemId?'readonly title="Linked to Bazar List"':''} required><span class="pl-last-rate-popup" hidden aria-hidden="true"></span></span></label><button type="button" class="delete remove-purchase-line purchase-remove-icon" data-index="\${index}" aria-label="Remove Product \${index+1}" title="Remove product" \${purchaseLines.length===1&&!line.bazarItemId?'disabled':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 5v5m4-5v5"/></svg></button></div>
   ${bazarProgress}
   <div class="purchase-numbers-grid"><div class="form-grid"><label data-purchase-layout-field="quantity">Quantity <input class="pl-quantity" type="number" min="0.001" step="any" value="${Number(line.quantity??1)}" required></label><label data-purchase-layout-field="unit">Unit <span class="select-add"><select class="pl-unit">${units}</select><button type="button" class="mini-add pl-add-unit" data-index="${index}">＋ Add</button></span></label></div>
   <div class="form-grid"><label data-purchase-layout-field="rate">Rate per unit <input class="pl-rate" type="number" min="0" step="any" value="${Number(line.rate||0)}" required></label><label data-purchase-layout-field="amount">Line amount <input class="pl-amount" type="number" min="0" step="any" value="${purchaseLineAmount(line)}" required></label></div></div>
@@ -6864,7 +6855,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261212-purchase-footer-compact-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261212-purchase-product-row-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
