@@ -1184,3 +1184,23 @@ test("Expense reports support single and selected multiple expenses with family 
  assert.ok(css.includes('.expense-selection-toolbar'));
  assert.ok(worker.includes('dayquest-cache-v334-20261212-expense-print-share-v1'));
 });
+
+test("Recent Purchase Bills are collapsed by default and support compact individual, selected and date-range share/print reports",()=>{
+ assert.match(html,/class="purchase-recent-collapse"/);
+ assert.match(html,/<summary class="purchase-recent-summary">Recent Purchase Bills|<summary class="purchase-recent-summary">/);
+ assert.ok(html.includes('id="purchaseReportFromDate"')&&html.includes('id="purchaseReportToDate"'));
+ assert.ok(html.includes('id="purchaseRangeShare"')&&html.includes('id="purchaseRangePrint"'));
+ assert.ok(html.includes('id="purchaseSelectionToolbar"'));
+ assert.ok(app.includes('function purchaseReportDocument(bills'));
+ assert.ok(app.includes('function printPurchaseBills(ids'));
+ assert.ok(app.includes('async function sharePurchaseBills(ids'));
+ assert.ok(app.includes('function purchaseBillsInDateRange()'));
+ assert.ok(app.includes('data-purchase-select='));
+ assert.ok(app.includes('data-purchase-share='));
+ assert.ok(app.includes('data-purchase-print='));
+ assert.match(app,/Total Products: \\${totals\.products\}/);
+ assert.match(app,/Grand Total: \\$\{money\(totals\.total\)\}/);
+ assert.ok(css.includes('.purchase-recent-collapse[open]'));
+ assert.ok(css.includes('.purchase-bill-compact-row'));
+ assert.ok(worker.includes('dayquest-cache-v335-20261212-purchase-print-share-v1'));
+});

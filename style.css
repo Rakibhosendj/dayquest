@@ -3862,3 +3862,32 @@ body{color:var(--dq-font-color,#263b5c)}
 
 /* Expense print/share and multi-select controls */
 .expense-page-heading-actions{display:flex;align-items:center;gap:8px}.expense-selection-toolbar{display:flex;align-items:center;gap:8px;padding:6px 8px;margin:0 0 8px;border:1px solid var(--line,#e5e7eb);border-radius:9px;font-size:11px}.expense-selection-toolbar[hidden]{display:none!important}.expense-selection-toolbar>span:nth-child(2){flex:1;min-width:0;font-weight:700}.expense-selection-actions,.expense-item-tools{display:flex;align-items:center;gap:4px}.expense-item-tools{justify-content:flex-end}.expense-amount-tools{display:flex;align-items:center;justify-content:flex-end;gap:5px}.expense-item-tools .expense-group-icon-btn{width:26px;height:26px;min-width:26px;flex-basis:26px}.expense-select-checkbox{width:16px;height:16px;min-width:16px;margin:0;accent-color:var(--primary,#263b5c)}.expense-group-entry-right .expense-group-icon-btn{width:25px;height:25px;min-width:25px;flex-basis:25px}.expense-selection-toolbar button:disabled{opacity:.4;cursor:not-allowed}@media(max-width:420px){.expense-page-heading-actions{gap:5px}.expense-selection-toolbar{gap:5px;padding:5px}.expense-group-entry-right{gap:3px}}
+
+/* Compact, collapsible purchase history and print/share actions */
+.purchase-recent-collapse{margin-top:8px;border:1px solid #e3e8ef;border-radius:12px;background:#fff;overflow:hidden}
+.purchase-recent-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;font-size:13px;font-weight:800;cursor:pointer;list-style:none}
+.purchase-recent-summary::-webkit-details-marker{display:none}
+.purchase-recent-summary:after{content:'＋';font-size:17px;color:#64748b}
+.purchase-recent-collapse[open]>.purchase-recent-summary:after{content:'−'}
+.purchase-recent-count{margin-left:auto;color:#8792a2;font-size:10px;font-weight:600}
+.purchase-recent-content{padding:0 8px 8px}
+.purchase-range-tools{display:flex;align-items:end;gap:6px;padding:5px 0 8px;border-bottom:1px solid #edf0f4}
+.purchase-range-tools label{display:grid;gap:3px;flex:1;min-width:0;color:#687386;font-size:9px;font-weight:700}
+.purchase-range-tools input{width:100%;min-width:0;padding:7px 5px;border:1px solid #dfe5ed;border-radius:7px;font:inherit;font-size:10px;color:#172033}
+.icon-action{display:inline-grid;place-items:center;width:30px;height:30px;padding:6px;border:0;border-radius:7px;background:#eef2f6;color:#334155;cursor:pointer;flex:0 0 auto}
+.icon-action svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.icon-action:disabled{opacity:.35;cursor:not-allowed}
+.purchase-selection-tools{display:flex;align-items:center;gap:8px;padding:7px 0;font-size:10px;color:#64748b}
+.purchase-selection-tools label{display:flex;align-items:center;gap:4px}
+.purchase-selection-tools span{flex:1}
+.purchase-bill-compact-row{display:flex;align-items:center;gap:6px;min-width:0;padding:7px 5px}
+.purchase-bill-compact-title{flex:1;min-width:0;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.purchase-bill-compact-total{font-size:11px;white-space:nowrap}
+.purchase-bill-select{display:flex;align-items:center}
+.purchase-bill-select input,.purchase-selection-tools input{width:14px;height:14px;margin:0}
+.purchase-bill-share,.purchase-bill-print{width:26px;height:26px;padding:5px}
+.purchase-report-total{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 2px 2px;border-top:1px solid #e3e8ef;font-size:10px}
+.purchase-report-total strong{white-space:nowrap}
+.purchase-bill-card{gap:3px}
+.purchase-bill-card .purchase-bill-actions{padding:4px 0}
+.purchase-bill-card .purchase-bill-detail-panel{padding:6px 8px}

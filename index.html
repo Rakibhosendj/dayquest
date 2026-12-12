@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png?v=20261121-coin-check">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=20261121-coin-check">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=20261212-expense-print-share-v1">
+<link rel="stylesheet" href="style.css?v=20261212-purchase-print-share-v1">
 <title>DayQuest</title>
 </head>
 <body>
@@ -352,8 +352,25 @@
   <input id="purchaseNote" type="hidden">
   <div class="purchase-form-actions"><button class="primary" id="purchaseBillSubmit">Save purchase bill</button><button class="secondary" type="button" id="cancelPurchaseEdit" hidden>Cancel edit</button></div>
  </form>
- <div class="section-head history-section-head"><div><h3>Recent purchase bills</h3><span class="muted" id="purchaseBillCount">0 bills</span></div></div>
- <div id="purchaseBillList" class="list"></div>
+ <details class="purchase-recent-collapse">
+  <summary class="purchase-recent-summary"><span>Recent Purchase Bills</span><span class="purchase-recent-count" id="purchaseBillCount">0 bills</span></summary>
+  <div class="purchase-recent-content">
+   <div class="purchase-range-tools">
+    <label>From <input id="purchaseReportFromDate" type="date"></label>
+    <label>To <input id="purchaseReportToDate" type="date"></label>
+    <button type="button" class="icon-action" id="purchaseRangeShare" aria-label="Share purchase bills by date range" title="Share date range"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7 8m5-5 5 5M5 13v7h14v-7"/></svg></button>
+    <button type="button" class="icon-action" id="purchaseRangePrint" aria-label="Print purchase bills by date range" title="Print date range"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/></svg></button>
+   </div>
+   <div class="purchase-selection-tools" id="purchaseSelectionToolbar" hidden>
+    <label><input type="checkbox" id="purchaseSelectAll"> Select All</label>
+    <span id="purchaseSelectionSummary">0 selected</span>
+    <button type="button" class="icon-action" id="purchaseSelectionShare" aria-label="Share selected purchase bills" title="Share selected" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7 8m5-5 5 5M5 13v7h14v-7"/></svg></button>
+    <button type="button" class="icon-action" id="purchaseSelectionPrint" aria-label="Print selected purchase bills" title="Print selected" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M7 14h10v7H7z"/></svg></button>
+   </div>
+   <div id="purchaseBillList" class="list"></div>
+   <div class="purchase-report-total" id="purchaseReportTotal" hidden></div>
+  </div>
+ </details>
 
 </section>
 <section id="quickExpenses" class="panel">
@@ -1373,5 +1390,5 @@
 <dialog id="dqMessageDialog" class="dq-message-dialog" aria-labelledby="dqMessageTitle"><div class="dq-message-card"><div class="dq-message-brand"><img src="icons/icon-192.png?v=20261121-coin-check" alt="DayQuest app icon"><h2 id="dqMessageTitle">DayQuest</h2></div><p id="dqMessageText"></p><input id="dqMessagePromptInput" class="dq-message-prompt-input" type="text" maxlength="200" autocomplete="off" aria-label="Enter a value" hidden><div class="dq-message-actions"><button id="dqMessageCancel" class="secondary" type="button" hidden>Cancel</button><button id="dqMessageOk" class="primary" type="button">OK</button></div></div></dialog>
 <script src="cloud-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js" crossorigin="anonymous"></script>
-<script src="app.js?v=20261212-expense-print-share-v1"></script>
+<script src="app.js?v=20261212-purchase-print-share-v1"></script>
 </body></html>
