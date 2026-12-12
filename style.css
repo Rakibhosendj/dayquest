@@ -3911,3 +3911,20 @@ body{color:var(--dq-font-color,#263b5c)}
 .purchase-form [data-purchase-layout-field][hidden]{display:none!important}
 
 .purchase-subtotal-inline[hidden]{display:none!important}
+
+
+/* Purchase footer: shrink to its visible controls instead of reserving hidden grid columns. */
+.purchase-lines-footer{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:flex-start;width:fit-content;max-width:100%;justify-self:start;box-sizing:border-box;gap:7px}
+.purchase-lines-footer>label{flex:1 1 150px;min-width:0}
+.purchase-lines-footer>.purchase-subtotal-inline{flex:1 1 120px}
+.purchase-lines-footer>.purchase-add-line-button{flex:0 0 auto;width:auto;min-width:36px}
+@media(max-width:760px){
+ .purchase-lines-footer{gap:6px;padding:7px}
+ .purchase-lines-footer>label{flex:1 1 115px}
+ .purchase-lines-footer>.purchase-add-line-button{width:auto;min-width:36px}
+}
+@media(max-width:520px){
+ .purchase-lines-footer{gap:4px;padding:6px}
+ .purchase-lines-footer>label{flex:1 1 105px}
+ .purchase-lines-footer>.purchase-add-line-button{width:auto;min-width:36px;min-height:44px}
+}
