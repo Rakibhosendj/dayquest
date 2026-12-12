@@ -152,7 +152,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261212-purchase-product-row-fix-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261212-purchase-product-row-v2'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -310,7 +310,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261212-purchase-product-row-fix-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261212-purchase-product-row-v2'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -982,7 +982,7 @@ test("Menu and Expense entry assets and service worker cache versions match", ()
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261212-purchase-product-row-fix-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261212-purchase-product-row-v2'\)/);
 });
 
 
@@ -1051,9 +1051,9 @@ test("Money amount fields replace an existing zero on focus and restore zero whe
   assert.match(app, /if\(input\.value\.trim\(\)===''\)input\.value=input\.dataset\.zeroEntryDefault\|\|'0'/);
   assert.match(app, /document\.addEventListener\('focusin'/);
   assert.match(app, /document\.addEventListener\('focusout'/);
-  assert.match(app, /20261212-purchase-product-row-fix-v1/);
-  assert.match(html, /app\.js\?v=20261212-purchase-product-row-fix-v1/);
-  assert.match(worker, /dayquest-cache-v344-20261212-purchase-product-row-fix-v1/);
+  assert.match(app, /20261212-purchase-product-row-v2/);
+  assert.match(html, /app\.js\?v=20261212-purchase-product-row-v2/);
+  assert.match(worker, /dayquest-cache-v345-20261212-purchase-product-row-v2/);
 });
 
 
@@ -1131,11 +1131,11 @@ test("Recent Transactions includes a whole purchase bill once and keeps original
 test("Recent Transactions asset versions remain aligned with the service worker cache", () => {
   const cssAsset = html.match(/style\.css\?v=([^"']+)/)?.[1];
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
-  assert.equal(cssAsset, "20261212-purchase-product-row-fix-v1");
-  assert.equal(appAsset, "20261212-purchase-product-row-fix-v1");
+  assert.equal(cssAsset, "20261212-purchase-product-row-v2");
+  assert.equal(appAsset, "20261212-purchase-product-row-v2");
   assert.ok(worker.includes("./style.css?v=" + cssAsset));
   assert.ok(worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261212-purchase-product-row-fix-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261212-purchase-product-row-v2'\)/);
 });
 
 test("Purchase Bazar List toggle hides the open product checklist without clearing its selection", () => {
@@ -1182,7 +1182,7 @@ test("Expense reports support single and selected multiple expenses with family 
  assert.ok(app.includes('data-expense-print='));
  assert.ok(app.includes('data-expense-select='));
  assert.ok(css.includes('.expense-selection-toolbar'));
- assert.ok(worker.includes('dayquest-cache-v344-20261212-purchase-product-row-fix-v1'));
+ assert.ok(worker.includes('dayquest-cache-v345-20261212-purchase-product-row-v2'));
 });
 
 test("Recent Purchase Bills are collapsed by default and support compact individual, selected and date-range share/print reports",()=>{
@@ -1203,7 +1203,7 @@ test("Recent Purchase Bills are collapsed by default and support compact individ
  assert.ok(app.includes("Grand Total: '+money(totals.total)"));
  assert.ok(css.includes('.purchase-recent-collapse[open]'));
  assert.ok(css.includes('.purchase-bill-compact-row'));
- assert.ok(worker.includes('dayquest-cache-v344-20261212-purchase-product-row-fix-v1'));
+ assert.ok(worker.includes('dayquest-cache-v345-20261212-purchase-product-row-v2'));
 });
 
 test("Supplier-wise consolidated purchase reports combine matching products by supplier and date with compact totals",()=>{
@@ -1216,7 +1216,7 @@ test("Supplier-wise consolidated purchase reports combine matching products by s
  assert.ok(app.includes('class="supplier-total"'));
  assert.ok(app.includes('class="summary"'));
  assert.ok(css.includes(".purchase-report-format-label"));
- assert.ok(worker.includes("dayquest-cache-v344-20261212-purchase-product-row-fix-v1"));
+ assert.ok(worker.includes("dayquest-cache-v345-20261212-purchase-product-row-v2"));
 });
 
 test("Recent Purchase Bills group supplier-less cash purchases under one expandable Cash Purchase row",()=>{
@@ -1232,14 +1232,14 @@ test("Recent Purchase Bills group supplier-less cash purchases under one expanda
  assert.match(app,/class="purchase-bill-compact-row" data-bill-summary/);
  assert.match(css,/\.purchase-cash-group-details\[hidden\]/);
  assert.match(css,/\.purchase-cash-group-row/);
- assert.match(worker,/dayquest-cache-v344-20261212-purchase-product-row-fix-v1/);
- assert.match(html,/app\.js\?v=20261212-purchase-product-row-fix-v1/);
+ assert.match(worker,/dayquest-cache-v345-20261212-purchase-product-row-v2/);
+ assert.match(html,/app\.js\?v=20261212-purchase-product-row-v2/);
 });
 
 
 test("Purchase Form Layout lets users hide the auto-generated Bill No. without disabling bill numbering", () => {
-  const assetVersion="20261212-purchase-product-row-fix-v1";
-  const cacheName="dayquest-cache-v344-20261212-purchase-product-row-fix-v1";
+  const assetVersion="20261212-purchase-product-row-v2";
+  const cacheName="dayquest-cache-v345-20261212-purchase-product-row-v2";
   for (const id of ["purchaseFormLayoutSettingsList","purchaseFormLayoutReset"]) assert.ok(html.includes('id="'+id+'"'));
   assert.ok(html.includes("<h3>Purchase Form Layout</h3>"));
   const defaults=app.slice(app.indexOf("const PURCHASE_FORM_LAYOUT_FIELDS="),app.indexOf("function normalizePurchaseFormLayout"));
@@ -1276,7 +1276,7 @@ test("Hiding Transit Cost also hides its payment-source control and Incl. Transi
   assert.ok(html.includes('class="total-preview purchase-landed-preview" data-purchase-layout-field="transitCost"'));
   assert.ok(html.includes('<span>Incl. Transit</span>'));
   assert.match(css,/\.purchase-form \[data-purchase-layout-field\]\[hidden\]\{display:none!important\}/);
-  assert.ok(worker.includes("dayquest-cache-v344-20261212-purchase-product-row-fix-v1"));
+  assert.ok(worker.includes("dayquest-cache-v345-20261212-purchase-product-row-v2"));
 });
 
 
@@ -1285,9 +1285,9 @@ test("Purchase Subtotal is shown only when Discount is greater than zero, while 
   assert.match(app,/const subtotalPreview=\$\('purchaseSubtotal'\)\?\.closest\('\.purchase-subtotal-inline'\);if\(subtotalPreview\)subtotalPreview\.hidden=discount<=0/);
   assert.match(html,/<span>Bill total<\/span><strong id="purchaseBillTotal">/);
   assert.match(css,/\.purchase-subtotal-inline\[hidden\]\{display:none!important\}/);
-  assert.ok(worker.includes("dayquest-cache-v344-20261212-purchase-product-row-fix-v1"));
-  assert.ok(html.includes("app.js?v=20261212-purchase-product-row-fix-v1"));
-  assert.ok(app.includes("serviceWorker.register('./sw.js?v=20261212-purchase-product-row-fix-v1"));
+  assert.ok(worker.includes("dayquest-cache-v345-20261212-purchase-product-row-v2"));
+  assert.ok(html.includes("app.js?v=20261212-purchase-product-row-v2"));
+  assert.ok(app.includes("serviceWorker.register('./sw.js?v=20261212-purchase-product-row-v2"));
 });
 
 
@@ -1300,7 +1300,7 @@ test("Entering Purchase Form always closes the Bazar List dropdown and product c
   assert.doesNotMatch(setTabSource.slice(setTabSource.indexOf("if(t==='purchaseBills'){fillChoices();renderPurchaseLines();renderSupplierAccounts();setPurchaseBazarDropdownOpen(false);if($('bazarPurchasePicker'))$('bazarPurchasePicker').hidden=true;}")),/purchaseBazarList\)\.value\s*=|dataset\.loadedListId\s*=/);
   assert.match(app,/function setPurchaseBazarDropdownOpen\(open\)/);
   assert.ok(html.includes('id="purchaseBazarList"')&&html.includes('id="bazarPurchasePicker"'));
-  assert.ok(worker.includes("dayquest-cache-v344-20261212-purchase-product-row-fix-v1"));
+  assert.ok(worker.includes("dayquest-cache-v345-20261212-purchase-product-row-v2"));
 });
 
 
@@ -1308,29 +1308,30 @@ test("Purchase footer shrinks to visible controls and does not reserve empty gri
   assert.match(css,/\.purchase-lines-footer\{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:flex-start;width:fit-content;max-width:100%;justify-self:start/);
   assert.match(css,/\.purchase-lines-footer>\.purchase-add-line-button\{flex:0 0 auto;width:auto;min-width:36px\}/);
   assert.match(css,/@media\(max-width:520px\)\{[\s\S]*?\.purchase-lines-footer\{gap:4px;padding:6px\}/);
-  assert.ok(html.includes("app.js?v=20261212-purchase-product-row-fix-v1"));
-  assert.ok(app.includes("serviceWorker.register('./sw.js?v=20261212-purchase-product-row-fix-v1"));
-  assert.ok(worker.includes("dayquest-cache-v344-20261212-purchase-product-row-fix-v1"));
+  assert.ok(html.includes("app.js?v=20261212-purchase-product-row-v2"));
+  assert.ok(app.includes("serviceWorker.register('./sw.js?v=20261212-purchase-product-row-v2"));
+  assert.ok(worker.includes("dayquest-cache-v345-20261212-purchase-product-row-v2"));
 });
 
 
 test("Purchase line shows one Product N label with the name input and accessible remove icon on the same row", () => {
   const start=app.indexOf("function purchaseLineTemplate(line,index){");
-  const end=app.indexOf("\\nfunction applyPurchaseLineAmount",start);
+  const end=app.indexOf("\nfunction applyPurchaseLineAmount",start);
   const template=start>=0&&end>start?app.slice(start,end):"";
   assert.ok(template,"purchase line template exists");
   assert.ok(template.includes('<div class="purchase-product-name-row"><label data-purchase-layout-field="product"><strong>Product ${index+1}</strong>'));
+  assert.ok(template.includes("value=\"${esc(line.product||'')}\" placeholder=\"Product name\""));
   assert.ok(template.includes('aria-label="Product ${index+1} name"'));
   assert.ok(template.includes('class="delete remove-purchase-line purchase-remove-icon"'));
   assert.ok(template.includes('aria-label="Remove Product ${index+1}"'));
   assert.ok(template.includes('<svg viewBox="0 0 24 24" aria-hidden="true">'));
   assert.ok(template.includes('purchase-bazar-complete-tag">Purchased'));
   assert.doesNotMatch(template,/Product name <span|purchase-line-top.*remove-purchase-line/);
-  assert.match(css,/\\.purchase-product-name-row\\{display:grid;grid-template-columns:minmax\\(0,1fr\\) 36px;align-items:center/);
-  assert.match(css,/\\.purchase-product-name-row>label\\{display:grid;grid-template-columns:72px minmax\\(0,1fr\\)/);
-  assert.match(css,/\\.purchase-product-name-row \\.purchase-remove-icon svg\\{width:16px;height:16px/);
-  assert.match(css,/@media\\(max-width:520px\\)\\{[\\s\\S]*?\\.purchase-product-name-row \\.pl-product\\{min-height:44px/);
-  assert.ok(html.includes("app.js?v=20261212-purchase-product-row-fix-v1"));
-  assert.ok(app.includes("serviceWorker.register('./sw.js?v=20261212-purchase-product-row-fix-v1"));
-  assert.ok(worker.includes("dayquest-cache-v344-20261212-purchase-product-row-fix-v1"));
+  assert.match(css,/\.purchase-product-name-row\{display:grid;grid-template-columns:minmax\(0,1fr\) 36px;align-items:center/);
+  assert.match(css,/\.purchase-product-name-row>label\{display:grid;grid-template-columns:72px minmax\(0,1fr\)/);
+  assert.match(css,/\.purchase-product-name-row \.purchase-remove-icon svg\{width:16px;height:16px/);
+  assert.match(css,/@media\(max-width:520px\)\{[\s\S]*?\.purchase-product-name-row \.pl-product\{min-height:44px/);
+  assert.ok(html.includes("app.js?v=20261212-purchase-product-row-v2"));
+  assert.ok(app.includes("serviceWorker.register('./sw.js?v=20261212-purchase-product-row-v2"));
+  assert.ok(worker.includes("dayquest-cache-v345-20261212-purchase-product-row-v2"));
 });
