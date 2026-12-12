@@ -1239,6 +1239,8 @@ test("Recent Purchase Bills group supplier-less cash purchases under one expanda
 
 test("Purchase Form Layout lets users hide the auto-generated Bill No. without disabling bill numbering", () => {
   const assetVersion="20261212-purchase-form-layout-v1";
+  const cacheName="dayquest-cache-v338-20261212-purchase-form-layout-v1";
+  const assetVersion="20261212-purchase-form-layout-v1";
   for (const id of ["purchaseFormLayoutSettingsList","purchaseFormLayoutReset"]) assert.ok(html.includes('id="'+id+'"'));
   assert.ok(html.includes("<h3>Purchase Form Layout</h3>"));
   const defaults=app.slice(app.indexOf("const PURCHASE_FORM_LAYOUT_FIELDS="),app.indexOf("function normalizePurchaseFormLayout"));
