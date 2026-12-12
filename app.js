@@ -1086,7 +1086,7 @@ function renderPurchaseFormLayoutSettings(prefs=purchaseFormLayoutVisibility()){
 function applyPurchaseFormLayout(prefs=purchaseFormLayoutVisibility()){
  const normalized=normalizePurchaseFormLayout(prefs),form=$('purchaseBillForm');
  if(!form)return;
- form.querySelectorAll('[data-purchase-layout-field]').forEach(node=>{node.hidden=normalized[node.dataset.purchaseLayoutField]===false});
+ form.querySelectorAll('[data-purchase-layout-field]').forEach(node=>{const key=node.dataset.purchaseLayoutField;const visible=normalized[key]!==false&&!(key==='transitPaidFrom'&&normalized.transitCost===false);node.hidden=!visible});
  if(normalized.bazarList===false){
   const picker=$('bazarPurchasePicker');if(picker)picker.hidden=true;
   const menu=$('purchaseBazarListMenu');if(menu)menu.hidden=true;
@@ -6863,7 +6863,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261212-purchase-form-layout-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261212-purchase-transit-layout-v2').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
