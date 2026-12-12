@@ -1154,7 +1154,7 @@ test("Purchase Bazar List toggle hides the open product checklist without cleari
 
 
 test("Purchase Bazar List shows uncompleted products first and completed products in a separate lower group", () => {
-  const renderer = app.match(/function renderPurchaseBazarPicker\(listId,show=true\)\{[\\s\\S]*?\\n\}/)?.[0];
+  const renderer = app.match(/function renderPurchaseBazarPicker\\(listId,show=true\\)\\{[\\s\\S]*?\\n\\}/)?.[0];
   assert.ok(renderer, "Bazar List purchase picker renderer exists");
   assert.match(renderer, /const pendingItems=items\.filter/);
   assert.match(renderer, /const completedItems=items\.filter/);
