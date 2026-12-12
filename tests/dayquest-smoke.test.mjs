@@ -1260,6 +1260,6 @@ test("Purchase Form Layout lets users hide the auto-generated Bill No. without d
   assert.match(app,/function nextPurchaseBillNo\(date,excludingId=null,reserved=new Set\(\)\)/);
   assert.match(css,/\.purchase-form \[data-purchase-layout-field\]\[hidden\]\{display:none!important\}/);
   assert.ok(html.includes("app.js?v="+assetVersion)&&html.includes("style.css?v="+assetVersion));
-  assert.ok(sw.includes(cacheName)&&sw.includes("./app.js?v="+assetVersion)&&sw.includes("./style.css?v="+assetVersion));
+  assert.ok(worker.includes(cacheName)&&worker.includes("./app.js?v="+assetVersion)&&worker.includes("./style.css?v="+assetVersion));
   assert.ok(app.includes("serviceWorker.register('./sw.js?v="+assetVersion));
 });
