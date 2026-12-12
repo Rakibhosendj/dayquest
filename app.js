@@ -3268,7 +3268,6 @@ $('purchaseBillList').innerHTML=db.purchaseBills.length?db.purchaseBills.slice()
  $('purchaseBillList').querySelectorAll('[data-delete-bill]').forEach(btn=>btn.onclick=()=>deletePurchaseBill(btn.dataset.deleteBill));
  $('purchaseBillList').querySelectorAll('[data-view-inventory-line]').forEach(btn=>btn.onclick=()=>openInventoryLine(btn.dataset.viewInventoryLine));
  $('purchaseBillList').querySelectorAll('[data-bill-detail-toggle]').forEach(btn=>btn.onclick=()=>{const panel=btn.closest('[data-purchase-bill-card]')?.querySelector('[data-bill-detail]');if(!panel)return;panel.hidden=!panel.hidden;btn.textContent=panel.hidden?'View details':'Hide details'});
-}
  $('purchaseBillList').querySelectorAll('[data-purchase-select]').forEach(input=>input.addEventListener('change',renderPurchaseSelectionToolbar));
  $('purchaseBillList').querySelectorAll('[data-purchase-share]').forEach(button=>button.onclick=()=>sharePurchaseBills([button.dataset.purchaseShare]));
  $('purchaseBillList').querySelectorAll('[data-purchase-print]').forEach(button=>button.onclick=()=>printPurchaseBills([button.dataset.purchasePrint]));
