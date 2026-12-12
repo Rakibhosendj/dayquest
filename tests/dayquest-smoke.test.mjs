@@ -1360,8 +1360,8 @@ test("Removing a purchase line keeps both Bazar List panels collapsed", () => {
 
 
 test("Purchase print report keeps Qty on one fixed vertical column across all bills",()=>{
- const start=app.indexOf("function purchaseReportDocument("),end=app.indexOf("\\nfunction printPurchaseBills",start);
- const report=start>=0&&end>start?app.slice(start,end):app.slice(start,start+7000);
+ const start=app.indexOf("function purchaseReportDocument(");
+ const report=start>=0?app.slice(start,start+6000):"";
  assert.ok(report.includes('<table class="purchase-standard-table"><colgroup><col style="width:68%"><col style="width:14%"><col style="width:18%"></colgroup>'));
  assert.ok(report.includes('<th class="qty">Qty</th>'));
  assert.ok(report.includes('<td class="qty">'));
