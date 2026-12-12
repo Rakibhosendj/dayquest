@@ -1182,7 +1182,7 @@ test("Expense reports support single and selected multiple expenses with family 
  assert.ok(app.includes('data-expense-print='));
  assert.ok(app.includes('data-expense-select='));
  assert.ok(css.includes('.expense-selection-toolbar'));
- assert.ok(sw.includes('dayquest-cache-v334-20261212-expense-print-share-v1'));
+ assert.ok(worker.includes('dayquest-cache-v334-20261212-expense-print-share-v1'));
 });ort test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
