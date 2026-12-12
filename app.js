@@ -2659,6 +2659,12 @@ async function addSelectedBazarProductsToPurchase(){
  }
 }
 $('purchaseBazarDropdownToggle').addEventListener('click',()=>{
+ const picker=$('bazarPurchasePicker');
+ if(picker&&!picker.hidden){
+  picker.hidden=true;
+  setPurchaseBazarDropdownOpen(false);
+  return;
+ }
  const button=$('purchaseBazarDropdownToggle'),opening=button.getAttribute('aria-expanded')!=='true';
  if(opening)refreshPurchaseBazarListChoices();
  setPurchaseBazarDropdownOpen(opening);
@@ -6667,7 +6673,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261210-bazar-list-grand-total-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261212-bazar-picker-toggle-close-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
