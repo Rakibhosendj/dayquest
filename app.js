@@ -2576,6 +2576,11 @@ function setPurchaseBazarDropdownOpen(open){
  if(expanded)menu.removeAttribute('hidden');else menu.setAttribute('hidden','');
  button.setAttribute('aria-expanded',String(expanded));
 }
+function closePurchaseBazarPanels(){
+ setPurchaseBazarDropdownOpen(false);
+ const picker=$('bazarPurchasePicker');if(picker){picker.hidden=true;picker.setAttribute('hidden','')}
+ const button=$('purchaseBazarDropdownToggle');if(button)button.setAttribute('aria-expanded','false');
+}
 function resetPurchaseForm(){editingPurchaseBillId=null;purchaseBillOriginalDate='';if($('purchaseEditHint'))$('purchaseEditHint').hidden=true;if($('purchaseBazarSourceHint'))$('purchaseBazarSourceHint').hidden=true;$('purchaseBillForm').reset();$('purchaseAmountMode').value='rate';$('purchaseDate').value=today();$('purchaseBillNo').value='';updatePurchaseBillNo();$('purchaseCashPaid').value=0;$('purchaseBankPaid').value=0;if($('purchaseTransitCost'))$('purchaseTransitCost').value=0;if($('purchaseTransitPaidFrom'))$('purchaseTransitPaidFrom').value='Cash';if($('purchaseDiscount'))$('purchaseDiscount').value=0;$('purchaseBillSubmit').textContent='Save purchase bill';$('cancelPurchaseEdit').hidden=true;if($('purchaseBazarList')){$('purchaseBazarList').disabled=false;$('purchaseBazarList').dataset.loadedListId='';$('purchaseBazarList').value=''}if($('purchaseBazarDropdownToggle'))$('purchaseBazarDropdownToggle').disabled=false;setPurchaseBazarDropdownOpen(false);if($('bazarPurchasePicker'))$('bazarPurchasePicker').hidden=true;purchaseLines=[defaultPurchaseLine()];renderPurchaseLines();fillChoices()}
 function purchaseFormNotice(message){
  if(editingPurchaseBillId&&$('purchaseEditHint')){$('purchaseEditHint').textContent=message;$('purchaseEditHint').hidden=false;return}
@@ -2938,7 +2943,7 @@ $('purchaseAmountMode').addEventListener('change',()=>{
  purchaseLines.forEach((line,index)=>{line.amountMode=mode;if(purchaseLineAmount(line)>0)applyPurchaseLineAmount(index);else{line.calcError='';line.amountPending=false}});
  renderPurchaseLines();
 });
-$('addPurchaseLine').onclick=()=>{const line=defaultPurchaseLine();line.amountMode=$('purchaseAmountMode').value==='quantity'?'quantity':'rate';purchaseLines.push(line);renderPurchaseLines();$('bazarPurchasePicker').hidden=true;setPurchaseBazarDropdownOpen(false)};
+$('addPurchaseLine').onclick=()=>{closePurchaseBazarPanels();const line=defaultPurchaseLine();line.amountMode=$('purchaseAmountMode').value==='quantity'?'quantity':'rate';purchaseLines.push(line);renderPurchaseLines();closePurchaseBazarPanels()};
 $('purchaseCashPaid').oninput=updatePurchaseTotals;$('purchaseBankPaid').oninput=updatePurchaseTotals;$('purchaseTransitCost').oninput=updatePurchaseTotals;$('purchaseTransitPaidFrom').onchange=updatePurchaseTotals;$('purchaseDiscount').oninput=updatePurchaseTotals;
 const purchaseSupplierDialog=$('purchaseSupplierDialog'),purchaseSupplierDialogForm=$('purchaseSupplierDialogForm'),purchaseSupplierDialogName=$('purchaseSupplierDialogName');
 $('addSupplier').onclick=()=>{
@@ -6864,7 +6869,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261212-purchase-bazar-collapse-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261212-purchase-bazar-collapse-v2').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
