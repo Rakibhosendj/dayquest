@@ -761,6 +761,7 @@ button,input,select,textarea{
 
 /* Recent purchase register: one-line rows; reveal commands by long press or context menu. */
 .purchase-bill-card{display:grid;gap:5px;padding:6px 8px;border:1px solid #e6ebf2;border-radius:10px;background:#fff}
+.purchase-cash-group{display:grid;gap:5px;padding:6px 8px;border:1px solid #dce4ef;border-radius:10px;background:#f8fafc}.purchase-cash-group-row{padding:2px 0}.purchase-cash-group-row .purchase-bill-compact-title{display:grid;gap:2px}.purchase-cash-group-row .purchase-bill-compact-title small{font-size:9px;font-weight:500;color:#7b8798}.purchase-cash-group-details{display:grid;gap:5px;padding-top:5px;border-top:1px solid #e5eaf1}.purchase-cash-group-details[hidden]{display:none!important}.purchase-cash-group-details .purchase-bill-card{background:#fff}
 .purchase-bill-compact-row{display:flex;align-items:center;gap:9px;min-width:0;min-height:31px;cursor:context-menu;user-select:none;-webkit-user-select:none;touch-action:pan-y;color:#172033}
 .purchase-bill-compact-title{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;font-weight:700;color:#33445d}
 .purchase-bill-compact-total{flex:0 0 auto;font-size:11px;color:#172033;white-space:nowrap}
