@@ -1470,7 +1470,7 @@ function setTab(t,options={}){
   if(t==='debitors')renderDebtorsPage();
  if(t==='supplierEntry'){renderSupplierEntryList();resetSupplierEntryForm()}
  if(t==='meals'){if(!$('mealControlDate').value)$('mealControlDate').value=today();if(!$('mealFromDate').value)$('mealFromDate').value=today();if(!$('mealToDate').value)$('mealToDate').value=today();renderMeals()}
- if(t==='purchaseBills'){fillChoices();renderPurchaseLines();renderSupplierAccounts();}
+ if(t==='purchaseBills'){fillChoices();renderPurchaseLines();renderSupplierAccounts();setPurchaseBazarDropdownOpen(false);if($('bazarPurchasePicker'))$('bazarPurchasePicker').hidden=true;}
  updatePageBalanceTitle(document.querySelector('.panel.active')?.id||t);
  if(t==='creditors'&&$('pageContextTitle'))$('pageContextTitle').textContent='Creditors';
  if(t==='debitors'&&$('pageContextTitle'))$('pageContextTitle').textContent='Debtors';
@@ -6864,7 +6864,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261212-purchase-subtotal-toggle-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261212-purchase-bazar-auto-collapse-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
