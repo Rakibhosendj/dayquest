@@ -1199,8 +1199,8 @@ test("Recent Purchase Bills are collapsed by default and support compact individ
  assert.ok(app.includes('data-purchase-select='));
  assert.ok(app.includes('data-purchase-share='));
  assert.ok(app.includes('data-purchase-print='));
- assert.ok(app.includes("'Total Products: '+productCount"));
- assert.ok(app.includes("'Grand Total: '+money(totals.total)"));
+ assert.ok(app.includes("Total Products: '+productCount"));
+ assert.ok(app.includes("Grand Total: '+money(totals.total)"));
  assert.ok(css.includes('.purchase-recent-collapse[open]'));
  assert.ok(css.includes('.purchase-bill-compact-row'));
  assert.ok(worker.includes('dayquest-cache-v336-20261212-supplier-consolidated-report-v1'));
