@@ -2480,7 +2480,7 @@ function renderPurchaseLines(){
   input.addEventListener('blur',()=>{applyProductMasterToPurchaseLine(input,index);const popup=input.closest('.purchase-line')?.querySelector('.pl-last-rate-popup');if(popup){popup.hidden=true;popup.textContent='';popup.setAttribute('aria-hidden','true')}});
   update();
  });
- $('purchaseLines').querySelectorAll('.remove-purchase-line').forEach(btn=>btn.onclick=()=>{if(purchaseLines.length>1||purchaseLines[Number(btn.dataset.index)]?.bazarItemId){purchaseLines.splice(Number(btn.dataset.index),1);if(!purchaseLines.length)purchaseLines=[defaultPurchaseLine()];renderPurchaseLines();updatePurchaseTotals()}});
+ $('purchaseLines').querySelectorAll('.remove-purchase-line').forEach(btn=>btn.onclick=()=>{if(purchaseLines.length>1||purchaseLines[Number(btn.dataset.index)]?.bazarItemId){closePurchaseBazarPanels();purchaseLines.splice(Number(btn.dataset.index),1);if(!purchaseLines.length)purchaseLines=[defaultPurchaseLine()];renderPurchaseLines();closePurchaseBazarPanels();updatePurchaseTotals()}});
  $('purchaseLines').querySelectorAll('.pl-add-unit').forEach(btn=>btn.onclick=()=>{
   const index=Number(btn.dataset.index),node=btn.closest('.purchase-line');if(!node||!purchaseLines[index])return;
   addUnitName(node.querySelector('.pl-unit'),name=>{purchaseLines[index].unit=name;renderPurchaseLines()});
@@ -6869,7 +6869,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261212-purchase-bazar-collapse-v2').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261212-purchase-bazar-collapse-v3').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
