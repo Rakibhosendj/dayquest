@@ -6033,7 +6033,7 @@ $('expenseSelectModeBtn')?.addEventListener('click',()=>{expenseSelectionMode=!e
 $('expenseSelectAllBtn')?.addEventListener('click',()=>{if(visibleExpenseRows.every(item=>selectedExpenseIds.has(String(item.id))))visibleExpenseRows.forEach(item=>selectedExpenseIds.delete(String(item.id)));else visibleExpenseRows.forEach(item=>selectedExpenseIds.add(String(item.id)));render()});
 $('expenseSelectionShare')?.addEventListener('click',()=>shareExpenseRecords(visibleExpenseRows.filter(item=>selectedExpenseIds.has(String(item.id)))));
 $('expenseSelectionPrint')?.addEventListener('click',()=>printExpenseRecords(visibleExpenseRows.filter(item=>selectedExpenseIds.has(String(item.id)))));
-document.addEventListener('change',event=>{const box=event.target.closest?.('[data-expense-select]');if(!box)return;const id=String(box.dataset.expenseSelect);if(box.checked)selectedExpenseIds.add(id);else selectedExpenseIds.delete(id);render()});
+document.addEventListener('change',event=>{const box=event.target.closest?.('[data-expense-select]');if(!box)return;const id=String(box.dataset.expenseSelect);if(box.checked)selectedExpenseIds.add(id);else selectedExpenseIds.delete(id);renderExpenseSelectionToolbar()});
 document.addEventListener('click',event=>{const print=event.target.closest?.('[data-expense-print]'),share=event.target.closest?.('[data-expense-share]');if(print){const item=db.expenses.find(row=>String(row.id)===String(print.dataset.expensePrint));if(item)printExpenseRecords([item])}else if(share){const item=db.expenses.find(row=>String(row.id)===String(share.dataset.expenseShare));if(item)shareExpenseRecords([item])}});
 function renderFamilyCostReport(items,bills=[],rangeStart='',rangeEnd=''){
  const familyMembers=uniquePeople(db.familyMembers);
