@@ -1406,7 +1406,7 @@ function resetPageForRepeat(t){
  if(t==='purchaseBills')resetPurchaseForm();
  else if(t==='expenseEntries')resetExpenseForm();
 }
-function setTab(t,options={}){
+function setTabImmediate(t,options={}){
  const currentPage=document.querySelector('.panel.active')?.id;
  if(t==='settings'){renderMenuLayoutSettings();renderExpenseFormLayoutSettings();renderPurchaseFormLayoutSettings()}
  if(t==='accountDueSettlement'&&currentPage&&currentPage!=='accountDueSettlement'){
@@ -1481,15 +1481,34 @@ function setTab(t,options={}){
  updatePageBalanceTitle(document.querySelector('.panel.active')?.id||t);
  if(t==='creditors'&&$('pageContextTitle'))$('pageContextTitle').textContent='Creditors';
  if(t==='debitors'&&$('pageContextTitle'))$('pageContextTitle').textContent='Debtors';
- // Restart a subtle entrance transition after every page render/re-entry.
- const refreshedPanel=document.querySelector('.panel.active');
- if(refreshedPanel){
-  refreshedPanel.classList.remove('page-refresh-enter');
-  void refreshedPanel.offsetWidth;
-  refreshedPanel.classList.add('page-refresh-enter');
- }
+ // Incoming page animation is started by setTab() after the outgoing page fades.
  updateBackButton();
 }
+
+let pageTransitionToken=0;
+function setTab(t,options={}){
+ const token=++pageTransitionToken;
+ const current=document.querySelector('.panel.active');
+ const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ if(!current||reducedMotion){setTabImmediate(t,options);return;}
+ current.getAnimations().forEach(animation=>animation.cancel());
+ const fadeOut=current.animate(
+  [{opacity:1,transform:'translateY(0) scale(1)'},{opacity:0,transform:'translateY(-8px) scale(.99)'}],
+  {duration:130,easing:'cubic-bezier(.4,0,1,1)',fill:'both'}
+ );
+ fadeOut.finished.then(()=>{
+  if(token!==pageTransitionToken)return;
+  setTabImmediate(t,options);
+  const next=document.querySelector('.panel.active');
+  if(!next)return;
+  next.getAnimations().forEach(animation=>animation.cancel());
+  next.animate(
+   [{opacity:0,transform:'translateY(10px) scale(.99)'},{opacity:1,transform:'translateY(0) scale(1)'}],
+   {duration:340,easing:'cubic-bezier(.2,.75,.25,1)',fill:'both'}
+  );
+ }).catch(()=>{});
+}
+
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 const homeBrand=$('sidebarBrandTitle')?.closest('.sidebar-brand');
 if(homeBrand){
@@ -6891,7 +6910,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261213-page-fade-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261213-page-motion-v2').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);

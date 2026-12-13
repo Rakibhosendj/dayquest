@@ -3951,7 +3951,4 @@ body{color:var(--dq-font-color,#263b5c)}
 }
 
 
-/* Consistent subtle page transition for every screen; menu toggles are unaffected. */
-.panel.page-refresh-enter{animation:dayquest-page-enter 220ms ease-out both}
-@keyframes dayquest-page-enter{from{opacity:.62;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){.panel.page-refresh-enter{animation:none}}
+/* Page transitions use Web Animations on the active panel. */
