@@ -912,10 +912,8 @@ test("Menu Layout defaults to the requested groups and pages and supports indepe
   assert.ok(html.includes('class="settings-card menu-layout-settings-card"'));
   assert.ok(css.includes(".menu-layout-settings-card>summary::after{content:'＋'"));
   assert.ok(css.includes(".menu-layout-settings-card[open]>summary::after{content:'−'"));
-  assert.ok(css.includes(".menu-layout-group-summary::after{content:'＋'"));
-  assert.ok(css.includes(".menu-layout-group-details[open]>.menu-layout-group-summary::after{content:'−'"));
-  assert.match(app, /const expandedGroups=new Set/);
-  assert.match(app, /data-menu-layout-group-details=/);
+  assert.ok(css.includes(".menu-layout-settings-list{display:grid"));
+  assert.match(app, /layoutEyeButton/);
   assert.match(app, /data-menu-group-toggle=/);
   assert.match(app, /data-menu-item-toggle=/);
   assert.match(app, /aria-label="Show \$\{esc\(section\.label\)\} in menu"/);

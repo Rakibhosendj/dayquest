@@ -991,7 +991,8 @@ function applyDashboardSectionVisibility(prefs=dashboardLayoutVisibility()){
 }
 function layoutEyeButton(visible,attributes='',disabled=false){
  const icon=visible?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.3 3.3-.7"/></svg>';
- return `<button type="button" class="layout-eye-toggle ${visible?'is-visible':'is-hidden'}" ${attributes} aria-pressed="${visible}" aria-label="${visible?'Hide':'Show'}" title="${visible?'Hide':'Show'}" ${disabled?'disabled':''}>${icon}</button>`;
+ const customLabel=attributes.match(/aria-label="([^"]+)"/)?.[1];
+ return `<button type="button" class="layout-eye-toggle ${visible?'is-visible':'is-hidden'}" ${attributes} aria-pressed="${visible}" aria-label="${customLabel||(visible?'Hide':'Show')}" title="${visible?'Hide':'Show'}" ${disabled?'disabled':''}>${icon}</button>`;
 }
 function renderDashboardLayoutSettings(prefs=dashboardLayoutVisibility()){
  const host=$('dashboardLayoutSettingsList');if(!host)return;
@@ -1206,7 +1207,7 @@ function renderMenuLayoutSettings(prefs=menuLayoutVisibility()){
  host.innerHTML=MENU_LAYOUT_SECTIONS.map(section=>{
   const groupVisible=prefs.groups[section.key]!==false,expanded=expandedGroups.has(section.key);
   return `<section class="menu-layout-setting-group">
-   <div class="menu-layout-group-heading"><strong>${esc(section.label)}</strong>${layoutEyeButton(groupVisible,`data-menu-group-toggle="${section.key}"`,section.key==='setup')}</div>
+   <div class="menu-layout-group-heading"><strong>${esc(section.label)}</strong>${layoutEyeButton(groupVisible,`data-menu-group-toggle="${section.key}" aria-label="Show ${esc(section.label)} in menu"`,section.key==='setup')}</div>
    <div class="menu-layout-page-list" id="menu-layout-pages-${section.key}">
     ${section.items.map(item=>{
      const visible=prefs.items[item.key]!==false;
