@@ -3952,3 +3952,20 @@ body{color:var(--dq-font-color,#263b5c)}
 
 
 /* Page transitions use Web Animations on the active panel. */
+
+/* Layout visibility eye controls: one fixed right-hand alignment column. */
+.layout-parent-row,.menu-layout-group-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px;padding:7px 10px;border:1px solid #e3e8f0;border-radius:10px;background:#f3f6fa;color:#263448;font-size:12px}
+.layout-parent-row{margin-bottom:6px}
+.layout-nested-parent{margin-top:8px}
+.layout-nested-child{margin-left:14px}
+.layout-eye-toggle{display:grid;place-items:center;flex:0 0 36px;width:36px;height:32px;margin-left:auto;padding:5px;border:0;border-radius:8px;background:transparent;color:#18765b;cursor:pointer}
+.layout-eye-toggle svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.layout-eye-toggle.is-hidden{color:#8993a2}
+.layout-eye-toggle:disabled{opacity:.45;cursor:not-allowed}
+.settings-toggle-row.dashboard-layout-toggle,.settings-toggle-row.expense-form-layout-toggle,.settings-toggle-row.purchase-form-layout-toggle,.settings-toggle-row.menu-layout-item-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.settings-toggle-row.dashboard-layout-toggle>span,.settings-toggle-row.expense-form-layout-toggle>span,.settings-toggle-row.purchase-form-layout-toggle>span,.settings-toggle-row.menu-layout-item-toggle>span{flex:1;min-width:0}
+.expense-form-layout-subtoggle{margin-left:14px}
+.menu-layout-setting-group{display:block}
+.menu-layout-group-heading{background:#fff}
+.menu-layout-page-list{display:grid;gap:5px;padding:6px 0 2px 8px}
+.menu-layout-item-toggle{min-height:36px}

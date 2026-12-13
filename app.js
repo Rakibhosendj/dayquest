@@ -989,14 +989,15 @@ function applyDashboardSectionVisibility(prefs=dashboardLayoutVisibility()){
   node.setAttribute('aria-hidden',String(!visible));
  });
 }
+function layoutEyeButton(visible,attributes='',disabled=false){
+ const icon=visible?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 3 18 18M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.1 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.3 3.3-.7"/></svg>';
+ return `<button type="button" class="layout-eye-toggle ${visible?'is-visible':'is-hidden'}" ${attributes} aria-pressed="${visible}" aria-label="${visible?'Hide':'Show'}" title="${visible?'Hide':'Show'}" ${disabled?'disabled':''}>${icon}</button>`;
+}
 function renderDashboardLayoutSettings(prefs=dashboardLayoutVisibility()){
  const host=$('dashboardLayoutSettingsList');if(!host)return;
- host.innerHTML=DASHBOARD_LAYOUT_SECTIONS.map(section=>{
+ host.innerHTML=`<div class="layout-parent-row"><strong>Dashboard</strong>${layoutEyeButton(DASHBOARD_LAYOUT_SECTIONS.some(section=>prefs[section.key]!==false),'data-dashboard-parent-toggle')}</div>`+DASHBOARD_LAYOUT_SECTIONS.map(section=>{
   const visible=prefs[section.key]!==false;
-  return `<label class="settings-toggle-row dashboard-layout-toggle">
-   <input type="checkbox" data-dashboard-section-toggle="${section.key}" ${visible?'checked':''}>
-   <span>${esc(section.label)}</span><strong class="dashboard-layout-state" data-dashboard-state="${visible?'on':'off'}">${visible?'ON':'OFF'}</strong>
-  </label>`;
+  return `<div class="settings-toggle-row dashboard-layout-toggle"><span>${esc(section.label)}</span>${layoutEyeButton(visible,`data-dashboard-section-toggle="${section.key}"`)}</div>`;
  }).join('');
 }
 const EXPENSE_FORM_LAYOUT_FIELDS=[
@@ -1025,10 +1026,10 @@ function expenseFormLayoutVisibility(){return normalizeExpenseFormLayout()}
 function renderExpenseFormLayoutSettings(prefs=expenseFormLayoutVisibility()){
  const host=$('expenseFormLayoutSettingsList');if(!host)return;
  const normalized=normalizeExpenseFormLayout(prefs);
- host.innerHTML=EXPENSE_FORM_LAYOUT_FIELDS.map(field=>{
+ host.innerHTML=`<div class="layout-parent-row"><strong>Expense Form</strong>${layoutEyeButton(EXPENSE_FORM_LAYOUT_FIELDS.filter(field=>!field.required).every(field=>normalized[field.key]!==false),'data-expense-parent-toggle')}</div>`+EXPENSE_FORM_LAYOUT_FIELDS.map(field=>{
   const visible=normalized[field.key]!==false;
   const rowClasses=['settings-toggle-row','expense-form-layout-toggle',field.section?'expense-form-layout-section-toggle':'',field.moreDetailsField?'expense-form-layout-subtoggle':''].filter(Boolean).join(' ');
-  return `<label class="${rowClasses}"><input type="checkbox" data-expense-layout-toggle="${field.key}" ${visible?'checked':''} ${field.required?'disabled':''}><span>${esc(field.label)}</span><strong>${field.required?'Required':(visible?'ON':'OFF')}</strong></label>`;
+  return `<div class="${rowClasses}"><span>${esc(field.label)}${field.required?' <small>(Required)</small>':''}</span>${layoutEyeButton(visible,`data-expense-layout-toggle="${field.key}"`,!!field.required)}</div>`;
  }).join('');
 }
 function applyExpenseFormLayout(prefs=expenseFormLayoutVisibility()){
@@ -1048,7 +1049,16 @@ function saveExpenseFormLayout(prefs){
 function setupExpenseFormLayoutSettings(){
  const host=$('expenseFormLayoutSettingsList');if(!host||host.dataset.expenseFormLayoutBound==='true')return;
  host.dataset.expenseFormLayoutBound='true';
- host.addEventListener('change',event=>{const input=event.target.closest('[data-expense-layout-toggle]');if(!input||!host.contains(input))return;const prefs=expenseFormLayoutVisibility();prefs[input.dataset.expenseLayoutToggle]=input.checked;saveExpenseFormLayout(prefs)});
+ host.addEventListener('click',event=>{
+  const toggle=event.target.closest('[data-expense-layout-toggle],[data-expense-parent-toggle]');
+  if(!toggle||!host.contains(toggle)||toggle.disabled)return;
+  const prefs=expenseFormLayoutVisibility();
+  if(toggle.hasAttribute('data-expense-parent-toggle')){
+   const next=EXPENSE_FORM_LAYOUT_FIELDS.filter(field=>!field.required).some(field=>prefs[field.key]===false);
+   EXPENSE_FORM_LAYOUT_FIELDS.filter(field=>!field.required).forEach(field=>prefs[field.key]=next);
+  }else prefs[toggle.dataset.expenseLayoutToggle]=prefs[toggle.dataset.expenseLayoutToggle]===false;
+  saveExpenseFormLayout(prefs);
+ });
  $('expenseFormLayoutReset')?.addEventListener('click',()=>saveExpenseFormLayout({}));
 }
 
@@ -1078,9 +1088,12 @@ function purchaseFormLayoutVisibility(){return normalizePurchaseFormLayout()}
 function renderPurchaseFormLayoutSettings(prefs=purchaseFormLayoutVisibility()){
  const host=$('purchaseFormLayoutSettingsList');if(!host)return;
  const normalized=normalizePurchaseFormLayout(prefs);
- host.innerHTML=PURCHASE_FORM_LAYOUT_FIELDS.map(field=>{
+ host.innerHTML=`<div class="layout-parent-row"><strong>Purchase Form</strong>${layoutEyeButton(PURCHASE_FORM_LAYOUT_FIELDS.filter(field=>!field.required).every(field=>normalized[field.key]!==false),'data-purchase-parent-toggle')}</div>`+PURCHASE_FORM_LAYOUT_FIELDS.filter(field=>!['amountMode','discount','transitCost','transitPaidFrom','cashPaid','bankPaid'].includes(field.key)).map(field=>{
   const visible=normalized[field.key]!==false;
-  return `<label class="settings-toggle-row purchase-form-layout-toggle"><input type="checkbox" data-purchase-layout-toggle="${field.key}" ${visible?'checked':''} ${field.required?'disabled':''}><span>${esc(field.label)}</span><strong>${field.required?'Required':(visible?'ON':'OFF')}</strong></label>`;
+  return `<div class="settings-toggle-row purchase-form-layout-toggle"><span>${esc(field.label)}${field.required?' <small>(Required)</small>':''}</span>${layoutEyeButton(visible,`data-purchase-layout-toggle="${field.key}"`,!!field.required)}</div>`;
+ }).join('')+`<div class="layout-parent-row layout-nested-parent"><strong>Payment Details</strong>${layoutEyeButton(['amountMode','discount','transitCost','transitPaidFrom','cashPaid','bankPaid'].every(key=>normalized[key]!==false),'data-purchase-payment-parent-toggle')}</div>`+PURCHASE_FORM_LAYOUT_FIELDS.filter(field=>['amountMode','discount','transitCost','transitPaidFrom','cashPaid','bankPaid'].includes(field.key)).map(field=>{
+  const visible=normalized[field.key]!==false;
+  return `<div class="settings-toggle-row purchase-form-layout-toggle layout-nested-child"><span>${esc(field.label)}</span>${layoutEyeButton(visible,`data-purchase-layout-toggle="${field.key}"`)}</div>`;
  }).join('');
 }
 function applyPurchaseFormLayout(prefs=purchaseFormLayoutVisibility()){
@@ -1099,7 +1112,19 @@ function savePurchaseFormLayout(prefs){
 function setupPurchaseFormLayoutSettings(){
  const host=$('purchaseFormLayoutSettingsList');if(!host||host.dataset.purchaseFormLayoutBound==='true')return;
  host.dataset.purchaseFormLayoutBound='true';
- host.addEventListener('change',event=>{const input=event.target.closest('[data-purchase-layout-toggle]');if(!input||!host.contains(input))return;const prefs=purchaseFormLayoutVisibility();prefs[input.dataset.purchaseLayoutToggle]=input.checked;savePurchaseFormLayout(prefs)});
+ host.addEventListener('click',event=>{
+  const toggle=event.target.closest('[data-purchase-layout-toggle],[data-purchase-parent-toggle],[data-purchase-payment-parent-toggle]');
+  if(!toggle||!host.contains(toggle)||toggle.disabled)return;
+  const prefs=purchaseFormLayoutVisibility();
+  if(toggle.hasAttribute('data-purchase-parent-toggle')){
+   const keys=PURCHASE_FORM_LAYOUT_FIELDS.filter(field=>!field.required).map(field=>field.key),next=keys.some(key=>prefs[key]===false);
+   keys.forEach(key=>prefs[key]=next);
+  }else if(toggle.hasAttribute('data-purchase-payment-parent-toggle')){
+   const keys=['amountMode','discount','transitCost','transitPaidFrom','cashPaid','bankPaid'],next=keys.some(key=>prefs[key]===false);
+   keys.forEach(key=>prefs[key]=next);
+  }else prefs[toggle.dataset.purchaseLayoutToggle]=prefs[toggle.dataset.purchaseLayoutToggle]===false;
+  savePurchaseFormLayout(prefs);
+ });
  $('purchaseFormLayoutReset')?.addEventListener('click',()=>savePurchaseFormLayout({}));
 }
 
@@ -1113,11 +1138,14 @@ function saveDashboardLayoutVisibility(prefs){
 function setupDashboardLayoutSettings(){
  const host=$('dashboardLayoutSettingsList');if(!host||host.dataset.dashboardLayoutBound==='true')return;
  host.dataset.dashboardLayoutBound='true';
- host.addEventListener('change',event=>{
-  const input=event.target.closest('[data-dashboard-section-toggle]');
-  if(!input||!host.contains(input))return;
+ host.addEventListener('click',event=>{
+  const toggle=event.target.closest('[data-dashboard-section-toggle],[data-dashboard-parent-toggle]');
+  if(!toggle||!host.contains(toggle))return;
   const prefs=dashboardLayoutVisibility();
-  prefs[input.dataset.dashboardSectionToggle]=input.checked;
+  if(toggle.hasAttribute('data-dashboard-parent-toggle')){
+   const next=DASHBOARD_LAYOUT_SECTIONS.some(section=>prefs[section.key]===false);
+   DASHBOARD_LAYOUT_SECTIONS.forEach(section=>prefs[section.key]=next);
+  }else prefs[toggle.dataset.dashboardSectionToggle]=prefs[toggle.dataset.dashboardSectionToggle]===false;
   saveDashboardLayoutVisibility(prefs);
  });
  $('dashboardLayoutShowAll')?.addEventListener('click',()=>saveDashboardLayoutVisibility(dashboardLayoutDefaults()));
@@ -1178,22 +1206,13 @@ function renderMenuLayoutSettings(prefs=menuLayoutVisibility()){
  host.innerHTML=MENU_LAYOUT_SECTIONS.map(section=>{
   const groupVisible=prefs.groups[section.key]!==false,expanded=expandedGroups.has(section.key);
   return `<section class="menu-layout-setting-group">
-   <details class="menu-layout-group-details" data-menu-layout-group-details="${section.key}" ${expanded?'open':''}>
-    <summary class="menu-layout-group-summary"><span>${esc(section.label)}</span></summary>
-    <div class="menu-layout-page-list" id="menu-layout-pages-${section.key}">
-     ${section.items.map(item=>{
-      const visible=prefs.items[item.key]!==false;
-      return `<label class="settings-toggle-row menu-layout-item-toggle">
-       <input type="checkbox" data-menu-item-toggle="${item.key}" ${visible?'checked':''} ${item.key==='setup-settings'?'disabled':''}>
-       <span>${esc(item.label)}</span><strong class="menu-layout-state" data-menu-layout-state="${visible?'on':'off'}">${visible?'ON':'OFF'}</strong>
-      </label>`;
-     }).join('')}
-    </div>
-   </details>
-   <label class="menu-layout-group-toggle" title="Show or hide this whole menu group">
-    <input type="checkbox" aria-label="Show ${esc(section.label)} in menu" data-menu-group-toggle="${section.key}" ${groupVisible?'checked':''} ${section.key==='setup'?'disabled':''}>
-    <strong class="menu-layout-state" data-menu-layout-state="${groupVisible?'on':'off'}">${groupVisible?'ON':'OFF'}</strong>
-   </label>
+   <div class="menu-layout-group-heading"><strong>${esc(section.label)}</strong>${layoutEyeButton(groupVisible,`data-menu-group-toggle="${section.key}"`,section.key==='setup')}</div>
+   <div class="menu-layout-page-list" id="menu-layout-pages-${section.key}">
+    ${section.items.map(item=>{
+     const visible=prefs.items[item.key]!==false;
+     return `<div class="settings-toggle-row menu-layout-item-toggle"><span>${esc(item.label)}</span>${layoutEyeButton(visible,`data-menu-item-toggle="${item.key}"`,item.key==='setup-settings')}</div>`;
+    }).join('')}
+   </div>
   </section>`;
  }).join('');
 }
@@ -1206,13 +1225,13 @@ function saveMenuLayoutVisibility(prefs){
 function setupMenuLayoutSettings(){
  const host=$('menuLayoutSettingsList');if(!host||host.dataset.menuLayoutBound==='true')return;
  host.dataset.menuLayoutBound='true';
- host.addEventListener('change',event=>{
-  const groupInput=event.target.closest('[data-menu-group-toggle]');
-  const itemInput=event.target.closest('[data-menu-item-toggle]');
-  if(!groupInput&&!itemInput)return;
+ host.addEventListener('click',event=>{
+  const groupToggle=event.target.closest('[data-menu-group-toggle]');
+  const itemToggle=event.target.closest('[data-menu-item-toggle]');
+  if(!groupToggle&&!itemToggle)return;
   const prefs=menuLayoutVisibility();
-  if(groupInput)prefs.groups[groupInput.dataset.menuGroupToggle]=groupInput.checked;
-  if(itemInput)prefs.items[itemInput.dataset.menuItemToggle]=itemInput.checked;
+  if(groupToggle&&!groupToggle.disabled)prefs.groups[groupToggle.dataset.menuGroupToggle]=prefs.groups[groupToggle.dataset.menuGroupToggle]===false;
+  if(itemToggle&&!itemToggle.disabled)prefs.items[itemToggle.dataset.menuItemToggle]=prefs.items[itemToggle.dataset.menuItemToggle]===false;
   saveMenuLayoutVisibility(prefs);
  });
  $('menuLayoutShowAll')?.addEventListener('click',()=>saveMenuLayoutVisibility(menuLayoutAllVisible()));
@@ -6910,7 +6929,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261213-page-motion-v2').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261213-layout-eye-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
