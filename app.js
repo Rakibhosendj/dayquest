@@ -6114,7 +6114,7 @@ function buildRecentTransactionRows(){
   if(total<=0&&paid<=0&&credit<=0)return;
   const products=lines.map(line=>[line.product||'Item',numberText(line.quantity||0)+' '+(line.unit||'pcs'),money(line.rate||0),money(purchaseLineCost(bill,line))].join(' · ')).join(' | ');
   const title=bill.supplier||((lines[0]?.product||'Purchase')+(lines.length>1?' + '+(lines.length-1)+' more':''));
-  add('Purchase',title,bill,paid>0?amountText('− ',paid):amountText('Due ',credit||total),paid>0?'outgoing':'neutral',[
+  add('Purchase',title,bill,credit>0?amountText('Due ',credit):amountText('− ',paid),credit>0?'neutral':'outgoing',[
    ['Supplier',bill.supplier||'Cash purchase'],['Bill number',bill.billNo||''],['Products',products],['Product lines',String(lines.length)],
    ['Bill total',money(total)],['Cash paid',money(cash)],['Bank paid',money(bank)],['Transit cost',money(transit)],
    ['Credit due',money(credit)],['Discount',money(bill.discount||0)],['Note',bill.note||'']
@@ -7042,7 +7042,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261213-recent-standard-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261213-dashboard-unified-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
