@@ -1402,6 +1402,10 @@ window.addEventListener('popstate',event=>{
  }
 });
 
+function resetPageForRepeat(t){
+ if(t==='purchaseBills')resetPurchaseForm();
+ else if(t==='expenseEntries')resetExpenseForm();
+}
 function setTab(t,options={}){
  const currentPage=document.querySelector('.panel.active')?.id;
  if(t==='settings'){renderMenuLayoutSettings();renderExpenseFormLayoutSettings();renderPurchaseFormLayoutSettings()}
@@ -1410,6 +1414,7 @@ function setTab(t,options={}){
    ?{page:'reports',section:document.querySelector('[data-report-go].active')?.dataset.reportGo||'members'}
    :{page:currentPage};
  }
+ if(options.clearHistory)appPageHistory.length=0;
  if(!options.skipHistory&&currentPage&&currentPage!==t){
   appPageHistory.push(currentPage);
   if(appPageHistory.length>40)appPageHistory.shift();
@@ -1420,6 +1425,8 @@ function setTab(t,options={}){
  const activeMenuTab=budgetChildPages.includes(t)?'budget':t;
  tabs.forEach(b=>b.classList.toggle('active',b.dataset.tab===activeMenuTab));
  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===t));
+ // Re-selecting the current menu item is an intentional page reset; discard its unsaved form entries.
+ if(currentPage===t&&options.resetPage!==false)resetPageForRepeat(t);
  // Refresh recent records and page lists whenever a page is opened, including after cloud/profile/settings changes.
  render();
  if(t==='expenseEntries')applyExpenseFormLayout();
@@ -1477,6 +1484,14 @@ function setTab(t,options={}){
  updateBackButton();
 }
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+const homeBrand=$('sidebarBrandTitle')?.closest('.sidebar-brand');
+if(homeBrand){
+ homeBrand.setAttribute('role','button');homeBrand.setAttribute('tabindex','0');
+ homeBrand.setAttribute('aria-label','Day Quest home — refresh Dashboard');
+ const goHome=()=>{appPageHistory.length=0;setTab('home',{skipHistory:true,clearHistory:true,resetPage:true})};
+ homeBrand.addEventListener('click',goHome);
+ homeBrand.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();goHome()}});
+}
 $('backButton').onclick=goBackToPreviousPage;
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>setTab(b.dataset.go));
 setupSideMenuSectionToggles();setupSideMenuReordering();applySideMenuOrder();setupOverviewSectionReordering();setupDashboardLayoutSettings();setupExpenseFormLayoutSettings();applyExpenseFormLayout();setupPurchaseFormLayoutSettings();applyPurchaseFormLayout();setupMenuLayoutSettings();applyMenuLayoutVisibility();applyOverviewSectionOrder();setupOverviewButtonSorting();
@@ -6869,7 +6884,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261212-purchase-qty-column-v4').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261213-navigation-refresh-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
