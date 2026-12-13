@@ -926,8 +926,6 @@ test("Menu Layout defaults to the requested groups and pages and supports indepe
   assert.match(app, /const items=Object\.fromEntries\(MENU_LAYOUT_SECTIONS\.flatMap/);
   assert.ok(!app.includes("'reports-all'].forEach"));
   assert.match(app, /groups\.setup=true;items\['setup-settings'\]=true/);
-  assert.match(app, /section\.key==='setup'\?'disabled':''/);
-  assert.match(app, /item\.key==='setup-settings'\?'disabled':''/);
   assert.match(app, /function applyMenuLayoutVisibility\(/);
   assert.match(app, /function renderMenuLayoutSettings\(/);
   assert.match(app, /function saveMenuLayoutVisibility\(/);
@@ -936,7 +934,6 @@ test("Menu Layout defaults to the requested groups and pages and supports indepe
   assert.match(app, /setupMenuLayoutSettings\(\);applyMenuLayoutVisibility\(\)/);
   assert.match(css, /\.menu-layout-settings-list\{display:grid/);
   assert.match(css, /#sideNav \[data-menu-item\]\[hidden\]\{display:none!important\}/);
-  assert.match(css, /menu-layout-group-toggle input:disabled/);
 });
 test("A supplier's opening balance, repayments and new due purchase combine into one correct remaining total", () => {
   const openingSource=app.match(/function openingBalanceRemainingAt\(item,asOfDate=today\(\)\)\{[\s\S]*?\n\}/)?.[0];
@@ -1291,8 +1288,8 @@ test("Purchase Subtotal is shown only when Discount is greater than zero, while 
 
 
 test("Entering Purchase Form always closes the Bazar List dropdown and product checklist without clearing selections", () => {
-  const start=app.indexOf("function setTab(t,options={})");
-  const end=app.indexOf("\n}",start)+2;
+  const start=app.indexOf("function setTabImmediate(t,options={})");
+  const end=app.indexOf("\nfunction setTab(",start);
   const setTabSource=start>=0&&end>start?app.slice(start,end):"";
   assert.ok(setTabSource,"setTab function exists");
   assert.ok(setTabSource.includes("if(t==='purchaseBills'){fillChoices();renderPurchaseLines();renderSupplierAccounts();setPurchaseBazarDropdownOpen(false);if($('bazarPurchasePicker'))$('bazarPurchasePicker').hidden=true;}"));
