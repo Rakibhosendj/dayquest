@@ -1481,6 +1481,13 @@ function setTab(t,options={}){
  updatePageBalanceTitle(document.querySelector('.panel.active')?.id||t);
  if(t==='creditors'&&$('pageContextTitle'))$('pageContextTitle').textContent='Creditors';
  if(t==='debitors'&&$('pageContextTitle'))$('pageContextTitle').textContent='Debtors';
+ // Restart a subtle entrance transition after every page render/re-entry.
+ const refreshedPanel=document.querySelector('.panel.active');
+ if(refreshedPanel){
+  refreshedPanel.classList.remove('page-refresh-enter');
+  void refreshedPanel.offsetWidth;
+  refreshedPanel.classList.add('page-refresh-enter');
+ }
  updateBackButton();
 }
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
@@ -6884,7 +6891,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261213-navigation-refresh-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261213-page-fade-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
