@@ -152,7 +152,7 @@ test("PWA cache uses the current CSS and JavaScript asset versions", () => {
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset && worker.includes("./style.css?v=" + cssAsset));
   assert.ok(appAsset && worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261213-layout-eye-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261213-recent-standard-v1'\)/);
 });
 
 test("shared Budget context is saved per account and revalidated on refresh", () => {
@@ -310,7 +310,7 @@ test("Historical Budget import controls are responsive and assets are cache-vers
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261213-layout-eye-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261213-recent-standard-v1'\)/);
 });
 
 test("Filled Budget purchase date labels hide only the caption, never the date-entry control", () => {
@@ -978,7 +978,7 @@ test("Menu and Expense entry assets and service worker cache versions match", ()
   const appAsset=html.match(/app\.js\?v=([^"']+)/)?.[1];
   assert.ok(cssAsset&&worker.includes("./style.css?v="+cssAsset));
   assert.ok(appAsset&&worker.includes("./app.js?v="+appAsset));
-  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261213-layout-eye-v1'\)/);
+  assert.match(app,/serviceWorker\.register\('\.\/sw\.js\?v=20261213-recent-standard-v1'\)/);
 });
 
 
@@ -1047,9 +1047,9 @@ test("Money amount fields replace an existing zero on focus and restore zero whe
   assert.match(app, /if\(input\.value\.trim\(\)===''\)input\.value=input\.dataset\.zeroEntryDefault\|\|'0'/);
   assert.match(app, /document\.addEventListener\('focusin'/);
   assert.match(app, /document\.addEventListener\('focusout'/);
-  assert.match(app, /20261213-layout-eye-v1/);
-  assert.match(html, /app\.js\?v=20261213-layout-eye-v1/);
-  assert.match(worker, /dayquest-cache-v352-20261213-layout-eye-v1/);
+  assert.match(app, /20261213-recent-standard-v1/);
+  assert.match(html, /app\.js\?v=20261213-recent-standard-v1/);
+  assert.match(worker, /dayquest-cache-v353-20261213-recent-standard-v1/);
 });
 
 
@@ -1083,10 +1083,11 @@ test("Repeated expense group details show date, time and amount without repeatin
   assert.match(grouped, /fmt\(x\.date\)/);
   assert.match(grouped, /expenseRecordedTime\(x\)/);
   assert.match(grouped, /money\(x\.amount\)/);
-  assert.match(css, /\.expense-group-entry-right/);
-  assert.match(grouped, /expense-group-entry-right/);
-  assert.match(grouped, /aria-label="Edit expense"/);
-  assert.match(grouped, /aria-label="Delete expense"/);
+  assert.match(css, /\.recent-standard-row/);
+  assert.match(grouped, /recent-standard-row/);
+  assert.match(grouped, /expenseRecordedTime\(x\)/);
+  assert.match(grouped, /recentIconButton\('edit','Edit expense'/);
+  assert.match(grouped, /recentIconButton\('delete','Delete expense'/);
   assert.doesNotMatch(grouped, />Edit</);
   assert.doesNotMatch(grouped, />Delete</);
 });
@@ -1127,11 +1128,11 @@ test("Recent Transactions includes a whole purchase bill once and keeps original
 test("Recent Transactions asset versions remain aligned with the service worker cache", () => {
   const cssAsset = html.match(/style\.css\?v=([^"']+)/)?.[1];
   const appAsset = html.match(/app\.js\?v=([^"']+)/)?.[1];
-  assert.equal(cssAsset, "20261213-layout-eye-v1");
-  assert.equal(appAsset, "20261213-layout-eye-v1");
+  assert.equal(cssAsset, "20261213-recent-standard-v1");
+  assert.equal(appAsset, "20261213-recent-standard-v1");
   assert.ok(worker.includes("./style.css?v=" + cssAsset));
   assert.ok(worker.includes("./app.js?v=" + appAsset));
-  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261213-layout-eye-v1'\)/);
+  assert.match(app, /serviceWorker\.register\('\.\/sw\.js\?v=20261213-recent-standard-v1'\)/);
 });
 
 test("Purchase Bazar List toggle hides the open product checklist without clearing its selection", () => {
@@ -1178,7 +1179,29 @@ test("Expense reports support single and selected multiple expenses with family 
  assert.ok(app.includes('data-expense-print='));
  assert.ok(app.includes('data-expense-select='));
  assert.ok(css.includes('.expense-selection-toolbar'));
- assert.ok(worker.includes('dayquest-cache-v352-20261213-layout-eye-v1'));
+ assert.ok(worker.includes('dayquest-cache-v353-20261213-recent-standard-v1'));
+});
+
+
+test("Recent Transaction standard layout keeps dates, amounts and icon-only expansion consistent across modules",()=>{
+ assert.match(app,/function recentIconButton\(name,aria,attrs=''/);
+ assert.match(app,/function toggleRecentTransactionDetails\(button/);
+ assert.match(app,/function purchaseBillCardHTML\(b\)/);
+ assert.match(app,/data-bill-actions-toggle/);
+ assert.match(app,/function renderLoans\(\)[\s\S]*?loan-party-group/);
+ assert.match(app,/function recentTransactionRowHTML\(event\)/);
+ assert.match(app,/function expenseEntryHTML\(x,actions\)/);
+ assert.match(app,/function incomeHTML\(items,actions\)/);
+ assert.match(css,/\.recent-standard-row/);
+ assert.match(css,/\.recent-standard-footer/);
+});
+test("Creditor purchase rows display per-bill remaining due and hide products until the eye icon is pressed",()=>{
+ assert.match(app,/supplierBillBalancesAt\(name,asOf\)/);
+ assert.match(app,/const billTotalAmount=billTotal\(bill\),paid=Math\.max\(0,billTotalAmount-remaining\)/);
+ assert.match(app,/creditor-remaining-row/);
+ assert.match(app,/data-creditor-products hidden/);
+ assert.match(app,/toggleRecentTransactionDetails\(this,'\[data-creditor-products\]'\)/);
+ assert.match(css,/\.creditor-remaining-row/);
 });
 
 test("Recent Purchase Bills are collapsed by default and support compact individual, selected and date-range share/print reports",()=>{
@@ -1199,7 +1222,7 @@ test("Recent Purchase Bills are collapsed by default and support compact individ
  assert.ok(app.includes("Grand Total: '+money(totals.total)"));
  assert.ok(css.includes('.purchase-recent-collapse[open]'));
  assert.ok(css.includes('.purchase-bill-compact-row'));
- assert.ok(worker.includes('dayquest-cache-v352-20261213-layout-eye-v1'));
+ assert.ok(worker.includes('dayquest-cache-v353-20261213-recent-standard-v1'));
 });
 
 test("Supplier-wise consolidated purchase reports combine matching products by supplier and date with compact totals",()=>{
@@ -1212,7 +1235,7 @@ test("Supplier-wise consolidated purchase reports combine matching products by s
  assert.ok(app.includes('class="supplier-total"'));
  assert.ok(app.includes('class="summary"'));
  assert.ok(css.includes(".purchase-report-format-label"));
- assert.ok(worker.includes("dayquest-cache-v352-20261213-layout-eye-v1"));
+ assert.ok(worker.includes("dayquest-cache-v353-20261213-recent-standard-v1"));
 });
 
 test("Recent Purchase Bills group supplier-less cash purchases under one expandable Cash Purchase row",()=>{
@@ -1225,17 +1248,21 @@ test("Recent Purchase Bills group supplier-less cash purchases under one expanda
  assert.match(app,/data-purchase-print-group="cash"/);
  assert.match(app,/db\.purchaseBills\.filter\(isCashPurchaseBill\)/);
  assert.match(app,/purchaseBillCardHTML\(bill\)/);
- assert.match(app,/class="purchase-bill-compact-row" data-bill-summary/);
+ assert.match(app,/class="purchase-bill-compact-row recent-standard-row/);
+ assert.match(app,/data-bill-actions-toggle/);
+ assert.match(app,/data-transaction-detail hidden/);
+ assert.match(app,/recentIconButton\('edit','Edit purchase bill'/);
+ assert.match(app,/recentIconButton\('delete','Delete purchase bill'/);
  assert.match(css,/\.purchase-cash-group-details\[hidden\]/);
  assert.match(css,/\.purchase-cash-group-row/);
- assert.match(worker,/dayquest-cache-v352-20261213-layout-eye-v1/);
- assert.match(html,/app\.js\?v=20261213-layout-eye-v1/);
+ assert.match(worker,/dayquest-cache-v353-20261213-recent-standard-v1/);
+ assert.match(html,/app\.js\?v=20261213-recent-standard-v1/);
 });
 
 
 test("Purchase Form Layout lets users hide the auto-generated Bill No. without disabling bill numbering", () => {
-  const assetVersion="20261213-layout-eye-v1";
-  const cacheName="dayquest-cache-v352-20261213-layout-eye-v1";
+  const assetVersion="20261213-recent-standard-v1";
+  const cacheName="dayquest-cache-v353-20261213-recent-standard-v1";
   for (const id of ["purchaseFormLayoutSettingsList","purchaseFormLayoutReset"]) assert.ok(html.includes('id="'+id+'"'));
   assert.ok(html.includes("<h3>Purchase Form Layout</h3>"));
   const defaults=app.slice(app.indexOf("const PURCHASE_FORM_LAYOUT_FIELDS="),app.indexOf("function normalizePurchaseFormLayout"));
@@ -1272,7 +1299,7 @@ test("Hiding Transit Cost also hides its payment-source control and Incl. Transi
   assert.ok(html.includes('class="total-preview purchase-landed-preview" data-purchase-layout-field="transitCost"'));
   assert.ok(html.includes('<span>Incl. Transit</span>'));
   assert.match(css,/\.purchase-form \[data-purchase-layout-field\]\[hidden\]\{display:none!important\}/);
-  assert.ok(worker.includes("dayquest-cache-v352-20261213-layout-eye-v1"));
+  assert.ok(worker.includes("dayquest-cache-v353-20261213-recent-standard-v1"));
 });
 
 
@@ -1281,9 +1308,9 @@ test("Purchase Subtotal is shown only when Discount is greater than zero, while 
   assert.match(app,/const subtotalPreview=\$\('purchaseSubtotal'\)\?\.closest\('\.purchase-subtotal-inline'\);if\(subtotalPreview\)subtotalPreview\.hidden=discount<=0/);
   assert.match(html,/<span>Bill total<\/span><strong id="purchaseBillTotal">/);
   assert.match(css,/\.purchase-subtotal-inline\[hidden\]\{display:none!important\}/);
-  assert.ok(worker.includes("dayquest-cache-v352-20261213-layout-eye-v1"));
-  assert.ok(html.includes("app.js?v=20261213-layout-eye-v1"));
-  assert.ok(app.includes("serviceWorker.register('./sw.js?v=20261213-layout-eye-v1"));
+  assert.ok(worker.includes("dayquest-cache-v353-20261213-recent-standard-v1"));
+  assert.ok(html.includes("app.js?v=20261213-recent-standard-v1"));
+  assert.ok(app.includes("serviceWorker.register('./sw.js?v=20261213-recent-standard-v1"));
 });
 
 
@@ -1296,7 +1323,7 @@ test("Entering Purchase Form always closes the Bazar List dropdown and product c
   assert.doesNotMatch(setTabSource.slice(setTabSource.indexOf("if(t==='purchaseBills'){fillChoices();renderPurchaseLines();renderSupplierAccounts();setPurchaseBazarDropdownOpen(false);if($('bazarPurchasePicker'))$('bazarPurchasePicker').hidden=true;}")),/purchaseBazarList\)\.value\s*=|dataset\.loadedListId\s*=/);
   assert.match(app,/function setPurchaseBazarDropdownOpen\(open\)/);
   assert.ok(html.includes('id="purchaseBazarList"')&&html.includes('id="bazarPurchasePicker"'));
-  assert.ok(worker.includes("dayquest-cache-v352-20261213-layout-eye-v1"));
+  assert.ok(worker.includes("dayquest-cache-v353-20261213-recent-standard-v1"));
 });
 
 
@@ -1304,9 +1331,9 @@ test("Purchase footer shrinks to visible controls and does not reserve empty gri
   assert.match(css,/\.purchase-lines-footer\{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:flex-start;width:fit-content;max-width:100%;justify-self:start/);
   assert.match(css,/\.purchase-lines-footer>\.purchase-add-line-button\{flex:0 0 auto;width:auto;min-width:36px\}/);
   assert.match(css,/@media\(max-width:520px\)\{[\s\S]*?\.purchase-lines-footer\{gap:4px;padding:6px\}/);
-  assert.ok(html.includes("app.js?v=20261213-layout-eye-v1"));
-  assert.ok(app.includes("serviceWorker.register('./sw.js?v=20261213-layout-eye-v1"));
-  assert.ok(worker.includes("dayquest-cache-v352-20261213-layout-eye-v1"));
+  assert.ok(html.includes("app.js?v=20261213-recent-standard-v1"));
+  assert.ok(app.includes("serviceWorker.register('./sw.js?v=20261213-recent-standard-v1"));
+  assert.ok(worker.includes("dayquest-cache-v353-20261213-recent-standard-v1"));
 });
 
 
@@ -1327,9 +1354,9 @@ test("Purchase line shows one Product N label with the name input and accessible
   assert.match(css,/\.purchase-product-name-row>label\{display:grid;grid-template-columns:72px minmax\(0,1fr\)/);
   assert.match(css,/\.purchase-product-name-row \.purchase-remove-icon svg\{width:16px;height:16px/);
   assert.match(css,/@media\(max-width:520px\)\{[\s\S]*?\.purchase-product-name-row \.pl-product\{min-height:44px/);
-  assert.ok(html.includes("app.js?v=20261213-layout-eye-v1"));
-  assert.ok(app.includes("serviceWorker.register('./sw.js?v=20261213-layout-eye-v1"));
-  assert.ok(worker.includes("dayquest-cache-v352-20261213-layout-eye-v1"));
+  assert.ok(html.includes("app.js?v=20261213-recent-standard-v1"));
+  assert.ok(app.includes("serviceWorker.register('./sw.js?v=20261213-recent-standard-v1"));
+  assert.ok(worker.includes("dayquest-cache-v353-20261213-recent-standard-v1"));
 });
 
 test("Importing Bazar List products and adding a manual product line keep both Bazar panels collapsed", () => {
@@ -1341,7 +1368,7 @@ test("Importing Bazar List products and adding a manual product line keep both B
   assert.match(loader,/setPurchaseBazarDropdownOpen\(false\)/);
   assert.doesNotMatch(loader,/renderPurchaseBazarPicker\(listId\)/);
   assert.match(app, /closePurchaseBazarPanels\(\);[\s\S]*?purchaseLines\.push\(line\);renderPurchaseLines\(\);closePurchaseBazarPanels\(\)/);
-  assert.ok(worker.includes("dayquest-cache-v352-20261213-layout-eye-v1"));
+  assert.ok(worker.includes("dayquest-cache-v353-20261213-recent-standard-v1"));
 });
 
 
@@ -1350,7 +1377,7 @@ test("Removing a purchase line keeps both Bazar List panels collapsed", () => {
   assert.ok(handler,"purchase line remove handler exists");
   assert.match(handler,/closePurchaseBazarPanels\(\);purchaseLines\.splice/);
   assert.match(handler,/renderPurchaseLines\(\);closePurchaseBazarPanels\(\);updatePurchaseTotals\(\)/);
-  assert.ok(worker.includes("dayquest-cache-v352-20261213-layout-eye-v1"));
+  assert.ok(worker.includes("dayquest-cache-v353-20261213-recent-standard-v1"));
 });
 
 
@@ -1362,8 +1389,8 @@ test("Purchase print report keeps Qty on one fixed vertical column across all bi
  assert.ok(report.includes('<td class="qty">'));
  assert.ok(report.includes('.purchase-standard-table{table-layout:fixed}'));
  assert.ok(report.includes('.purchase-standard-table th.qty,.purchase-standard-table td.qty{text-align:center;white-space:nowrap}'));
- assert.ok(html.includes("app.js?v=20261213-layout-eye-v1"));
- assert.ok(worker.includes("dayquest-cache-v352-20261213-layout-eye-v1"));
+ assert.ok(html.includes("app.js?v=20261213-recent-standard-v1"));
+ assert.ok(worker.includes("dayquest-cache-v353-20261213-recent-standard-v1"));
 });
 
 test("Repeating the selected Purchase or Expenses menu item resets its unsaved form, and Day Quest sidebar brand returns to Dashboard",()=>{
@@ -1372,8 +1399,8 @@ test("Repeating the selected Purchase or Expenses menu item resets its unsaved f
  assert.match(app,/homeBrand\.addEventListener\('click',goHome\)/);
  assert.match(app,/homeBrand\.addEventListener\('keydown'/);
  assert.ok(html.includes('class="sidebar-brand"'));
- assert.ok(worker.includes('dayquest-cache-v352-20261213-layout-eye-v1'));
- assert.ok(html.includes('app.js?v=20261213-layout-eye-v1'));
+ assert.ok(worker.includes('dayquest-cache-v353-20261213-recent-standard-v1'));
+ assert.ok(html.includes('app.js?v=20261213-recent-standard-v1'));
 });
 
 
@@ -1385,6 +1412,6 @@ test("Every page navigation fades the outgoing panel and animates the incoming p
  assert.ok(app.includes("current.animate("));
  assert.ok(app.includes("next.animate("));
  assert.ok(app.includes("prefers-reduced-motion: reduce"));
- assert.ok(html.includes("app.js?v=20261213-layout-eye-v1"));
- assert.ok(worker.includes("dayquest-cache-v352-20261213-layout-eye-v1"));
+ assert.ok(html.includes("app.js?v=20261213-recent-standard-v1"));
+ assert.ok(worker.includes("dayquest-cache-v353-20261213-recent-standard-v1"));
 });

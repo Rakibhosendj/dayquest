@@ -684,8 +684,9 @@ function paymentHistoryBalanceChangeError(oldMethod,oldAmount,effectSign,newMeth
  }
  return '';
 }
+
 function paymentHistoryActionMarkup(kind,parentId,index){
- return `<span class="payment-history-actions"><button type="button" class="secondary" data-payment-edit="${esc(kind)}" data-payment-parent="${esc(parentId||'')}" data-payment-index="${Number(index)}">Edit</button><button type="button" class="delete" data-payment-delete="${esc(kind)}" data-payment-parent="${esc(parentId||'')}" data-payment-index="${Number(index)}">Delete</button></span>`;
+ return `<span class="payment-history-actions">${recentIconButton('edit','Edit transaction',`data-payment-edit="${esc(kind)}" data-payment-parent="${esc(parentId||'')}" data-payment-index="${Number(index)}"`)}${recentIconButton('delete','Delete transaction',`data-payment-delete="${esc(kind)}" data-payment-parent="${esc(parentId||'')}" data-payment-index="${Number(index)}" data-tone="danger"`)}</span>`;
 }
 function resolvePaymentHistoryRecord(target){
  if(!target||!Number.isInteger(Number(target.index)))return null;
@@ -3370,13 +3371,32 @@ function supplierBillBalances(supplier,excludePayment=null){
  payments.forEach(payment=>applySupplierPaymentToBillRows(rows,payment));
  return rows;
 }
+
 function purchaseBillCardHTML(b){
  const billId=esc(b.id),lines=b.lines||[],products=lines.map(line=>{
   const lineId=esc(line.id),used=db.consumptions.filter(c=>c.billId===b.id&&c.lineId===line.id).reduce((t,c)=>t+Number(c.quantity||0),0),remaining=Math.max(0,Number(line.quantity||0)-used),amount=purchaseLineCost(b,line),owners=assignedMembers(line);
   return `<article class="purchase-bill-line" id="purchase-bill-line-${lineId}"><div class="purchase-bill-line-head"><strong>${esc(line.product||'Product')}${line.spec?` · ${esc(line.spec)}`:''}</strong><strong>${money(amount)}</strong></div><small>${numberText(line.quantity)} ${esc(line.unit||'pcs')} × ${money(line.rate||0)}</small><div class="purchase-bill-stock"><span>Purchased <strong>${numberText(line.quantity)} ${esc(line.unit||'pcs')}</strong></span><span>Used <strong>${numberText(used)} ${esc(line.unit||'pcs')}</strong></span><span>In stock <strong>${numberText(remaining)} ${esc(line.unit||'pcs')}</strong></span><span>Assigned to <strong>${esc(owners.length?owners.join(', '):'Not assigned')}</strong></span></div><button type="button" class="edit-btn" data-view-inventory-line="${esc(stockRefKey(b.id,line.id))}">Open inventory record</button></article>`;
  }).join('');
- const label=`${b.supplier||'Cash purchase'}${b.billNo?` · #${b.billNo}`:''} · ${fmt(b.date)} · ${lines.length} item${lines.length===1?'':'s'}`;
- return `<article class="purchase-bill-card" id="purchase-bill-${billId}" data-purchase-bill-card="${billId}"><div class="purchase-bill-compact-row" data-bill-summary aria-expanded="false"><label class="purchase-bill-select"><input type="checkbox" data-purchase-select="${billId}" aria-label="Select purchase bill ${billId}"></label><span class="purchase-bill-compact-title">${esc(label)}</span><strong class="purchase-bill-compact-total">${money(billTotal(b))}</strong><button type="button" class="icon-action purchase-bill-share" data-purchase-share="${billId}" aria-label="Share purchase bill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7 8m5-5 5 5M5 13v7h14v-7"/></svg></button><button type="button" class="icon-action purchase-bill-print" data-purchase-print="${billId}" aria-label="Print purchase bill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5h-2M7 14h10v7H7z"/></svg></button><button type="button" class="purchase-bill-more" data-bill-actions-toggle aria-label="Show actions for this purchase bill" aria-expanded="false" title="Bill actions">⋯</button></div><div class="purchase-bill-actions" data-bill-actions hidden>${b.supplier?`<button type="button" class="edit-btn" data-open-supplier="${esc(b.supplier)}">Account</button>`:''}<button type="button" class="edit-btn" data-bill-detail-toggle>View details</button>${db.settings.allowPurchaseBillEdits!==false?`<button type="button" class="edit-btn" data-edit-bill="${billId}">Edit bill</button>`:''}<button type="button" class="delete" data-delete-bill="${billId}">Delete</button></div><div class="purchase-bill-detail-panel" data-bill-detail hidden><div class="purchase-bill-detail-meta">Transit ${money(b.transitCost)} · Discount ${money(b.discount)} · Cash ${money(b.cashPaid)} · Bank ${money(b.bankPaid)} · Credit ${money(billCredit(b))}</div><div class="purchase-bill-products">${products||empty('No products on this bill.')}</div></div></article>`;
+ const label=`${fmt(b.date)}${b.billNo?` · #${b.billNo}`:''}`;
+ return `<article class="purchase-bill-card" id="purchase-bill-${billId}" data-purchase-bill-card="${billId}" data-transaction-card>
+  <div class="purchase-bill-compact-row recent-standard-row">
+   <label class="purchase-bill-select"><input type="checkbox" data-purchase-select="${billId}" aria-label="Select purchase bill ${billId}"></label>
+   <span class="purchase-bill-compact-title">${esc(label)}</span>
+   <span class="purchase-bill-item-count">${lines.length} item${lines.length===1?'':'s'}</span>
+   <strong class="purchase-bill-compact-total">${money(billTotal(b))}</strong>
+   <button type="button" class="purchase-bill-more" data-bill-actions-toggle aria-label="Show purchase bill details" aria-expanded="false" onclick="toggleRecentTransactionDetails(this)" title="Bill details">⋯</button>
+  </div>
+  <div class="purchase-bill-detail-panel" data-transaction-detail hidden>
+   <div class="purchase-bill-detail-meta">${b.supplier&&!isCashPurchaseBill(b)?`Supplier ${esc(b.supplier)} · `:''}${b.billNo?`Bill #${esc(b.billNo)} · `:''}Transit ${money(b.transitCost)} · Discount ${money(b.discount)} · Cash ${money(b.cashPaid)} · Bank ${money(b.bankPaid)} · Credit ${money(billCredit(b))}</div>
+   <div class="purchase-bill-products">${products||empty('No products on this bill.')}</div>
+   <div class="recent-standard-footer">
+    ${recentIconButton('share','Share purchase bill',`data-purchase-share="${billId}"`)}
+    ${recentIconButton('print','Print purchase bill',`data-purchase-print="${billId}"`)}
+    ${db.settings.allowPurchaseBillEdits!==false?recentIconButton('edit','Edit purchase bill',`data-edit-bill="${billId}"`):''}
+    ${recentIconButton('delete','Delete purchase bill',`data-delete-bill="${billId}"`)}
+   </div>
+  </div>
+ </article>`;
 }
 function isCashPurchaseBill(b){return !String(b.supplier||'').trim()||String(b.supplier||'').trim().toLocaleLowerCase()==='cash purchase'}
 function renderRecentPurchaseBillCards(){
@@ -3387,7 +3407,7 @@ function renderRecentPurchaseBillCards(){
   if(isCashPurchaseBill(bill)){
    if(cashGroupRendered)return '';
    cashGroupRendered=true;
-   return `<section class="purchase-cash-group" data-cash-purchase-group><div class="purchase-bill-compact-row purchase-cash-group-row"><span class="purchase-bill-compact-title"><strong>Cash Purchase</strong><small>${cashBills.length} Bills</small></span><strong class="purchase-bill-compact-total">${money(cashTotal)}</strong><button type="button" class="icon-action" data-purchase-share-group="cash" aria-label="Share all cash purchase bills"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7 8m5-5 5 5M5 13v7h14v-7"/></svg></button><button type="button" class="icon-action" data-purchase-print-group="cash" aria-label="Print all cash purchase bills"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2 2h14a2 2 0 0 1 2 2v5h-2M7 14h10v7H7z"/></svg></button><button type="button" class="purchase-bill-more" data-cash-purchase-toggle aria-label="Show cash purchase bill details" aria-expanded="false" title="Show bills">⋯</button></div><div class="purchase-cash-group-details" data-cash-purchase-details hidden>${cashBills.map(purchaseBillCardHTML).join('')}</div></section>`;
+   return `<section class="purchase-cash-group" data-cash-purchase-group><div class="purchase-bill-compact-row purchase-cash-group-row"><span class="purchase-bill-compact-title"><strong>Cash Purchase</strong><small>${cashBills.length} Bills</small></span><strong class="purchase-bill-compact-total">${money(cashTotal)}</strong>${recentIconButton('share','Share all cash purchase bills','data-purchase-share-group="cash"')}${recentIconButton('print','Print all cash purchase bills','data-purchase-print-group="cash"')}<button type="button" class="purchase-bill-more" data-cash-purchase-toggle aria-label="Show cash purchase bills" aria-expanded="false" title="Show bills">⋯</button></div><div class="purchase-cash-group-details" data-cash-purchase-details hidden>${cashBills.map(purchaseBillCardHTML).join('')}</div></section>`;
   }
   return purchaseBillCardHTML(bill);
  }).join('')||empty('No purchase bills saved yet.');
@@ -3406,7 +3426,7 @@ function renderSupplierAccounts(){
  $('purchaseBillList').querySelectorAll('[data-edit-bill]').forEach(btn=>btn.onclick=()=>editPurchaseBill(btn.dataset.editBill));
  $('purchaseBillList').querySelectorAll('[data-delete-bill]').forEach(btn=>btn.onclick=()=>deletePurchaseBill(btn.dataset.deleteBill));
  $('purchaseBillList').querySelectorAll('[data-view-inventory-line]').forEach(btn=>btn.onclick=()=>openInventoryLine(btn.dataset.viewInventoryLine));
- $('purchaseBillList').querySelectorAll('[data-bill-detail-toggle]').forEach(btn=>btn.onclick=()=>{const panel=btn.closest('[data-purchase-bill-card]')?.querySelector('[data-bill-detail]');if(!panel)return;panel.hidden=!panel.hidden;btn.textContent=panel.hidden?'View details':'Hide details'});
+ $('purchaseBillList').querySelectorAll('[data-bill-actions-toggle]').forEach(btn=>btn.setAttribute('aria-expanded','false'));
  $('purchaseBillList').querySelectorAll('[data-purchase-select]').forEach(input=>input.addEventListener('change',renderPurchaseSelectionToolbar));
  $('purchaseBillList').querySelectorAll('[data-purchase-share]').forEach(button=>button.onclick=()=>sharePurchaseBills([button.dataset.purchaseShare]));
  $('purchaseBillList').querySelectorAll('[data-purchase-print]').forEach(button=>button.onclick=()=>printPurchaseBills([button.dataset.purchasePrint]));
@@ -3536,38 +3556,34 @@ function resetLoanForm(){
  $('loanType').value='given';$('loanDueDateLabel').textContent='First installment date';$('loanFormTitle').textContent='Add loan';
  $('loanSaveButton').textContent='Save loan';$('loanCancelEdit').hidden=true;
 }
+
 function renderLoans(){
  const summary=loanMoneySummary();
  $('loanGivenOutstanding').textContent=money(summary.given);$('loanTakenOutstanding').textContent=money(summary.taken);$('loanNetOutstanding').textContent=money(summary.net);
  $('loanCount').textContent=`${db.loans.length} ${db.loans.length===1?'loan':'loans'}`;
- const rows=db.loans.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(a.id).localeCompare(String(b.id)));
- $('loanList').innerHTML=rows.length?rows.map(loan=>{
-  const given=loan.type!=='taken',outstanding=loanOutstanding(loan),settled=loanSettledAmount(loan),title=given?'Loan given · To collect':'Loan taken · To repay';
-  const pendingInstallments=(loan.installments||[]).filter(item=>loanInstallmentOutstanding(loan,item)>0.000001).sort((a,b)=>String(a.dueDate).localeCompare(String(b.dueDate)));
-  const nextInstallment=pendingInstallments[0];
-  const dateLabel=nextInstallment?(given?'Next collection ':'Next payment ')+fmt(nextInstallment.dueDate):(given?'Collection completed':'Repayment completed');
-  const history=(loan.settlements||[]).map((item,index)=>({...item,_historyIndex:index})).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).map(item=>`<div class="loan-history-row"><span>${given?'Collected':'Repaid'} · ${fmt(item.date)} · ${esc(item.method||'Cash')}</span><strong>${money(item.amount)}</strong>${paymentHistoryActionMarkup('loanSettlement',loan.id,item._historyIndex)}</div>`).join('');
-  return `<article class="loan-card" data-loan-id="${esc(loan.id)}">
-   <details class="loan-details-disclosure">
-    <summary class="loan-register-summary" aria-label="Show loan register details">
-     <span class="loan-register-name">${esc(loan.party||'Loan')}</span>
-     <strong class="loan-outstanding-value">${money(outstanding)}</strong>
-     <span class="loan-details-toggle-icon" aria-hidden="true">▾</span>
-    </summary>
-    <div class="loan-details-content">
-     <div class="loan-card-actions">${outstanding>0.000001?`<button type="button" class="primary" data-loan-settle>${given?'Collect':'Pay'} loan</button>`:''}<button type="button" class="secondary" data-loan-edit>Edit</button><button type="button" class="delete" data-loan-delete>Delete</button></div>
-     <small class="loan-note">${title} · ${fmt(loan.date)} · ${esc(loan.method||'Cash')}</small>
-     <div class="loan-card-stats"><span>Loan amount<strong>${money(loan.amount)}</strong></span><span>Settled<strong>${money(settled)}</strong></span><span>${dateLabel}<strong>${outstanding<=0.000001?'Completed':loan.dueDate&&loan.dueDate<today()?'Overdue':'Outstanding'}</strong></span></div>
-     ${loan.installments?.length?'<div class="loan-installments">'+loan.installments.map((item,index)=>{const left=loanInstallmentOutstanding(loan,item),status=left<=0.000001?"Paid":item.dueDate<today()?"Overdue":"Upcoming";return '<div class="loan-installment-row"><span>Installment '+(index+1)+' · '+fmt(item.dueDate)+' · '+status+'</span><strong>'+money(left)+' / '+money(item.amount)+'</strong></div>'}).join('')+'</div>':''}
-     ${loan.note?`<small class="loan-note">${esc(loan.note)}</small>`:''}
-     ${history?`<div class="loan-history">${history}</div>`:''}
-    </div>
-   </details>
-  </article>`;
+ const groups=new Map();
+ db.loans.forEach(loan=>{
+  const given=loan.type!=='taken',party=String(loan.party||'Loan'),key=accountPartyKey(party)+'|'+(given?'given':'taken');
+  if(!groups.has(key))groups.set(key,{party,given,loans:[],total:0});
+  const group=groups.get(key);group.loans.push(loan);group.total+=Math.max(0,loanOutstanding(loan));
+ });
+ $('loanList').innerHTML=groups.size?[...groups.values()].sort((a,b)=>a.party.localeCompare(b.party)||Number(a.given)-Number(b.given)).map(group=>{
+  const events=[];
+  group.loans.forEach(loan=>{
+   const given=loan.type!=='taken',outstanding=loanOutstanding(loan),settled=loanSettledAmount(loan);
+   const pending=(loan.installments||[]).filter(item=>loanInstallmentOutstanding(loan,item)>0.000001).sort((a,b)=>String(a.dueDate).localeCompare(String(b.dueDate)));
+   const dueLabel=pending[0]?(given?'Next collection ':'Next payment ')+fmt(pending[0].dueDate):(given?'Collection completed':'Repayment completed');
+   events.push({date:String(loan.date||''),sort:0,html:`<article class="loan-transaction recent-standard-card" data-transaction-card data-loan-entry><div class="recent-standard-row"><span class="recent-standard-date">${esc(fmt(loan.date||''))}</span><span class="recent-standard-label">${given?'Loan given':'Loan taken'}</span><strong class="recent-standard-amount">${money(loan.amount)}</strong><button type="button" class="recent-more" aria-label="Show loan details" aria-expanded="false" onclick="toggleRecentTransactionDetails(this)">⋯</button></div><div class="recent-standard-detail-panel" data-transaction-detail hidden><div class="recent-standard-detail"><span>Loan amount</span><strong>${money(loan.amount)}</strong></div><div class="recent-standard-detail"><span>Settled</span><strong>${money(settled)}</strong></div><div class="recent-standard-detail creditor-remaining-row"><strong>Remaining ${given?'to collect':'to repay'}</strong><strong>${money(outstanding)}</strong></div><div class="recent-standard-detail"><span>Payment account</span><strong>${esc(loan.method||'Cash')}</strong></div><div class="recent-standard-detail"><span>${dueLabel}</span><strong>${outstanding<=0.000001?'Completed':loan.dueDate&&loan.dueDate<today()?'Overdue':'Outstanding'}</strong></div>${loan.installments?.length?`<div class="loan-installments">${loan.installments.map((item,index)=>{const left=loanInstallmentOutstanding(loan,item),status=left<=0.000001?'Paid':item.dueDate<today()?'Overdue':'Upcoming';return `<div class="loan-installment-row"><span>Installment ${index+1} · ${fmt(item.dueDate)} · ${status}</span><strong>${money(left)} / ${money(item.amount)}</strong></div>`}).join('')}</div>`:''}${loan.note?`<div class="recent-standard-detail"><span>Note</span><strong>${esc(loan.note)}</strong></div>`:''}<div class="recent-standard-footer">${outstanding>0.000001?`<button type="button" class="collect-btn" data-loan-settle data-loan-id="${esc(loan.id)}">${given?'Collect':'Pay'} loan</button>`:''}${recentIconButton('edit','Edit loan',`data-loan-edit data-loan-id="${esc(loan.id)}"`)}${recentIconButton('delete','Delete loan',`data-loan-delete data-loan-id="${esc(loan.id)}" data-tone="danger"`)}</div></div></article>`});
+   (loan.settlements||[]).forEach((item,index)=>{
+    events.push({date:String(item.date||loan.date||''),sort:1,html:`<article class="loan-transaction recent-standard-card" data-transaction-card data-loan-entry><div class="recent-standard-row"><span class="recent-standard-date">${esc(fmt(item.date||loan.date||''))}</span><span class="recent-standard-label">${given?'Collected':'Repaid'}</span><strong class="recent-standard-amount">${money(item.amount)}</strong><button type="button" class="recent-more" aria-label="Show loan settlement details" aria-expanded="false" onclick="toggleRecentTransactionDetails(this)">⋯</button></div><div class="recent-standard-detail-panel" data-transaction-detail hidden><div class="recent-standard-detail"><span>Transaction</span><strong>${given?'Loan collection':'Loan repayment'}</strong></div><div class="recent-standard-detail"><span>Payment method</span><strong>${esc(item.method||loan.method||'Cash')}</strong></div><div class="recent-standard-detail"><span>Installment</span><strong>${esc((loan.installments||[]).findIndex(row=>row.id===item.installmentId)>=0?'Installment '+((loan.installments||[]).findIndex(row=>row.id===item.installmentId)+1):'General payment')}</strong></div>${item.note||loan.note?`<div class="recent-standard-detail"><span>Note</span><strong>${esc(item.note||loan.note)}</strong></div>`:''}<div class="recent-standard-footer">${paymentHistoryActionMarkup('loanSettlement',loan.id,index)}</div></div></article>`});
+   });
+  });
+  events.sort((a,b)=>b.date.localeCompare(a.date)||b.sort-a.sort);
+  return `<section class="loan-card loan-party-group"><details class="loan-details-disclosure"><summary class="loan-register-summary"><span class="loan-register-name">${esc(group.party)}</span><small class="loan-party-type">${group.given?'Loan given · To collect':'Loan taken · To repay'}</small><strong class="loan-outstanding-value">${money(group.total)}</strong><span class="loan-details-toggle-icon" aria-hidden="true">⋯</span></summary><div class="loan-details-content">${events.map(event=>event.html).join('')}</div></details></section>`;
  }).join(''):empty('No loans recorded yet.');
- $('loanList').querySelectorAll('[data-loan-settle]').forEach(button=>button.onclick=()=>openLoanSettlement(button.closest('[data-loan-id]')?.dataset.loanId));
- $('loanList').querySelectorAll('[data-loan-edit]').forEach(button=>button.onclick=()=>editLoan(button.closest('[data-loan-id]')?.dataset.loanId));
- $('loanList').querySelectorAll('[data-loan-delete]').forEach(button=>button.onclick=()=>deleteLoan(button.closest('[data-loan-id]')?.dataset.loanId));
+ $('loanList').querySelectorAll('[data-loan-settle]').forEach(button=>button.onclick=()=>openLoanSettlement(button.dataset.loanId));
+ $('loanList').querySelectorAll('[data-loan-edit]').forEach(button=>button.onclick=()=>editLoan(button.dataset.loanId));
+ $('loanList').querySelectorAll('[data-loan-delete]').forEach(button=>button.onclick=()=>deleteLoan(button.dataset.loanId));
 }
 function editLoan(id){
  const loan=db.loans.find(item=>item.id===id);if(!loan)return;
@@ -6019,6 +6035,24 @@ async function bazarDeleteList(id){
  if(!await window.dayQuestConfirm('Delete this Bazar List?'))return;
  db.bazarLists=db.bazarLists.filter(item=>item.id!==id);if(activeBazarListId===id)activeBazarListId=null;save();renderBazarList();
 }
+
+function recentIconButton(name,aria,attrs=''){
+ const paths={
+  eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>',
+  delete:'<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>',
+  share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4"/>',
+  print:'<path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5h-2"/><path d="M6 14h12v7H6z"/>'
+ };
+ return '<button type="button" class="recent-row-icon" aria-label="'+esc(aria)+'" title="'+esc(aria)+'" '+attrs+'><svg viewBox="0 0 24 24" aria-hidden="true">'+(paths[name]||'')+'</svg></button>';
+}
+function toggleRecentTransactionDetails(button,selector='[data-transaction-detail]'){
+ const root=button.closest('[data-transaction-card]')||button.closest('[data-creditor-party-card]')||button.closest('[data-loan-entry]')||button.closest('.recent-standard-card');
+ const panel=root?.querySelector(selector);if(!panel)return;
+ panel.hidden=!panel.hidden;
+ button.setAttribute('aria-expanded',String(!panel.hidden));
+}
+
 function recentTransactionSortTime(event){
  const raw=String(event?.recordedAt||event?.createdAt||'').trim();
  const recorded=Date.parse(raw);
@@ -6044,10 +6078,12 @@ function buildRecentTransactionRows(){
  const add=(type,title,record,amountLabel,amountTone,entries=[],id='')=>{
   if(!record)return;
   const date=String(record.date||'');
-  const details=[['Transaction Date',date?fmt(date):'Date not recorded'],['Recorded At',recentTransactionFullTimestamp(record)],...entries]
+  const hiddenProducts=entries.filter(([label])=>label==='Products'||(type==='Sales memo'&&label==='Items')).map(([label,value])=>[String(label),String(value)]);
+  const visibleEntries=entries.filter(([label])=>!hiddenProducts.some(([hiddenLabel])=>hiddenLabel===label));
+  const details=[['Transaction Date',date?fmt(date):'Date not recorded'],['Recorded At',recentTransactionFullTimestamp(record)],...visibleEntries]
    .filter(([,value])=>value!==undefined&&value!==null&&String(value).trim()!=='')
    .map(([label,value])=>[String(label),String(value)]);
-  rows.push({id:String(id||type+'-'+rows.length),type:String(type),title:String(title||type),date,recordedAt:String(record.recordedAt||record.createdAt||''),amountLabel:String(amountLabel||''),amountTone:String(amountTone||'neutral'),details,sortTime:recentTransactionSortTime(record),sequence:rows.length});
+  rows.push({id:String(id||type+'-'+rows.length),type:String(type),title:String(title||type),date,recordedAt:String(record.recordedAt||record.createdAt||''),amountLabel:String(amountLabel||''),amountTone:String(amountTone||'neutral'),details,products:hiddenProducts,sortTime:recentTransactionSortTime(record),sequence:rows.length});
  };
  const amountText=(prefix,value)=>prefix+money(Math.max(0,Number(value)||0));
  (Array.isArray(db.expenses)?db.expenses:[]).forEach(item=>{
@@ -6169,10 +6205,20 @@ function buildRecentTransactionRows(){
  });
  return rows.sort((a,b)=>b.sortTime-a.sortTime||b.sequence-a.sequence);
 }
+
+function recentTransactionActionMarkup(event){
+ const [kind,recordId]=String(event.id||'').split(':');
+ const actions={expense:['editExpense','delExpense'],purchase:['editPurchaseBill','deletePurchaseBill'],income:['editIncome','deleteIncome'],sales:['editIncome','deleteIncome'],loan:['editLoan','deleteLoan']};
+ const pair=actions[kind];if(!pair||!recordId)return '';
+ return recentIconButton('edit','Edit '+event.type,`data-recent-edit="${kind}" data-record-id="${esc(recordId)}"`)+recentIconButton('delete','Delete '+event.type,`data-recent-delete="${kind}" data-record-id="${esc(recordId)}" data-tone="danger"`);
+}
 function recentTransactionRowHTML(event){
  const dateLabel=event.date?fmt(event.date):'Date not recorded';
- const details=event.details.map(([label,value])=>'<div class="recent-transaction-detail"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>').join('');
- return '<details class="recent-transaction-card"><summary class="recent-transaction-summary"><span class="recent-transaction-main"><strong>'+esc(event.title)+'</strong><small>'+esc(event.type)+' · '+esc(dateLabel)+' · '+esc(recentTransactionTimeLabel(event))+'</small></span><strong class="recent-transaction-amount is-'+esc(event.amountTone)+'">'+esc(event.amountLabel)+'</strong><span class="recent-transaction-arrow" aria-hidden="true">⌄</span></summary><div class="recent-transaction-details">'+details+'</div></details>';
+ const details=event.details.map(([label,value])=>'<div class="recent-standard-detail"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>').join('');
+ const products=Array.isArray(event.products)?event.products.map(([label,value])=>'<div class="recent-standard-detail"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>').join(''):'';
+ const eye=products?recentIconButton('eye','View products','onclick="toggleRecentTransactionDetails(this,\'[data-recent-products]\')" aria-expanded="false"'):'';
+ const actions=recentTransactionActionMarkup(event);
+ return '<article class="recent-standard-card recent-transaction-card" data-transaction-card><div class="recent-standard-row"><span class="recent-standard-date">'+esc(dateLabel)+'</span><span class="recent-standard-label">'+esc(event.type+' · '+event.title)+'</span><strong class="recent-standard-amount is-'+esc(event.amountTone)+'">'+esc(event.amountLabel)+'</strong><button type="button" class="recent-more" aria-label="Show transaction details" aria-expanded="false" onclick="toggleRecentTransactionDetails(this)">⋯</button></div><div class="recent-standard-detail-panel" data-transaction-detail hidden>'+details+(products?'<div class="recent-product-panel" data-recent-products hidden><div class="recent-standard-subhead">Products</div>'+products+'</div>':'')+'<div class="recent-standard-footer">'+eye+actions+'</div></div></article>';
 }
 function renderRecentTransactions(){
  const rows=buildRecentTransactionRows();
@@ -6180,8 +6226,17 @@ function renderRecentTransactions(){
  if(overview)overview.innerHTML=rows.length?rows.slice(0,8).map(recentTransactionRowHTML).join(''):empty('No transactions recorded yet.');
  if(all)all.innerHTML=rows.length?rows.map(recentTransactionRowHTML).join(''):empty('No transactions recorded yet.');
  const count=$('recentTransactionsCount');if(count)count.textContent=rows.length+' '+(rows.length===1?'transaction':'transactions');
+ [overview,all].filter(Boolean).forEach(root=>{
+  root.querySelectorAll('[data-recent-edit]').forEach(button=>{
+   const id=button.dataset.recordId,kind=button.dataset.recentEdit;
+   button.onclick=()=>({expense:editExpense,purchase:editPurchaseBill,income:editIncome,sales:editIncome,loan:editLoan}[kind]||(()=>{}))(id);
+  });
+  root.querySelectorAll('[data-recent-delete]').forEach(button=>{
+   const id=button.dataset.recordId,kind=button.dataset.recentDelete;
+   button.onclick=()=>({expense:delExpense,purchase:deletePurchaseBill,income:deleteIncome,sales:deleteIncome,loan:deleteLoan}[kind]||(()=>{}))(id);
+  });
+ });
 }
-
 function openRecentPurchase(billId,lineId){
  setTab('purchaseBills');
  const details=document.getElementById(`purchase-bill-detail-${billId}`);if(details)details.open=true;
@@ -6205,8 +6260,21 @@ function expenseReportDocument(items){const family=String(db.profile?.familyName
 function printExpenseRecords(items){if(!items.length)return;const popup=window.open('','_blank');if(!popup){alert('Allow pop-ups to print this expense report.');return}popup.document.open();popup.document.write(expenseReportDocument(items));popup.document.close();popup.onload=()=>{popup.focus();popup.print()};}
 async function shareExpenseRecords(items){if(!items.length)return;const family=String(db.profile?.familyName||'DayQuest').trim()||'DayQuest',total=items.reduce((sum,item)=>sum+Number(item.amount||0),0),lines=items.map(item=>`${fmt(item.date||'')} · ${item.name||item.category||'Expense'} · ${money(item.amount)}`);const text=[family,'Expense Report · '+fmt(today()),'',...lines,'','Total Expenses: '+items.length,'Grand Total: '+money(total)].join('\n');try{if(typeof navigator.share==='function')await navigator.share({title:family+' · Expense Report',text});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);alert('Expense report copied. You can paste it into a message.')}else alert(text)}catch(error){if(error?.name!=='AbortError')alert('Could not share the expense report.');}}
 function renderExpenseSelectionToolbar(){const bar=$('expenseSelectionToolbar'),summary=$('expenseSelectionSummary'),share=$('expenseSelectionShare'),print=$('expenseSelectionPrint');if(!bar)return;const selected=visibleExpenseRows.filter(item=>selectedExpenseIds.has(String(item.id))),total=selected.reduce((sum,item)=>sum+Number(item.amount||0),0);bar.hidden=!expenseSelectionMode;if(summary)summary.textContent=selected.length+' selected · '+money(total);if(share)share.disabled=!selected.length;if(print)print.disabled=!selected.length;const toggle=$('expenseSelectModeBtn');if(toggle)toggle.textContent=expenseSelectionMode?'Cancel':'Select';}
-function expenseEntryHTML(x,actions){let title=x.name||x.note||x.category,settled=expenseSettledAmount(x),remaining=expenseOutstanding(x),direction=x.dueDirection==='i_owe'?'I owe':x.dueDirection==='owed_to_me'?'Owed to me':'Old due',dueInfo=x.paymentType==='Due'?[direction,x.duePerson,`Settled ${money(settled)} · Remaining ${money(remaining)}`].filter(Boolean).join(' · '):'',owners=assignedMembers(x),costInfo=owners.length>1?`Shared by ${owners.join(', ')}`:owners.length?`For ${owners[0]}`:'Not assigned',details=[x.paymentType||'Cash',costInfo,dueInfo,x.quantity?`${x.quantity} ${x.unit||''} × ${money(x.rate||0)}`:x.category,fmt(x.date),expenseRecordedTime(x),x.note].filter(Boolean).join(' · ');let actionLabel=x.dueDirection==='i_owe'?'Pay due':'Collect';return `<div class="item expense-item"><div class="item-main"><div class="item-title">${esc(title)}</div><div class="item-sub">${esc(details)}</div></div><div class="expense-right"><div class="expense-amount-tools"><div class="item-amount">${money(x.amount)}</div><div class="expense-item-tools">${expenseSelectionCheckbox(x)}${expenseSharePrintIcons(x.id)}</div></div>${actions?`<div class="item-actions">${x.paymentType==='Due'&&remaining>0&&['i_owe','owed_to_me'].includes(x.dueDirection)?`<button class="collect-btn" onclick="openExpenseDueAction('${x.id}')">${actionLabel}</button>`:''}<button class="edit-btn" onclick="editExpense('${x.id}')" aria-label="Edit ${esc(title)}">Edit</button><button class="delete" onclick="delExpense('${x.id}')" aria-label="Delete ${esc(title)}">×</button></div>`:''}</div></div>`}
-function expenseGroupedEntryHTML(x,actions){let settled=expenseSettledAmount(x),remaining=expenseOutstanding(x),direction=x.dueDirection==='i_owe'?'I owe':x.dueDirection==='owed_to_me'?'Owed to me':'Old due',dueInfo=x.paymentType==='Due'?[direction,x.duePerson,`Settled ${money(settled)} · Remaining ${money(remaining)}`].filter(Boolean).join(' · '):'',owners=assignedMembers(x),costInfo=owners.length>1?`Shared by ${owners.join(', ')}`:owners.length?`For ${owners[0]}`:'Not assigned',details=[x.paymentType||'Cash',costInfo,dueInfo,x.quantity?`${x.quantity} ${x.unit||''} × ${money(x.rate||0)}`:x.category,x.note].filter(Boolean).join(' · '),actionLabel=x.dueDirection==='i_owe'?'Pay due':'Collect';return `<div class="expense-group-entry"><div class="expense-group-entry-main"><small>${esc(fmt(x.date))} · ${esc(expenseRecordedTime(x))}</small><span>${esc(details)}</span></div><div class="expense-group-entry-right">${expenseSelectionCheckbox(x)}${expenseSharePrintIcons(x.id)}${actions&&x.paymentType==='Due'&&remaining>0&&['i_owe','owed_to_me'].includes(x.dueDirection)?`<button type="button" class="collect-btn" onclick="openExpenseDueAction('${x.id}')">${actionLabel}</button>`:''}<strong class="expense-group-entry-amount">${money(x.amount)}</strong>${actions?`<button type="button" class="expense-group-icon-btn" onclick="editExpense('${x.id}')" aria-label="Edit expense" title="Edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button><button type="button" class="expense-group-icon-btn expense-group-delete-btn" onclick="delExpense('${x.id}')" aria-label="Delete expense" title="Delete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg></button>`:''}</div></div>`}
+
+function expenseEntryHTML(x,actions){
+ const title=x.name||x.note||x.category||'Expense',settled=expenseSettledAmount(x),remaining=expenseOutstanding(x),direction=x.dueDirection==='i_owe'?'I owe':x.dueDirection==='owed_to_me'?'Owed to me':'Old due',owners=assignedMembers(x),costInfo=owners.length>1?'Shared by '+owners.join(', '):owners.length?'For '+owners[0]:'Not assigned';
+ const details=[['Payment',x.paymentType||'Cash'],['Assignment',costInfo],['Category',x.category||''],['Due direction',x.paymentType==='Due'?direction:''],['Due person',x.duePerson||''],['Settled',x.paymentType==='Due'?money(settled):''],['Remaining Due',x.paymentType==='Due'?money(remaining):''],['Quantity',x.quantity?numberText(x.quantity)+' '+(x.unit||''):''],['Rate',x.quantity?money(x.rate||0):''],['Note',x.note||'']];
+ const actionLabel=x.dueDirection==='i_owe'?'Pay due':'Collect';
+ const footer=actions?`<div class="recent-standard-footer">${x.paymentType==='Due'&&remaining>0&&['i_owe','owed_to_me'].includes(x.dueDirection)?`<button class="collect-btn" onclick="openExpenseDueAction('${esc(x.id)}')">${actionLabel}</button>`:''}${expenseSharePrintIcons(x.id)}${recentIconButton('edit','Edit expense',`onclick="editExpense('${esc(x.id)}')"`)}${recentIconButton('delete','Delete expense',`onclick="delExpense('${esc(x.id)}')" data-tone="danger"`)}</div>`:'';
+ return `<article class="recent-standard-card expense-item" data-transaction-card><div class="recent-standard-row"><span class="recent-standard-date">${esc(fmt(x.date))}</span><span class="recent-standard-label">${esc(title)}</span><strong class="recent-standard-amount">${money(x.amount)}</strong><button type="button" class="recent-more" aria-label="Show expense details" aria-expanded="false" onclick="toggleRecentTransactionDetails(this)">⋯</button></div><div class="recent-standard-detail-panel" data-transaction-detail hidden>${details.filter(([,v])=>v!==undefined&&v!==null&&String(v).trim()!=='').map(([label,value])=>`<div class="recent-standard-detail"><span>${esc(label)}</span><strong>${esc(String(value))}</strong></div>`).join('')}${footer}</div></article>`;
+}
+function expenseGroupedEntryHTML(x,actions){
+ const title=x.name||x.note||x.category||'Expense',settled=expenseSettledAmount(x),remaining=expenseOutstanding(x),direction=x.dueDirection==='i_owe'?'I owe':x.dueDirection==='owed_to_me'?'Owed to me':'Old due',owners=assignedMembers(x),costInfo=owners.length>1?'Shared by '+owners.join(', '):owners.length?'For '+owners[0]:'Not assigned';
+ const details=[['Expense',title],['Payment',x.paymentType||'Cash'],['Assignment',costInfo],['Due direction',x.paymentType==='Due'?direction:''],['Due person',x.duePerson||''],['Settled',x.paymentType==='Due'?money(settled):''],['Remaining Due',x.paymentType==='Due'?money(remaining):''],['Quantity',x.quantity?numberText(x.quantity)+' '+(x.unit||''):''],['Rate',x.quantity?money(x.rate||0):''],['Category',x.category||''],['Recorded at',expenseRecordedTime(x)],['Note',x.note||'']];
+ const actionLabel=x.dueDirection==='i_owe'?'Pay due':'Collect';
+ const footer=actions?`<div class="recent-standard-footer">${x.paymentType==='Due'&&remaining>0&&['i_owe','owed_to_me'].includes(x.dueDirection)?`<button type="button" class="collect-btn" onclick="openExpenseDueAction('${esc(x.id)}')">${actionLabel}</button>`:''}${expenseSharePrintIcons(x.id)}${recentIconButton('edit','Edit expense',`onclick="editExpense('${esc(x.id)}')"`)}${recentIconButton('delete','Delete expense',`onclick="delExpense('${esc(x.id)}')" data-tone="danger"`)}</div>`:'';
+ return `<article class="expense-group-entry recent-standard-card" data-transaction-card><div class="recent-standard-row"><span class="recent-standard-date">${esc(fmt(x.date))}</span><span class="recent-standard-label">${esc(title)}</span><strong class="recent-standard-amount">${money(x.amount)}</strong><button type="button" class="recent-more" aria-label="Show expense details" aria-expanded="false" onclick="toggleRecentTransactionDetails(this)">⋯</button></div><div class="recent-standard-detail-panel" data-transaction-detail hidden>${details.filter(([,v])=>v!==undefined&&v!==null&&String(v).trim()!=='').map(([label,value])=>`<div class="recent-standard-detail"><span>${esc(label)}</span><strong>${esc(String(value))}</strong></div>`).join('')}${footer}</div></article>`;
+}
 function expenseHTML(items,actions){
  if(!items.length)return empty('No expenses yet. Add your first one above.');
  const groups=new Map();
@@ -6215,7 +6283,7 @@ function expenseHTML(items,actions){
  return ordered.map(rows=>{
   if(rows.length===1)return expenseEntryHTML(rows[0],actions);
   const latest=rows[0],title=latest.name||latest.note||latest.category||'Expense',total=rows.reduce((sum,item)=>sum+Number(item.amount||0),0);
-  return `<details class="expense-group"><summary class="expense-group-summary"><span class="expense-group-main"><strong>${esc(title)}</strong><small>${rows.length} entries · Last: ${fmt(latest.date)} · ${esc(expenseRecordedTime(latest))}</small></span><strong class="expense-group-total">${money(total)}</strong><span class="expense-group-arrow" aria-hidden="true">⌄</span></summary><div class="expense-group-details">${rows.map(item=>expenseGroupedEntryHTML(item,actions)).join('')}</div></details>`;
+  return `<details class="expense-group"><summary class="expense-group-summary"><span class="expense-group-main"><strong>${esc(title)}</strong><small>${rows.length} entries · Last: ${fmt(latest.date)} · ${esc(expenseRecordedTime(latest))}</small></span><strong class="expense-group-total">${money(total)}</strong><span class="expense-group-arrow" aria-hidden="true">⋯</span></summary><div class="expense-group-details">${rows.map(item=>expenseGroupedEntryHTML(item,actions)).join('')}</div></details>`;
  }).join('');
 }
 function incomeHTML(items,actions){
@@ -6225,15 +6293,17 @@ function incomeHTML(items,actions){
   const rows=groups[d],dayTotal=sum(rows);
   const cards=rows.map(x=>{
    const collected=collectedAmount(x),remaining=incomeOutstanding(x),status=x.paymentType==='Due'?(remaining<=0.000001?'Fully collected':collected>0?'Partially collected':'Due'):x.paymentType||'Cash';
-   const memo=x.salesMemo,details=[memo?`Customer: ${memo.customerName||'Customer'}`:'',memo?`${(memo.items||[]).length} product lines`:'',`Income by: ${x.incomeBy||'Unassigned'}`,x.paymentType||'Cash',x.duePerson?`Customer due: ${x.duePerson}`:'',x.note||'',x.paymentType==='Due'?`Collected ${money(collected)} · Due ${money(remaining)}`:''].filter(Boolean).join(' · ');
-   const collectionHistory=incomeCollections(x).slice().sort((a,b)=>b.date.localeCompare(a.date)).map(c=>`${fmt(c.date)}: ${money(c.amount)} (${c.method||'Cash'})`).join(' | ');
+   const memo=x.salesMemo,details=[['Customer',memo?memo.customerName||'Customer':x.duePerson||''],['Income by',x.incomeBy||'Unassigned'],['Payment',x.paymentType||'Cash'],['Due person',x.duePerson||''],['Collected',x.paymentType==='Due'?money(collected):''],['Remaining Due',x.paymentType==='Due'?money(remaining):''],['Note',x.note||''],['Collection history',incomeCollections(x).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).map(c=>fmt(c.date)+': '+money(c.amount)+' ('+(c.method||'Cash')+')').join(' | ')]];
    const title=memo?`Sales memo · ${memo.memoNo||''}`:(x.source||'Income');
-   return `<div class="item income-item"><div class="item-main"><div class="item-title">${esc(title)}</div><div class="item-sub">${esc(details||status)}${collectionHistory?`<br>Collections: ${esc(collectionHistory)}`:''}</div><span class="income-status ${remaining>0?'is-due':'is-paid'}">${esc(status)}</span></div><div class="income-right"><div class="item-amount">${money(x.amount)}</div>${actions?`<div class="item-actions">${memo?`<button class="edit-btn" onclick="printSalesMemo('${x.id}')">Print memo</button>`:''}${remaining>0?`<button class="collect-btn" onclick="openCollectIncome('${x.id}')">Collect</button>`:''}<button class="edit-btn" onclick="editIncome('${x.id}')">Edit</button><button class="delete" onclick="deleteIncome('${x.id}')" aria-label="Delete ${esc(title)}">×</button></div>`:''}</div></div>`;
+   const productRows=(memo?.items||[]).map(line=>`<div class="creditor-product-row"><span>${esc(line.product||'Product')}</span><span>${numberText(line.quantity)} ${esc(line.unit||'pcs')}</span><strong>${money(line.amount??Number(line.quantity||0)*Number(line.rate||0))}</strong></div>`).join('');
+   const footer=actions?`<div class="recent-standard-footer">${memo?recentIconButton('print','Print sales memo',`onclick="printSalesMemo('${esc(x.id)}')"`):''}${remaining>0?`<button class="collect-btn" onclick="openCollectIncome('${esc(x.id)}')">Collect</button>`:''}${recentIconButton('edit','Edit income',`onclick="editIncome('${esc(x.id)}')"`)}${recentIconButton('delete','Delete income',`onclick="deleteIncome('${esc(x.id)}')" data-tone="danger"`)}</div>`:'';
+   const products=productRows?`<div class="recent-product-panel" data-recent-products hidden><div class="recent-standard-subhead">Products</div>${productRows}</div>`:'';
+   const eye=productRows?recentIconButton('eye','View sales products',`onclick="toggleRecentTransactionDetails(this,'[data-recent-products]')" aria-expanded="false"`):'';
+   return `<article class="recent-standard-card income-item" data-transaction-card><div class="recent-standard-row"><span class="recent-standard-date">${esc(fmt(x.date))}</span><span class="recent-standard-label">${esc(title)}</span><strong class="recent-standard-amount">${money(x.amount)}</strong><button type="button" class="recent-more" aria-label="Show income details" aria-expanded="false" onclick="toggleRecentTransactionDetails(this)">⋯</button></div><div class="recent-standard-detail-panel" data-transaction-detail hidden>${details.filter(([,v])=>v!==undefined&&v!==null&&String(v).trim()!=='').map(([label,value])=>`<div class="recent-standard-detail"><span>${esc(label)}</span><strong>${esc(String(value))}</strong></div>`).join('')}<div class="recent-standard-detail"><span>Status</span><strong class="income-status ${remaining>0?'is-due':'is-paid'}">${esc(status)}</strong></div>${products}<div class="recent-standard-footer">${eye}${footer}</div></div></article>`;
   }).join('');
   return `<div class="income-date-group"><div class="income-date-head"><strong>${d==='Undated'?'Undated':fmt(d)}</strong><span>${rows.length} ${rows.length===1?'entry':'entries'} · ${money(dayTotal)}</span></div>${cards}</div>`;
  }).join('');
 }
-
 function questTileHTML(items){
  return items.length?items.map(q=>{
   const d=q._occurrenceDate||questLocalDate(),state=questCheckState(q,d),checked=state.filter(Boolean).length,achieved=questAchieved(q,d),target=questTarget(q),active=questActiveRange(q,d,new Date()),ranges=questRanges(q),range=active.index>=0?ranges[active.index]:null;
@@ -6737,12 +6807,13 @@ function accountHistoryIncomeDetails(item){
  const memoLines=(item.salesMemo?.items||[]).map(line=>[String(line.product||'Item'),numberText(line.quantity||0),String(line.unit||''),money(line.rate||0),money(line.amount||0)].filter(Boolean).join(' · ')).join(' | ');
  return accountHistoryFields([['Income Type',item.source||'Income'],['Earned By',item.incomeBy||''],['Customer',item.duePerson||item.salesMemo?.customerName||''],['Sales Memo',item.salesMemo?.memoNo||''],['Items',memoLines],['Due Date',item.dueDate?fmt(item.dueDate):''],['Note',item.note||'']]);
 }
+
 function accountHistoryRowMarkup(row){
  const timestamp=accountHistoryTimestamp(row.record);
  const details=[['Transaction Date',fmt(row.date)],['Recorded At',timestamp.full],['Activity',row.activity],['Method',row.method||'Not specified'],['Amount',money(row.amount)],...(row.detail?[['Reference',row.detail]]:[]),...(Array.isArray(row.details)?row.details:[])];
- const detailRows=details.map(([label,value])=>`<div class="creditor-history-detail"><span>${esc(label)}</span><strong>${esc(String(value))}</strong></div>`).join('');
+ const detailRows=details.map(([label,value])=>`<div class="creditor-history-detail recent-standard-detail"><span>${esc(label)}</span><strong>${esc(String(value))}</strong></div>`).join('');
  const action=row.action?paymentHistoryActionMarkup(row.action.kind,row.action.parentId,row.action.index):'';
- return `<details class="creditor-history-disclosure"><summary><span class="creditor-history-main"><strong>${esc(row.name)} · ${esc(row.activity)}</strong><small>${esc(fmt(row.date))} · ${esc(timestamp.short)}</small></span><span class="creditor-history-amount"><span>${esc(row.method||'')}</span><strong>${money(row.amount)}</strong></span></summary><div class="creditor-history-expanded">${detailRows}${action}</div></details>`;
+ return `<details class="creditor-history-disclosure"><summary class="recent-standard-summary"><span class="creditor-history-main"><strong>${esc(fmt(row.date))}</strong><small>${esc(row.name)} · ${esc(row.activity)} · ${esc(timestamp.short)}</small></span><span class="creditor-history-amount"><strong>${money(row.amount)}</strong></span><span class="recent-summary-more" aria-hidden="true">⋯</span></summary><div class="creditor-history-expanded recent-standard-detail-panel">${detailRows}${action}</div></details>`;
 }
 function renderCreditorsPage(){
  const fromInput=$('creditorPageFromDate'),toInput=$('creditorPageToDate');
@@ -6775,17 +6846,56 @@ function renderCreditorsPage(){
  const expenseRowsData=db.expenses.filter(item=>item.paymentType==='Due'&&item.dueDirection==='i_owe'&&String(item.date||'')<=asOf).map(item=>({item,balance:expenseOutstandingAt(item,asOf)})).filter(row=>row.balance>0.000001);
  const expenseTotal=expenseRowsData.reduce((sum,row)=>sum+row.balance,0);
  totalNode.textContent=money(supplierBillTotal+expenseTotal+openingTotal);recentTotalNode.textContent=money(supplierBillTotal+expenseTotal);startingTotalNode.textContent=money(openingTotal);asOfNode.textContent='As of '+fmt(asOf);
+
  const supplierRows=supplierRowsData.map(group=>{
-  const openingDetails=group.openingOriginal>0.000001?`<div class="ledger-party-detail"><span>Starting balance</span><strong>${money(group.openingOriginal)}</strong></div><div class="ledger-party-detail"><span>Paid against starting balance</span><strong class="ledger-paid-amount">− ${money(group.openingPaid)}</strong></div><div class="ledger-party-detail ledger-party-subtotal"><span>Starting balance remaining</span><strong>${money(group.openingRemaining)}</strong></div>`:'';
-  const billDetails=group.billTotal>0.000001?`<div class="ledger-party-detail"><span>Unpaid due purchases</span><strong>${money(group.billTotal)}</strong></div>`:'';
-  const repayAction=`<button type="button" class="primary ledger-party-action" data-creditor-total="${esc(group.name)}">Repay Total</button>`;
-  return `<details class="creditor-page-party"><summary><span class="creditor-page-row-main"><strong>${esc(group.name)}</strong><small>Supplier</small></span><strong class="creditor-page-row-amount">${money(group.total)}</strong></summary><div class="ledger-party-details">${openingDetails}${billDetails}<div class="ledger-party-actions">${repayAction}</div></div></details>`;
+  const billRows=[...group.names].flatMap(name=>supplierBillBalancesAt(name,asOf)).filter(row=>Number(row.remaining)>0.000001).map(row=>({bill:row.bill,remaining:Math.max(0,Number(row.remaining)||0)})).sort((a,b)=>String(b.bill.date||'').localeCompare(String(a.bill.date||''))||String(b.bill.id).localeCompare(String(a.bill.id)));
+  const billsMarkup=billRows.map(({bill,remaining})=>{
+   const billTotalAmount=billTotal(bill),paid=Math.max(0,billTotalAmount-remaining);
+   const products=(bill.lines||[]).map(line=>`<div class="creditor-product-row"><span>${esc(line.product||'Product')}${line.spec?` · ${esc(line.spec)}`:''}</span><span>${numberText(line.quantity)} ${esc(line.unit||'pcs')}</span><strong>${money(purchaseLineCost(bill,line))}</strong></div>`).join('');
+   return `<article class="creditor-bill-transaction" data-transaction-card>
+    <div class="creditor-bill-summary recent-standard-row">
+     <span class="creditor-bill-date">${esc(fmt(bill.date))}</span>
+     <strong class="creditor-bill-due">${money(remaining)}</strong>
+     <button type="button" class="recent-more" aria-label="Show due details for ${esc(fmt(bill.date))}" aria-expanded="false" onclick="toggleRecentTransactionDetails(this)">⋯</button>
+    </div>
+    <div class="creditor-bill-details" data-transaction-detail hidden>
+     <div class="creditor-financial-row"><span>Purchase Total</span><strong>${money(billTotalAmount)}</strong></div>
+     <div class="creditor-financial-row"><span>Paid</span><strong>${money(paid)}</strong></div>
+     <div class="creditor-financial-row creditor-remaining-row"><strong>Remaining Due</strong><strong>${money(remaining)}</strong></div>
+     <div class="recent-standard-footer">
+      ${recentIconButton('eye','View purchase products',`onclick="toggleRecentTransactionDetails(this,'[data-creditor-products]')" aria-expanded="false"`)}
+      ${db.settings.allowPurchaseBillEdits!==false?recentIconButton('edit','Edit purchase bill',`data-creditor-edit-bill="${esc(bill.id)}"`):''}
+      ${recentIconButton('delete','Delete purchase bill',`data-creditor-delete-bill="${esc(bill.id)}"`)}
+     </div>
+     <div class="creditor-products" data-creditor-products hidden>${products||empty('No products on this purchase.')}</div>
+    </div>
+   </article>`;
+  }).join('');
+  const openingMarkup=group.openingItems.map(item=>{
+   const remaining=remainingOpening(item);if(remaining<=0.000001)return '';
+   const original=Math.max(0,Number(item.amount)||0),paid=Math.max(0,original-remaining);
+   return `<article class="creditor-bill-transaction" data-transaction-card>
+    <div class="creditor-bill-summary recent-standard-row">
+     <span class="creditor-bill-date">${item.date?esc(fmt(item.date)):'Starting Balance'}</span>
+     <span class="creditor-bill-type">Starting Balance</span>
+     <strong class="creditor-bill-due">${money(remaining)}</strong>
+     <button type="button" class="recent-more" aria-label="Show starting creditor balance details" aria-expanded="false" onclick="toggleRecentTransactionDetails(this)">⋯</button>
+    </div>
+    <div class="creditor-bill-details" data-transaction-detail hidden>
+     <div class="creditor-financial-row"><span>Starting Balance</span><strong>${money(original)}</strong></div>
+     <div class="creditor-financial-row"><span>Paid</span><strong>${money(paid)}</strong></div>
+     <div class="creditor-financial-row creditor-remaining-row"><strong>Remaining Due</strong><strong>${money(remaining)}</strong></div>
+    </div>
+   </article>`;
+  }).join('');
+  const repayAction=`<div class="ledger-party-actions"><button type="button" class="primary ledger-party-action" data-creditor-total="${esc(group.name)}">Repay Total</button></div>`;
+  return `<details class="creditor-page-party" data-creditor-party-card><summary><span class="creditor-page-row-main"><strong>${esc(group.name)}</strong><small>Supplier</small></span><strong class="creditor-page-row-amount">${money(group.total)}</strong><span class="creditor-summary-more" aria-hidden="true">⋯</span></summary><div class="ledger-party-details">${billsMarkup}${openingMarkup}${repayAction}</div></details>`;
  }).join('');
  const expenseGroups=new Map();
  expenseRowsData.forEach(({item,balance})=>{const name=String(item.duePerson||'Unknown creditor').trim()||'Unknown creditor',key=accountPartyKey(name);if(!expenseGroups.has(key))expenseGroups.set(key,{name,items:[],total:0});const group=expenseGroups.get(key);group.items.push({item,balance});group.total+=balance});
  const expenseRows=[...expenseGroups.values()].sort((a,b)=>a.name.localeCompare(b.name)).map(group=>{
-  const details=group.items.map(({item,balance})=>`<div class="ledger-party-detail"><span>${esc(item.name||item.category||'Expense')} · ${fmt(item.date)}</span><strong>${money(balance)}</strong><button type="button" class="secondary ledger-party-action" data-due-expense="${esc(item.id)}">Pay</button></div>`).join('');
-  return `<details class="creditor-page-party creditor-page-expense-party"><summary><span class="creditor-page-row-main"><strong>${esc(group.name)}</strong><small>Expense creditor</small></span><strong class="creditor-page-row-amount">${money(group.total)}</strong></summary><div class="ledger-party-details">${details}</div></details>`;
+  const details=group.items.map(({item,balance})=>`<article class="creditor-bill-transaction" data-transaction-card><div class="creditor-bill-summary recent-standard-row"><span class="creditor-bill-date">${esc(fmt(item.date))}</span><span class="creditor-bill-type">${esc(item.name||item.category||'Expense')}</span><strong class="creditor-bill-due">${money(balance)}</strong><button type="button" class="recent-more" aria-label="Show expense due details" aria-expanded="false" onclick="toggleRecentTransactionDetails(this)">⋯</button></div><div class="creditor-bill-details" data-transaction-detail hidden><div class="creditor-financial-row"><span>Expense</span><strong>${esc(item.name||item.category||'Expense')}</strong></div><div class="creditor-financial-row"><span>Original Amount</span><strong>${money(item.amount)}</strong></div><div class="creditor-financial-row creditor-remaining-row"><strong>Remaining Due</strong><strong>${money(balance)}</strong></div><div class="recent-standard-footer"><button type="button" class="collect-btn" data-due-expense="${esc(item.id)}">Pay</button><button type="button" class="recent-row-icon" onclick="editExpense('${esc(item.id)}')" aria-label="Edit expense"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button><button type="button" data-tone="danger" onclick="delExpense('${esc(item.id)}')" aria-label="Delete expense"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6"/></svg></button></div></div></article>`).join('');
+  return `<details class="creditor-page-party creditor-page-expense-party"><summary><span class="creditor-page-row-main"><strong>${esc(group.name)}</strong><small>Expense creditor</small></span><strong class="creditor-page-row-amount">${money(group.total)}</strong><span class="creditor-summary-more" aria-hidden="true">⋯</span></summary><div class="ledger-party-details">${details}</div></details>`;
  }).join('');
  recent.innerHTML=supplierRows+expenseRows||empty('No outstanding supplier or expense creditor balances as of '+fmt(asOf)+'.');
  const history=[];
@@ -6798,6 +6908,8 @@ function renderCreditorsPage(){
  historyList.innerHTML=history.map(accountHistoryRowMarkup).join('')||empty('No creditor transactions from '+fmt(from)+' to '+fmt(to)+'.');
  recent.querySelectorAll('[data-creditor-total]').forEach(button=>button.onclick=()=>openSupplierRepayAction(button.dataset.creditorTotal));
  recent.querySelectorAll('[data-due-expense]').forEach(button=>button.onclick=()=>{const item=db.expenses.find(row=>row.id===button.dataset.dueExpense);if(!item||expenseOutstanding(item)<=0.000001){alert('This expense due has already been settled.');return}openExpenseDueAction(button.dataset.dueExpense)});
+ recent.querySelectorAll('[data-creditor-edit-bill]').forEach(button=>button.onclick=()=>editPurchaseBill(button.dataset.creditorEditBill));
+ recent.querySelectorAll('[data-creditor-delete-bill]').forEach(button=>button.onclick=()=>deletePurchaseBill(button.dataset.creditorDeleteBill));
 }
 $('creditorPageShow')?.addEventListener('click',()=>{
  const from=$('creditorPageFromDate')?.value||'',to=$('creditorPageToDate')?.value||'';
@@ -6930,7 +7042,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261213-layout-eye-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261213-recent-standard-v1').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
