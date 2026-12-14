@@ -49,6 +49,8 @@ Verification after migration: 13 legacy documents, 13 migrated Families, 13 Owne
 
 **Database foundation: applied and verified.**
 
-**Not yet completed:** frontend Family/Clan screens, Family switcher, multi-Family data routing, invitation by email, join-request management UI, custom permission editor, chat UI/realtime subscriptions, explicit publish-to-Clan controls, and migration of legacy JSON transactions into the new relational shared-record tables.
+**Frontend phase 1 committed:** personal-account wording in the registration flow; a responsive Family & Clan workspace; list and select Family memberships; create a Family; search for Families and send join requests; create a Clan for the selected Family; search for Clans and request a connection; show existing Clan connections. The first Family name is prefilled from the registration profile. Existing Family Account data and the legacy cloud-sync flow remain untouched.
+
+**Still not completed:** per-Family finance-data isolation and switching, safe conversion of legacy accounts to individual ownership, approval inboxes for Family/Clan join requests, custom permission editor, email invitations, chat and realtime subscriptions, explicit publish-to-Clan controls, and migration of legacy JSON transactions into relational shared-record tables. The Family selector currently selects the Family used for Clan management; it does not yet switch the finance dataset. Do not present the multi-Family finance migration as complete.
 
 The current app still uses its legacy Family Account sign-up and single-document sync flow. Keep that flow in place until the frontend and data-routing migration is implemented and tested. Do not delete or rewrite legacy documents as part of the next phase.
