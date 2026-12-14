@@ -1183,6 +1183,17 @@ test("Expense reports support single and selected multiple expenses with family 
 });
 
 
+test("Dashboard recent transaction details hide zero values, deduplicate fields and format product rows with one grand total",()=>{
+ const app=read("app.js"),css=read("style.css");
+ assert.ok(app.includes("isRecentUnnecessaryZero(label,value)"));
+ assert.ok(app.includes("const seenDetails=new Set()"));
+ assert.ok(app.includes("recent-product-grid-head"));
+ assert.ok(app.includes("['Grand Total',money(total)]"));
+ assert.ok(app.includes("['Grand Total',money(amount)]"));
+ assert.ok(!app.includes("['Bill total',money(total)]"));
+ assert.match(css,/\.recent-product-grid-row/);
+});
+
 test("Recent Transaction standard layout keeps dates, amounts and icon-only expansion consistent across modules",()=>{
  assert.match(app,/function recentIconButton\(name,aria,attrs=''/);
  assert.match(app,/function toggleRecentTransactionDetails\(button/);
