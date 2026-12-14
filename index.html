@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#007a3d">
-<meta name="description" content="DayQuest family finance, household planning and daily goals">
+<meta name="description" content="DayQuest personal accounts, family finance, household planning and daily goals">
 <meta property="og:type" content="website">
 <meta property="og:title" content="DayQuest">
 <meta property="og:site_name" content="DayQuest">
@@ -16,7 +16,7 @@
 <meta property="og:image:alt" content="DayQuest family app icon">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="DayQuest">
-<meta name="twitter:description" content="Family finance and daily goals. Create your Family Account with DayQuest.">
+<meta name="twitter:description" content="Family finance and daily goals. Create your Personal Account with DayQuest.">
 <meta name="twitter:image" content="https://rakibhosendj.github.io/dayquest/icons/icon-192.png?v=20261121-coin-check">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -25,7 +25,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png?v=20261121-coin-check">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=20261121-coin-check">
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=20261214-dashboard-details-v2">
+<link rel="stylesheet" href="style.css?v=20261214-family-clan-workspace-v1">
 <title>DayQuest</title>
 </head>
 <body>
@@ -35,7 +35,7 @@
   <div class="auth-brand"><img class="auth-logo" src="icons/icon-192.png?v=20261121-coin-check" alt="DayQuest app logo"><div><div class="eyebrow">FAMILY FINANCE & DAILY MANAGEMENT</div><h1 id="authTitle">Day Quest</h1></div></div>
   <div id="authSignupView" hidden>
    <h2>Create your Family Account</h2>
-   <p class="auth-copy">One shared family login. Use the same email and password on every device.</p>
+   <p class="auth-copy">Your own login. You can create or join multiple Families with this account.</p>
    <form id="authSignupForm" class="form auth-form">
     <label>Family name <input id="signupFamilyName" maxlength="80" autocomplete="organization" placeholder="e.g. Rakib Family" required></label>
     <label>User Name <input id="signupMemberName" maxlength="80" autocomplete="name" placeholder="Enter your full name" required></label>
@@ -56,7 +56,7 @@
     <label>Email address <input id="signupEmail" type="email" autocomplete="email" placeholder="family@example.com" required></label>
     <label>Password <input id="signupPassword" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" required></label>
     <label>Confirm password <input id="signupPasswordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Enter password again" required></label>
-    <button class="primary full" type="submit">Create Family Account</button>
+    <button class="primary full" type="submit">Create Personal Account</button>
    </form>
    <button id="showLoginFromSignup" class="auth-link" type="button">Already have an account? Log in</button>
   </div>
@@ -79,7 +79,7 @@
   </div>
   <div id="authResetView" hidden>
    <h2>Reset your password</h2>
-   <p class="auth-copy">Choose a new password for your Family Account.</p>
+   <p class="auth-copy">Choose a new password for your personal account.</p>
    <form id="authResetForm" class="form auth-form">
     <label>New password <input id="recoveryPassword" type="password" minlength="8" autocomplete="new-password" required></label>
     <label>Confirm new password <input id="recoveryPasswordConfirm" type="password" minlength="8" autocomplete="new-password" required></label>
@@ -165,6 +165,7 @@
      <button class="side-menu-section-grip" type="button" data-section-drag-handle aria-label="Reorder Family section" title="Hold and drag to reorder">⠿</button>
     </div>
     <div class="side-menu-section-items" id="side-menu-items-family" hidden>
+     <button class="tab side-link" data-menu-item="family-workspace" data-tab="familyHub" type="button">Family &amp; Clan</button>
      <button class="tab side-link" data-menu-item="family-meals" data-tab="meals" type="button">Meals</button>
      <button class="tab side-link" data-menu-item="family-daily-quest" data-tab="quests" type="button">Daily Quest</button>
     </div>
@@ -817,6 +818,26 @@
  </form>
  <p class="hint">Set the achievement start and end dates, repeat days, and one or more daily time ranges. Each range opens in order; when a range is completed or its time ends, it becomes inactive and the next range opens at its start time. Each tap records one achievement.</p>
  <div id="questSetupList" class="list"></div>
+</section>
+<section id="familyHub" class="panel">
+ <div class="section-head"><h2>Family &amp; Clan</h2><span class="pill">Your personal account</span></div>
+ <p class="family-hub-intro">Manage the Families you belong to and connect a Family to a Clan. Your private Family records are not shared with a Clan unless you explicitly publish them.</p>
+ <div class="family-hub-grid">
+  <article class="settings-card">
+   <div class="settings-section-head"><h3>My Families</h3><p class="settings-copy">Create a new Family or switch your active workspace.</p></div>
+   <form id="familyCreateForm" class="family-action-form"><input id="familyCreateName" maxlength="80" placeholder="New Family name" required><button class="primary" type="submit">Create</button></form>
+   <label class="family-field-label">Active Family <select id="familyActiveSelect"><option value="">Loading your Families…</option></select></label>
+   <div id="familyMembershipList" class="family-result-list"></div>
+   <div class="family-search-block"><h4>Find a Family</h4><form id="familySearchForm" class="family-action-form"><input id="familySearchInput" maxlength="80" placeholder="Search by Family name or code" required><button class="secondary" type="submit">Search</button></form><div id="familySearchResults" class="family-result-list"></div></div>
+  </article>
+  <article class="settings-card">
+   <div class="settings-section-head"><h3>Clans</h3><p class="settings-copy">A Clan connects multiple Families. Joining requires approval.</p></div>
+   <form id="clanCreateForm" class="family-action-form"><input id="clanCreateName" maxlength="80" placeholder="New Clan name" required><button class="primary" type="submit">Create Clan</button></form>
+   <div class="family-search-block"><h4>Find a Clan</h4><form id="clanSearchForm" class="family-action-form"><input id="clanSearchInput" maxlength="80" placeholder="Search by Clan name or code" required><button class="secondary" type="submit">Search</button></form><div id="clanSearchResults" class="family-result-list"></div></div>
+   <div class="family-search-block"><h4>My Clan connections</h4><div id="clanMembershipList" class="family-result-list"></div></div>
+  </article>
+ </div>
+ <p id="familyHubMessage" class="family-hub-message" role="status" aria-live="polite"></p>
 </section>
 <section id="profile" class="panel">
  <form id="profileForm" class="form">
