@@ -4086,3 +4086,12 @@ body{color:var(--dq-font-color,#263b5c)}
  .loan-party-group .loan-details-content{padding-left:4px;padding-right:4px}
  .creditor-history-disclosure>summary.recent-standard-summary{grid-template-columns:minmax(0,1fr) auto 25px}
 }
+
+.recent-product-grid-head,.recent-product-grid-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(64px,.8fr);align-items:center;gap:7px;min-width:0;padding:4px 0;font-size:10px;line-height:1.25}
+.recent-product-grid-head{color:#8290a2;font-size:9px;font-weight:700;border-bottom:1px solid #e5eaf1}
+.recent-product-grid-row{border-bottom:1px solid #edf0f4;color:#34445d}
+.recent-product-grid-row>span,.recent-product-grid-row>strong{min-width:0;overflow-wrap:anywhere}
+.recent-product-grid-row>strong{text-align:right;white-space:nowrap}
+.recent-product-grid-row>span:nth-child(2){text-align:center;color:#66758a}
+.recent-product-panel{padding-top:3px;margin-top:4px}
+@media(max-width:420px){.recent-product-grid-head,.recent-product-grid-row{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(58px,.75fr);gap:4px;font-size:9px}}
