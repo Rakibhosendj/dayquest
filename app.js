@@ -8157,3 +8157,44 @@ document.addEventListener('click',event=>{
  event.stopImmediatePropagation();
  openAccountReportPage(destination);
 },true);
+
+
+/* DayQuest individual-account Family / Clan workspace (phase 1). */
+let dqFamilyRows=[];
+let dqActiveFamilyId='';
+function dqHubMessage(message,isError=false){const el=$('familyHubMessage');if(el){el.textContent=message||'';el.style.color=isError?'#b45353':'#526b91'}}
+function dqSafeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function dqRpc(name,args){if(!supabaseClient||!cloudUser)throw new Error('Please log in with your personal account first.');const {data,error}=await withCloudRequestTimeout(supabaseClient.rpc(name,args),18000);if(error)throw error;return data}
+async function loadFamilyClanHub(){
+ if(!cloudUser||!supabaseClient)return;
+ const list=$('familyMembershipList'),select=$('familyActiveSelect');
+ if(list)list.innerHTML='<small>Loading Families…</small>';
+ try{
+  const {data,error}=await withCloudRequestTimeout(supabaseClient.from('dayquest_family_members').select('family_id,role,status,dayquest_families(id,name,join_code)').eq('user_id',cloudUser.id).eq('status','active'),15000);
+  if(error)throw error;
+  dqFamilyRows=(data||[]).map(row=>({id:row.family_id,role:row.role,status:row.status,family:Array.isArray(row.dayquest_families)?row.dayquest_families[0]:row.dayquest_families})).filter(row=>row.family?.id);
+  if(!dqActiveFamilyId||!dqFamilyRows.some(row=>row.id===dqActiveFamilyId))dqActiveFamilyId=dqFamilyRows[0]?.id||'';
+  if(select){select.innerHTML=dqFamilyRows.length?dqFamilyRows.map(row=>'<option value="'+dqSafeText(row.id)+'">'+dqSafeText(row.family.name)+'</option>').join(''):'<option value="">No Family yet — create one above</option>';select.value=dqActiveFamilyId}
+  if(list)list.innerHTML=dqFamilyRows.length?dqFamilyRows.map(row=>'<div class="family-result-row"><span><strong>'+dqSafeText(row.family.name)+'</strong><small>'+dqSafeText(row.role||'Member')+' · '+(row.id===dqActiveFamilyId?'Active':'Member')+'</small></span><button type="button" class="secondary" data-family-activate="'+dqSafeText(row.id)+'">'+(row.id===dqActiveFamilyId?'Active':'Switch')+'</button></div>').join(''):'<small>No Family membership found. Create your first Family to begin.</small>';
+  await loadMyClans();
+ }catch(error){if(list)list.innerHTML='<small>Could not load Family memberships.</small>';dqHubMessage(error.message||'Could not load Family information.',true)}
+}
+async function loadMyClans(){
+ const target=$('clanMembershipList');if(!target||!dqActiveFamilyId){if(target)target.innerHTML='<small>Select or create a Family first.</small>';return}
+ try{
+  const {data,error}=await withCloudRequestTimeout(supabaseClient.from('dayquest_clan_families').select('clan_id,status,dayquest_clans(id,name)').eq('family_id',dqActiveFamilyId).eq('status','active'),12000);
+  if(error)throw error;
+  const rows=(data||[]).map(row=>({status:row.status,clan:Array.isArray(row.dayquest_clans)?row.dayquest_clans[0]:row.dayquest_clans})).filter(row=>row.clan);
+  target.innerHTML=rows.length?rows.map(row=>'<div class="family-result-row"><span><strong>'+dqSafeText(row.clan.name)+'</strong><small>Connected Clan</small></span><span>✓</span></div>').join(''):'<small>This Family is not connected to a Clan yet.</small>';
+ }catch(error){target.innerHTML='<small>Clan connections are not available right now.</small>'}
+}
+$('familyCreateForm')?.addEventListener('submit',async event=>{event.preventDefault();const name=$('familyCreateName').value.trim();if(!name)return;const button=event.currentTarget.querySelector('button');button.disabled=true;try{await dqRpc('dayquest_create_family',{p_name:name});$('familyCreateName').value='';dqHubMessage('Family created.');await loadFamilyClanHub()}catch(error){dqHubMessage(error.message||'Could not create Family.',true)}finally{button.disabled=false}});
+$('familyActiveSelect')?.addEventListener('change',async event=>{dqActiveFamilyId=event.target.value;await loadMyClans()});
+$('familyMembershipList')?.addEventListener('click',async event=>{const button=event.target.closest('[data-family-activate]');if(!button)return;dqActiveFamilyId=button.dataset.familyActivate;$('familyActiveSelect').value=dqActiveFamilyId;await loadFamilyClanHub()});
+$('familySearchForm')?.addEventListener('submit',async event=>{event.preventDefault();const query=$('familySearchInput').value.trim(),target=$('familySearchResults');target.innerHTML='<small>Searching…</small>';try{const rows=await dqRpc('dayquest_search_families',{p_query:query});target.innerHTML=(rows||[]).length?rows.map(row=>'<div class="family-result-row"><span><strong>'+dqSafeText(row.family_name)+'</strong><small>Family · request approval to join</small></span><button type="button" class="secondary" data-family-request="'+dqSafeText(row.family_id)+'">Request</button></div>').join(''):'<small>No matching Family found.</small>'}catch(error){target.innerHTML='<small>Search unavailable. Try again.</small>';dqHubMessage(error.message||'Family search failed.',true)}});
+$('familySearchResults')?.addEventListener('click',async event=>{const button=event.target.closest('[data-family-request]');if(!button)return;button.disabled=true;try{await dqRpc('dayquest_request_family_join',{p_family_id:button.dataset.familyRequest});button.textContent='Requested';dqHubMessage('Join request sent. A Family Owner or Admin must approve it.')}catch(error){button.disabled=false;dqHubMessage(error.message||'Could not send join request.',true)}});
+$('clanCreateForm')?.addEventListener('submit',async event=>{event.preventDefault();if(!dqActiveFamilyId){dqHubMessage('Create or select a Family first.',true);return}const name=$('clanCreateName').value.trim(),button=event.currentTarget.querySelector('button');if(!name)return;button.disabled=true;try{await dqRpc('dayquest_create_clan',{p_name:name,p_family_id:dqActiveFamilyId});$('clanCreateName').value='';dqHubMessage('Clan created and connected to the active Family.');await loadMyClans()}catch(error){dqHubMessage(error.message||'Could not create Clan.',true)}finally{button.disabled=false}});
+$('clanSearchForm')?.addEventListener('submit',async event=>{event.preventDefault();const query=$('clanSearchInput').value.trim(),target=$('clanSearchResults');if(!dqActiveFamilyId){dqHubMessage('Create or select a Family first.',true);return}target.innerHTML='<small>Searching…</small>';try{const rows=await dqRpc('dayquest_search_clans',{p_query:query});target.innerHTML=(rows||[]).length?rows.map(row=>'<div class="family-result-row"><span><strong>'+dqSafeText(row.clan_name)+'</strong><small>Clan · request approval to connect this Family</small></span><button type="button" class="secondary" data-clan-request="'+dqSafeText(row.clan_id)+'">Request</button></div>').join(''):'<small>No matching Clan found.</small>'}catch(error){target.innerHTML='<small>Search unavailable. Try again.</small>';dqHubMessage(error.message||'Clan search failed.',true)}});
+$('clanSearchResults')?.addEventListener('click',async event=>{const button=event.target.closest('[data-clan-request]');if(!button)return;button.disabled=true;try{await dqRpc('dayquest_request_clan_join',{p_clan_id:button.dataset.clanRequest,p_family_id:dqActiveFamilyId});button.textContent='Requested';dqHubMessage('Clan connection request sent for approval.')}catch(error){button.disabled=false;dqHubMessage(error.message||'Could not request Clan connection.',true)}});
+const dqOriginalStartAppSession=startAppSession;
+startAppSession=function(user,options){dqOriginalStartAppSession(user,options);loadFamilyClanHub().catch(()=>{});};
