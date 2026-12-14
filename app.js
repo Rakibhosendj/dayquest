@@ -7631,7 +7631,7 @@ $('authSignupForm').onsubmit=async e=>{
   if(data.session&&data.user?.email_confirmed_at){applySignupProfile(metadata,email);await connectCloudSession(data.user||data.session.user)}
   else showEmailVerification(email,'Your account request was received. Check your inbox and confirm your email before logging in.');
  }catch(error){console.error('DayQuest registration failed:',error);const message=String(error?.message||'');$('authMessage').textContent=/already registered|already exists|user already/i.test(message)?'A DayQuest account already exists for this email. Log in, or use Forgot password if needed.':/rate limit|too many requests/i.test(message)?'Too many registration attempts. Please wait a little and try again.':/invalid email/i.test(message)?'Enter a valid email address.':'DayQuest could not create your account right now. Please check your connection and try again.'}
- finally{button.disabled=false;button.textContent='Create Family Account'}
+ finally{button.disabled=false;button.textContent='Create Personal Account'}
 };
 $('authLoginForm').onsubmit=async e=>{
  e.preventDefault();if(!supabaseClient){$('authMessage').textContent='DayQuest cloud connection is unavailable. Please try again later.';return}
