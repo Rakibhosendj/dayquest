@@ -8074,7 +8074,7 @@ document.addEventListener('submit',event=>trackSaveUpdateButton(event.submitter|
 document.addEventListener('invalid',()=>{if(pendingSaveAction)pendingSaveAction=null},true);
 updatePageBalanceTitle('home');
 setupDQDateDisplays();
-const reportToday=today();$('productReportFromDate').value=reportToday.slice(0,7)+'-01';$('productReportToDate').value=reportToday;fillChoices();loadProfileForm();calcTotal();$('dueFields').hidden=true;$('duePaidFromField').hidden=true;$('incomeDueFields').hidden=true;$('salesMemoWrap').hidden=true;resetSalesMemoForm();$('expenseDueActionForm').hidden=true;$('incomeCollectForm').hidden=true;$('incomeTotalPreview').textContent=money(0);render();initAuth();
+const reportToday=today();$('productReportFromDate').value=reportToday.slice(0,7)+'-01';$('productReportToDate').value=reportToday;fillChoices();loadProfileForm();calcTotal();$('dueFields').hidden=true;$('duePaidFromField').hidden=true;$('incomeDueFields').hidden=true;$('salesMemoWrap').hidden=true;resetSalesMemoForm();$('expenseDueActionForm').hidden=true;$('incomeCollectForm').hidden=true;$('incomeTotalPreview').textContent=money(0);
 
 /* Remove the redundant Production page intro while keeping the main page title and form. */
 (function removeProductionIntro(){
@@ -8199,3 +8199,7 @@ $('clanSearchForm')?.addEventListener('submit',async event=>{event.preventDefaul
 $('clanSearchResults')?.addEventListener('click',async event=>{const button=event.target.closest('[data-clan-request]');if(!button)return;button.disabled=true;try{await dqRpc('dayquest_request_clan_join',{p_clan_id:button.dataset.clanRequest,p_family_id:dqActiveFamilyId});button.textContent='Requested';dqHubMessage('Clan connection request sent for approval.')}catch(error){button.disabled=false;dqHubMessage(error.message||'Could not request Clan connection.',true)}});
 const dqOriginalStartAppSession=startAppSession;
 startAppSession=function(user,options){dqOriginalStartAppSession(user,options);loadFamilyClanHub().catch(()=>{});};
+
+// Start only after all page extensions and optional feature handlers are registered.
+render();
+initAuth();
