@@ -821,12 +821,12 @@
 </section>
 <section id="familyHub" class="panel">
  <div class="section-head"><h2>Family &amp; Clan</h2><span class="pill">Your personal account</span></div>
- <p class="family-hub-intro">Manage the Families you belong to and connect a Family to a Clan. Your private Family records are not shared with a Clan unless you explicitly publish them.</p>
+ <p class="family-hub-intro">Manage your Family memberships and Clan connections. This first release adds membership management; switching finance records between Families will be enabled after the safe legacy-data migration.</p>
  <div class="family-hub-grid">
   <article class="settings-card">
    <div class="settings-section-head"><h3>My Families</h3><p class="settings-copy">Create a new Family or switch your active workspace.</p></div>
    <form id="familyCreateForm" class="family-action-form"><input id="familyCreateName" maxlength="80" placeholder="New Family name" required><button class="primary" type="submit">Create</button></form>
-   <label class="family-field-label">Active Family <select id="familyActiveSelect"><option value="">Loading your Families…</option></select></label>
+   <label class="family-field-label">Selected Family <select id="familyActiveSelect"><option value="">Loading your Families…</option></select></label>
    <div id="familyMembershipList" class="family-result-list"></div>
    <div class="family-search-block"><h4>Find a Family</h4><form id="familySearchForm" class="family-action-form"><input id="familySearchInput" maxlength="80" placeholder="Search by Family name or code" required><button class="secondary" type="submit">Search</button></form><div id="familySearchResults" class="family-result-list"></div></div>
   </article>
