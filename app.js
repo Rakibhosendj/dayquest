@@ -8175,6 +8175,7 @@ async function loadFamilyClanHub(){
   dqFamilyRows=(data||[]).map(row=>({id:row.family_id,role:row.role,status:row.status,family:Array.isArray(row.dayquest_families)?row.dayquest_families[0]:row.dayquest_families})).filter(row=>row.family?.id);
   if(!dqActiveFamilyId||!dqFamilyRows.some(row=>row.id===dqActiveFamilyId))dqActiveFamilyId=dqFamilyRows[0]?.id||'';
   if(select){select.innerHTML=dqFamilyRows.length?dqFamilyRows.map(row=>'<option value="'+dqSafeText(row.id)+'">'+dqSafeText(row.family.name)+'</option>').join(''):'<option value="">No Family yet — create one above</option>';select.value=dqActiveFamilyId}
+  if(!dqFamilyRows.length&&$('familyCreateName')&&!$('familyCreateName').value)$('familyCreateName').value=String(db.profile?.familyName||'').trim();
   if(list)list.innerHTML=dqFamilyRows.length?dqFamilyRows.map(row=>'<div class="family-result-row"><span><strong>'+dqSafeText(row.family.name)+'</strong><small>'+dqSafeText(row.role||'Member')+' · '+(row.id===dqActiveFamilyId?'Active':'Member')+'</small></span><button type="button" class="secondary" data-family-activate="'+dqSafeText(row.id)+'">'+(row.id===dqActiveFamilyId?'Active':'Switch')+'</button></div>').join(''):'<small>No Family membership found. Create your first Family to begin.</small>';
   await loadMyClans();
  }catch(error){if(list)list.innerHTML='<small>Could not load Family memberships.</small>';dqHubMessage(error.message||'Could not load Family information.',true)}
