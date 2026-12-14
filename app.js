@@ -6078,14 +6078,17 @@ function buildRecentTransactionRows(){
  const add=(type,title,record,amountLabel,amountTone,entries=[],id='')=>{
   if(!record)return;
   const date=String(record.date||'');
-  const hiddenProducts=entries.filter(([label])=>label==='Products'||(type==='Sales memo'&&label==='Items')).map(([label,value])=>[String(label),String(value)]);
+  const hiddenProducts=entries.filter(([label])=>label==='Products'||(type==='Sales memo'&&label==='Items')).flatMap(([label,value])=>Array.isArray(value)?value.map(row=>({name:String(row.name||'Item'),quantity:String(row.quantity||''),rate:String(row.rate||''),amount:String(row.amount||'')})):[[String(label),String(value)]]);
   const visibleEntries=entries.filter(([label])=>!hiddenProducts.some(([hiddenLabel])=>hiddenLabel===label));
   const details=[['Transaction Date',date?fmt(date):'Date not recorded'],['Recorded At',recentTransactionFullTimestamp(record)],...visibleEntries]
-   .filter(([,value])=>value!==undefined&&value!==null&&String(value).trim()!=='')
+   .filter(([label,value])=>value!==undefined&&value!==null&&String(value).trim()!==''&&!isRecentUnnecessaryZero(label,value))
    .map(([label,value])=>[String(label),String(value)]);
-  rows.push({id:String(id||type+'-'+rows.length),type:String(type),title:String(title||type),date,recordedAt:String(record.recordedAt||record.createdAt||''),amountLabel:String(amountLabel||''),amountTone:String(amountTone||'neutral'),details,products:hiddenProducts,sortTime:recentTransactionSortTime(record),sequence:rows.length});
+  const seenDetails=new Set();
+  const uniqueDetails=details.filter(([label,value])=>{const key=label.toLocaleLowerCase()+'|'+value.trim().toLocaleLowerCase();if(seenDetails.has(key))return false;seenDetails.add(key);return true;});
+  rows.push({id:String(id||type+'-'+rows.length),type:String(type),title:String(title||type),date,recordedAt:String(record.recordedAt||record.createdAt||''),amountLabel:String(amountLabel||''),amountTone:String(amountTone||'neutral'),details:uniqueDetails,products:hiddenProducts,sortTime:recentTransactionSortTime(record),sequence:rows.length});
  };
  const amountText=(prefix,value)=>prefix+money(Math.max(0,Number(value)||0));
+ const isRecentUnnecessaryZero=(label,value)=>{const key=String(label||'').toLocaleLowerCase();if(!/(amount|total|paid|due|discount|cost|rate|cash|bank|transit|settled|remaining|transfer)/.test(key))return false;const raw=String(value).replace(/[^0-9.-]/g,'');return raw!==''&&Number(raw)===0;};
  (Array.isArray(db.expenses)?db.expenses:[]).forEach(item=>{
   const amount=Number(item.amount||0);if(amount<=0)return;
   const payable=item.paymentType==='Due'&&item.dueDirection==='i_owe';
@@ -6112,11 +6115,11 @@ function buildRecentTransactionRows(){
   const cash=Math.max(0,Number(bill.cashPaid||0)),bank=Math.max(0,Number(bill.bankPaid||0)),transit=Math.max(0,Number(bill.transitCost||0));
   const paid=cash+bank+transit,credit=Math.max(0,Number(billCredit(bill)||0)),total=Math.max(0,Number(billTotal(bill)||0));
   if(total<=0&&paid<=0&&credit<=0)return;
-  const products=lines.map(line=>[line.product||'Item',numberText(line.quantity||0)+' '+(line.unit||'pcs'),money(line.rate||0),money(purchaseLineCost(bill,line))].join(' · ')).join(' | ');
+  const products=lines.map(line=>({name:line.product||'Item',quantity:numberText(line.quantity||0)+' '+(line.unit||'pcs'),rate:money(line.rate||0),amount:money(purchaseLineCost(bill,line))}));
   const title=bill.supplier||((lines[0]?.product||'Purchase')+(lines.length>1?' + '+(lines.length-1)+' more':''));
   add('Purchase',title,bill,credit>0?amountText('Due ',credit):amountText('− ',paid),credit>0?'neutral':'outgoing',[
-   ['Supplier',bill.supplier||'Cash purchase'],['Bill number',bill.billNo||''],['Products',products],['Product lines',String(lines.length)],
-   ['Bill total',money(total)],['Cash paid',money(cash)],['Bank paid',money(bank)],['Transit cost',money(transit)],
+   ['Supplier',bill.supplier||'Cash purchase'],['Bill number',bill.billNo||''],['Products',products],['Product lines',lines.length>0?String(lines.length):''],
+   ['Grand Total',money(total)],['Cash paid',money(cash)],['Bank paid',money(bank)],['Transit cost',money(transit)],
    ['Credit due',money(credit)],['Discount',money(bill.discount||0)],['Note',bill.note||'']
   ],'purchase:'+bill.id);
  });
@@ -6126,10 +6129,10 @@ function buildRecentTransactionRows(){
    const memo=item.salesMemo,collections=incomeCollections(item);
    const initialCash=Number(memo.initialPayments?.cash??collections.filter(row=>row.salesMemoInitialPayment&&row.method==='Cash').reduce((total,row)=>total+Number(row.amount||0),0));
    const initialBank=Number(memo.initialPayments?.bank??collections.filter(row=>row.salesMemoInitialPayment&&row.method==='Bank').reduce((total,row)=>total+Number(row.amount||0),0));
-   const products=(memo.items||[]).map(line=>[line.product||'Item',numberText(line.quantity||0)+' '+(line.unit||'pcs'),money(line.rate||0),money(line.amount||0)].join(' · ')).join(' | ');
+   const products=(memo.items||[]).map(line=>({name:line.product||'Item',quantity:numberText(line.quantity||0)+' '+(line.unit||'pcs'),rate:money(line.rate||0),amount:money(line.amount||0)}));
    add('Sales memo',memo.memoNo||memo.customerName||'Sales memo',item,amountText('Sale ',amount),'neutral',[
     ['Customer',memo.customerName||''],['Memo number',memo.memoNo||''],['Prepared by',item.incomeBy||''],['Products',products],
-    ['Sales total',money(amount)],['Initial Cash received',money(initialCash)],['Initial Bank received',money(initialBank)],
+    ['Grand Total',money(amount)],['Initial Cash received',money(initialCash)],['Initial Bank received',money(initialBank)],
     ['Remaining due',money(incomeOutstanding(item))],['Note',item.note||'']
    ],'sales:'+item.id);
   }else{
@@ -6215,10 +6218,10 @@ function recentTransactionActionMarkup(event){
 function recentTransactionRowHTML(event){
  const dateLabel=event.date?fmt(event.date):'Date not recorded';
  const details=event.details.map(([label,value])=>'<div class="recent-standard-detail"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>').join('');
- const products=Array.isArray(event.products)?event.products.map(([label,value])=>'<div class="recent-standard-detail"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>').join(''):'';
+ const products=Array.isArray(event.products)?event.products.map(item=>{if(Array.isArray(item))return '<div class="recent-standard-detail"><span>'+esc(item[0])+'</span><strong>'+esc(item[1])+'</strong></div>';return '<div class="recent-product-grid-row"><span>'+esc(item.name)+'</span><span>'+esc(item.quantity)+' × '+esc(item.rate)+'</span><strong>'+esc(item.amount)+'</strong></div>';}).join(''):'';
  const eye=products?recentIconButton('eye','View products','onclick="toggleRecentTransactionDetails(this,\'[data-recent-products]\')" aria-expanded="false"'):'';
  const actions=recentTransactionActionMarkup(event);
- return '<article class="recent-standard-card recent-transaction-card" data-transaction-card><div class="recent-standard-row"><span class="recent-standard-date">'+esc(dateLabel)+'</span><span class="recent-standard-label">'+esc(event.type+' · '+event.title)+'</span><strong class="recent-standard-amount is-'+esc(event.amountTone)+'">'+esc(event.amountLabel)+'</strong><button type="button" class="recent-more" aria-label="Show transaction details" aria-expanded="false" onclick="toggleRecentTransactionDetails(this)">⋯</button></div><div class="recent-standard-detail-panel" data-transaction-detail hidden>'+details+(products?'<div class="recent-product-panel" data-recent-products hidden><div class="recent-standard-subhead">Products</div>'+products+'</div>':'')+'<div class="recent-standard-footer">'+eye+actions+'</div></div></article>';
+ return '<article class="recent-standard-card recent-transaction-card" data-transaction-card><div class="recent-standard-row"><span class="recent-standard-date">'+esc(dateLabel)+'</span><span class="recent-standard-label">'+esc(event.type+' · '+event.title)+'</span><strong class="recent-standard-amount is-'+esc(event.amountTone)+'">'+esc(event.amountLabel)+'</strong><button type="button" class="recent-more" aria-label="Show transaction details" aria-expanded="false" onclick="toggleRecentTransactionDetails(this)">⋯</button></div><div class="recent-standard-detail-panel" data-transaction-detail hidden>'+details+(products?'<div class="recent-product-panel" data-recent-products hidden><div class="recent-standard-subhead">Products</div><div class="recent-product-grid-head"><span>Product</span><span>Qty × Rate</span><span>Amount</span></div>'+products+'</div>':'')+'<div class="recent-standard-footer">'+eye+actions+'</div></div></article>';
 }
 function renderRecentTransactions(){
  const rows=buildRecentTransactionRows();
@@ -7042,7 +7045,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261213-dashboard-unified-v1').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261214-dashboard-details-v2').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
