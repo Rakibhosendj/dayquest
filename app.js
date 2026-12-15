@@ -7045,7 +7045,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261214-dashboard-details-v2').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261215-cloud-login-recovery-v2').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
@@ -7160,6 +7160,17 @@ function makeSupabaseClient(){
  const config=getCloudConfig();if(!config?.url||!config?.key)return null;
  if(!window.supabase?.createClient)throw new Error('The Supabase library could not load. Connect to the internet and reload DayQuest.');
  return window.supabase.createClient(config.url,config.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'dayquest-supabase-auth-v1'}});
+}
+let supabaseAuthListenerRegistered=false;
+function ensureSupabaseClient(){
+ if(!supabaseClient)supabaseClient=makeSupabaseClient();
+ if(supabaseClient&&!supabaseAuthListenerRegistered){
+  supabaseClient.auth.onAuthStateChange((event)=>{
+   if(event==='PASSWORD_RECOVERY'){cloudPasswordRecovery=true;showAuthView('reset','Enter a new password for your Family Account.')}
+  });
+  supabaseAuthListenerRegistered=true;
+ }
+ return supabaseClient;
 }
 function rememberLoginIdentity(email,name=''){
  const identity={email:String(email||'').trim().toLowerCase(),name:String(name||'').trim()};
@@ -7450,9 +7461,8 @@ async function initAuth(){
  showAuthView('login','Connecting to your family account…');
  const config=getCloudConfig();
  if(!config?.url||!config?.key){showAuthView('login','DayQuest cloud connection is not configured. Please contact your administrator.');return}
- try{supabaseClient=makeSupabaseClient()}catch(error){showAuthView('login','DayQuest could not start its cloud connection. Please contact your administrator. '+(error.message||''));return}
+ try{supabaseClient=ensureSupabaseClient()}catch(error){showAuthView('login','DayQuest could not start its cloud connection. Please contact your administrator. '+(error.message||''));return}
  if(!supabaseClient){showAuthView('login','DayQuest cloud connection is unavailable. Please contact your administrator.');return}
- supabaseClient.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY'){cloudPasswordRecovery=true;showAuthView('reset','Enter a new password for your Family Account.')}});
  try{
   const {data,error}=await withCloudRequestTimeout(supabaseClient.auth.getSession(),10000);
   if(error)throw error;
@@ -7634,7 +7644,13 @@ $('authSignupForm').onsubmit=async e=>{
  finally{button.disabled=false;button.textContent='Create Personal Account'}
 };
 $('authLoginForm').onsubmit=async e=>{
- e.preventDefault();if(!supabaseClient){$('authMessage').textContent='DayQuest cloud connection is unavailable. Please try again later.';return}
+ e.preventDefault();
+ // A page-render error must not leave the visible login form without a cloud client.
+ if(!supabaseClient){
+  try{ensureSupabaseClient()}
+  catch(error){console.error('DayQuest login cloud initialization failed:',error);$('authMessage').textContent='DayQuest could not start its cloud connection. Check your internet connection and reload the page. '+(error.message||'');return}
+ }
+ if(!supabaseClient){$('authMessage').textContent='DayQuest cloud connection is unavailable. Please try again later.';return}
  const email=$('loginEmail').value.trim().toLowerCase(),password=$('loginPassword').value,button=$('authLoginForm').querySelector('button[type="submit"]');
  if(!email||!$('loginEmail').checkValidity()){$('authMessage').textContent='Enter the email address used to register your Family Account.';return}
  button.disabled=true;button.textContent='Signing in…';$('authMessage').textContent='Signing in to DayQuest…';
@@ -8200,6 +8216,12 @@ $('clanSearchResults')?.addEventListener('click',async event=>{const button=even
 const dqOriginalStartAppSession=startAppSession;
 startAppSession=function(user,options){dqOriginalStartAppSession(user,options);loadFamilyClanHub().catch(()=>{});};
 
-// Start only after all page extensions and optional feature handlers are registered.
-render();
-initAuth();
+// Start authentication before the dashboard render. If a page renderer throws,
+// the login screen and cloud client remain usable instead of silently blocking sign-in.
+initAuth().catch(error=>{
+ console.error('DayQuest authentication startup failed:',error);
+ showAuthView('login','DayQuest could not start its cloud connection. Please reload and try again.');
+});
+try{render()}catch(error){
+ console.error('DayQuest initial page render failed:',error);
+}
