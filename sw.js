@@ -1,16 +1,16 @@
-const CACHE = 'dayquest-cache-v356-20261214-white-screen-recovery-v1';
+const CACHE = 'dayquest-cache-v357-20261215-cloud-login-fallback-v1';
 const SUPABASE_SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js';
 const FILES = [
   './',
   './index.html',
-  './style.css?v=20261214-white-screen-recovery-v1',
-  './app.js?v=20261214-white-screen-recovery-v1',
+  './style.css?v=20261215-cloud-login-fallback-v1',
+  './app.js?v=20261215-cloud-login-fallback-v1',
   './manifest.json',
   './icons/icon-192.png?v=20261121-admin-password-gate',
   './icons/icon-512.svg',
   './icons/icon-512.png',
   './icons/budget.svg?v=20261126-budget-icon',
-  './cloud-config.js'
+  './cloud-config.js?v=20261215-cloud-login-fallback'
 ];
 
 self.addEventListener('install', event => {
