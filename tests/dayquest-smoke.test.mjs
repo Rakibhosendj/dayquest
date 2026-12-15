@@ -18,6 +18,17 @@ test("main application JavaScript parses", () => {
   assert.doesNotThrow(() => new Script(app, { filename: "app.js" }));
 });
 
+test("Cloud authentication initializes before dashboard rendering and can recover on login submit", () => {
+  const boot = app.slice(app.lastIndexOf("// Start authentication before the dashboard render."));
+  assert.ok(boot.indexOf("initAuth().catch") >= 0);
+  assert.ok(boot.indexOf("initAuth().catch") < boot.indexOf("try{render()}"));
+  assert.match(app, /function ensureSupabaseClient\(\)/);
+  const loginStart = app.indexOf("$('authLoginForm').onsubmit=async e=>");
+  const loginEnd = app.indexOf("$('showLoginFromSignup')", loginStart);
+  assert.ok(loginStart >= 0 && loginEnd > loginStart);
+  assert.match(app.slice(loginStart, loginEnd), /ensureSupabaseClient\(\)/);
+});
+
 test("HTML has no duplicate IDs", () => {
   const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map((match) => match[1]);
   assert.equal(ids.length, new Set(ids).size);
@@ -1184,7 +1195,6 @@ test("Expense reports support single and selected multiple expenses with family 
 
 
 test("Dashboard recent transaction details hide zero values, deduplicate fields and format product rows with one grand total",()=>{
- const app=read("app.js"),css=read("style.css");
  assert.ok(app.includes("isRecentUnnecessaryZero(label,value)"));
  assert.ok(app.includes("const seenDetails=new Set()"));
  assert.ok(app.includes("recent-product-grid-head"));
