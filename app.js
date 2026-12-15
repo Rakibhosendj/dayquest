@@ -7045,7 +7045,7 @@ $('installBtn').onclick=async()=>{
  }
  showDayQuestInstallHelp();
 };
-if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261215-cloud-login-recovery-v2').then(registration=>{
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=20261215-cloud-login-recovery-v3').then(registration=>{
  console.info('DayQuest offline support is ready:',registration.scope);
 }).catch(error=>{
  console.warn('DayQuest offline support could not be registered:',error);
@@ -7094,16 +7094,23 @@ const CLOUD_CONFIG_KEY='dayquest_cloud_config_v1';
 const CLOUD_META_KEY='dayquest_cloud_meta_v1';
 let supabaseClient=null,cloudUser=null,cloudVersion=0,cloudReady=false,cloudDirty=false,cloudConflict=false,cloudRemoteChanged=false,cloudHydrating=false,cloudPasswordRecovery=false,cloudSyncTimer=null,cloudPollTimer=null,cloudSyncBusy=false,cloudLocalRevision=0,cloudBackupSnapshot=null,cloudStatusHideTimer=null;
 function readJsonStore(key,fallback=null){try{return JSON.parse(localStorage.getItem(key)||'null')??fallback}catch{return fallback}}
+const DAYQUEST_CLOUD_FALLBACK=Object.freeze({
+ url:'https://nawdixjssgtephchndix.supabase.co',
+ key:'sb_publishable_fnV7OxL7aGv8sw8lt4PX0Q_M9E4r8rg',
+ source:'built-in-fallback'
+});
 function getCloudConfig(){
  const localConfig=readJsonStore(CLOUD_CONFIG_KEY,null);
- // A deployment-wide public configuration is shared by every device. A deliberate
- // per-device override is still available from Cloud connection settings.
+ // A deliberate per-device override takes priority when complete.
  if(localConfig?.override===true&&localConfig.url&&localConfig.key)return localConfig;
+ // Shared configuration is preferred; the built-in public fallback prevents
+ // a missing/stale cloud-config.js from leaving the login form without a client.
  const shared=window.DAYQUEST_CLOUD_CONFIG||{};
  const sharedUrl=String(shared.supabaseUrl||shared.url||'').trim();
  const sharedKey=String(shared.publishableKey||shared.anonKey||shared.key||'').trim();
  if(sharedUrl&&sharedKey)return {url:sharedUrl,key:sharedKey,source:'deployment'};
- return localConfig;
+ if(localConfig?.url&&localConfig?.key)return localConfig;
+ return DAYQUEST_CLOUD_FALLBACK;
 }
 function isForbiddenSupabaseKey(value){
  const key=String(value||'').trim();if(!key||/^sb_secret_/i.test(key)||/service_role/i.test(key))return true;
@@ -7156,13 +7163,42 @@ function createEmptyDayQuestDatabase(){
   purchaseBills:[],supplierPayments:[],suppliers:[],productNames:[],consumptions:[],productions:[],loans:[],moneyTransfers:[]
  };
 }
+let supabaseLibraryPromise=null;
+async function loadSupabaseLibrary(){
+ if(window.supabase?.createClient)return;
+ if(!supabaseLibraryPromise){
+  supabaseLibraryPromise=(async()=>{
+   const sources=[
+    'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js?v=20261215-cloud-login-recovery-v3',
+    'https://unpkg.com/@supabase/supabase-js@2.119.0/dist/umd/supabase.js'
+   ];
+   const failures=[];
+   for(const src of sources){
+    try{
+     await new Promise((resolve,reject)=>{
+      const script=document.createElement('script');script.src=src;script.async=true;script.crossOrigin='anonymous';
+      const timer=setTimeout(()=>{script.remove();reject(new Error('The Supabase library request timed out.'))},12000);
+      script.onload=()=>{clearTimeout(timer);window.supabase?.createClient?resolve():reject(new Error('The Supabase library loaded without its client API.'))};
+      script.onerror=()=>{clearTimeout(timer);script.remove();reject(new Error('Could not load the Supabase library from '+new URL(src).hostname+'.'))};
+      document.head.appendChild(script);
+     });
+     if(window.supabase?.createClient)return;
+    }catch(error){failures.push(error.message||String(error))}
+   }
+   throw new Error('DayQuest could not load its cloud login library. Check your internet connection or network restrictions. '+failures.join(' '));
+  })().finally(()=>{supabaseLibraryPromise=null});
+ }
+ await supabaseLibraryPromise;
+}
 function makeSupabaseClient(){
- const config=getCloudConfig();if(!config?.url||!config?.key)return null;
- if(!window.supabase?.createClient)throw new Error('The Supabase library could not load. Connect to the internet and reload DayQuest.');
+ const config=getCloudConfig();
+ if(!config?.url||!config?.key)throw new Error('The DayQuest cloud configuration is missing.');
+ if(!window.supabase?.createClient)throw new Error('The Supabase library is not loaded yet.');
  return window.supabase.createClient(config.url,config.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'dayquest-supabase-auth-v1'}});
 }
 let supabaseAuthListenerRegistered=false;
-function ensureSupabaseClient(){
+async function ensureSupabaseClient(){
+ if(!window.supabase?.createClient)await loadSupabaseLibrary();
  if(!supabaseClient)supabaseClient=makeSupabaseClient();
  if(supabaseClient&&!supabaseAuthListenerRegistered){
   supabaseClient.auth.onAuthStateChange((event)=>{
@@ -7461,7 +7497,7 @@ async function initAuth(){
  showAuthView('login','Connecting to your family account…');
  const config=getCloudConfig();
  if(!config?.url||!config?.key){showAuthView('login','DayQuest cloud connection is not configured. Please contact your administrator.');return}
- try{supabaseClient=ensureSupabaseClient()}catch(error){showAuthView('login','DayQuest could not start its cloud connection. Please contact your administrator. '+(error.message||''));return}
+ try{supabaseClient=await ensureSupabaseClient()}catch(error){showAuthView('login','DayQuest could not start its cloud connection. Please contact your administrator. '+(error.message||''));return}
  if(!supabaseClient){showAuthView('login','DayQuest cloud connection is unavailable. Please contact your administrator.');return}
  try{
   const {data,error}=await withCloudRequestTimeout(supabaseClient.auth.getSession(),10000);
@@ -7647,7 +7683,7 @@ $('authLoginForm').onsubmit=async e=>{
  e.preventDefault();
  // A page-render error must not leave the visible login form without a cloud client.
  if(!supabaseClient){
-  try{ensureSupabaseClient()}
+  try{await ensureSupabaseClient()}
   catch(error){console.error('DayQuest login cloud initialization failed:',error);$('authMessage').textContent='DayQuest could not start its cloud connection. Check your internet connection and reload the page. '+(error.message||'');return}
  }
  if(!supabaseClient){$('authMessage').textContent='DayQuest cloud connection is unavailable. Please try again later.';return}
