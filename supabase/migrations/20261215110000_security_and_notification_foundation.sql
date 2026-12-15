@@ -63,8 +63,8 @@ with check (
   sender_id = (select auth.uid())
   and recipient_id <> (select auth.uid())
   and exists (
-    select 1 from auth.users recipient
-    where recipient.id = dayquest_direct_messages.recipient_id
+    select 1 from public.dayquest_profiles recipient
+    where recipient.user_id = dayquest_direct_messages.recipient_id
   )
 );
 
