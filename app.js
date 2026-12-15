@@ -7194,7 +7194,7 @@ function makeSupabaseClient(){
  const config=getCloudConfig();
  if(!config?.url||!config?.key)throw new Error('The DayQuest cloud configuration is missing.');
  if(!window.supabase?.createClient)throw new Error('The Supabase library is not loaded yet.');
- return window.supabase.createClient(config.url,config.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'dayquest-supabase-auth-v1'}});
+ return window.supabase.createClient(config.url,config.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storage:window.localStorage,storageKey:'dayquest-supabase-auth-v1'}});
 }
 let supabaseAuthListenerRegistered=false;
 async function ensureSupabaseClient(){
