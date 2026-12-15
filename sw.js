@@ -1,16 +1,16 @@
-const CACHE = 'dayquest-cache-v359-20261215-cloud-login-recovery-v3';
-const SUPABASE_SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js?v=20261215-cloud-login-recovery-v3';
+const CACHE = 'dayquest-cache-v360-20261215-dashboard-session-fix';
+const SUPABASE_SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js?v=20261215-dashboard-session-fix';
 const FILES = [
   './',
   './index.html',
-  './style.css?v=20261215-cloud-login-recovery-v3',
-  './app.js?v=20261215-cloud-login-recovery-v3',
+  './style.css?v=20261215-dashboard-session-fix',
+  './app.js?v=20261215-dashboard-session-fix',
   './manifest.json',
   './icons/icon-192.png?v=20261121-admin-password-gate',
   './icons/icon-512.svg',
   './icons/icon-512.png',
   './icons/budget.svg?v=20261126-budget-icon',
-  './cloud-config.js?v=20261215-cloud-login-recovery-v3'
+  './cloud-config.js?v=20261215-dashboard-session-fix'
 ];
 
 self.addEventListener('install', event => {
