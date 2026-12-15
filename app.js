@@ -848,7 +848,7 @@ function setSideMenuSectionOpen(section,open){
  const nav=$('sideNav');if(!nav)return;
  const sections=[...nav.querySelectorAll(':scope > [data-menu-section]')];
  sections.forEach(item=>{
-  const isOpen=!!open&&item===section;
+  const isOpen=item.dataset.menuSection==='overview'||(!!open&&item===section);
   const content=item.querySelector('.side-menu-section-items');
   const toggle=item.querySelector('[data-section-toggle]');
   item.classList.toggle('is-open',isOpen);
@@ -7241,6 +7241,9 @@ function startAppSession(user,{offline=false}={}){
  const familyName=String(db.profile?.familyName||user?.user_metadata?.family_name||'').trim();
  $('userGreeting').textContent=`Signed in: ${familyName||user?.email||'Family Account'}`;
  refreshAdminCloudConfig();
+ // Hydrate the authenticated workspace on every successful session restore.
+ // The same-account fast path previously skipped this and could show a blank page.
+ try{refreshAfterCloudLoad()}catch(error){console.error('DayQuest dashboard startup failed:',error);try{render()}catch(renderError){console.error('DayQuest dashboard render failed:',renderError)}}
  if(offline)hideCloudStatus();
  else if(cloudConflict)setCloudStatus('Cloud conflict: another device has newer records. Automatically loading the latest cloud data.',{conflict:true});
  else if(cloudRemoteChanged)setCloudStatus('A newer cloud copy is available from another device.',{remote:true});
